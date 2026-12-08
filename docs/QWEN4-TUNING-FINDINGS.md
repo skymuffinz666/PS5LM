@@ -110,6 +110,26 @@ What happened, in order:
 
 Secondary ops bug hit during recovery (crash-recovery flow): creating the `quit` file while the app is **already dead** leaves it unconsumed — the next `launch-elf` starts the app, which reads the stale quit file and immediately ends itself (`quit requested` logged seconds after `load_model` begins). Crash recovery must remove a stale `quit` before launching.
 
+## 9. Addendum round 2: `-c 98304` + `--moe-cache-mib 7168` — adopted (live production)
+
+Post-campaign hardware-optimization round (2026-12-08), same depth-proper methodology and gates as §1's adoption (speed ≥ baseline −1.0 on cold and hot; headroom floor 0.75 GiB pool free @ready).
+
+**Step 1 — context cut** `-c 131072 → 98304` (workload peaks ~85k): pool free @ready 1.04–1.10 → **1.31 GiB**. Depth effect: cold 25.3 (vs 25.4 — noise), hot 28.3 (vs 29.3 — borderline −1.0; mechanistically the cap shouldn't touch decode at fixed 40k depth, likely variance). A full 77k-context agent turn ran cleanly on the smaller context.
+
+**Step 2 — expert-cache bump** `--moe-cache-mib 6656 → 7168` (+512 MiB; free @ready → **0.81 GiB**, above floor):
+
+| run | cold decode | hot decode | cold-sample wall | prefill rate |
+|---|---|---|---|---|
+| baseline @6656 | 25.3 | 28.3 | 710 s | ~59–64 tok/s |
+| 7168 run 1 | 25.6 | **31.2** | 453 s | ~91 tok/s |
+| 7168 confirm | **27.9** | 30.1 | 498 s | 83.5 tok/s |
+
+Reproducible across two runs: hot +1.8–2.9 over baseline (beating the previous best 29.3), cold +0.3–2.6, and **prefill 30–36% faster** — the 6656 MiB cache appears to thrash on deep prefills (working set just over capacity) while 7168 fits it. Both runs passed every gate; essay heads identical across all runs (quality intact). **Adopted.**
+
+**7680 considered, not taken**: projects ~0.31 GiB free @ready — below the 0.75 floor, untested against 77k turns + 63 MiB checkpoint churn; the cliff effect (the actual win) is already captured, so further bumps likely buy little. Retest only with explicit risk acceptance.
+
+Current production args: the §header config with `-c 98304 --moe-cache-mib 7168` (everything else unchanged, incl. `LLAMA_COMPACT_KPOOL=1`). Rollback copies: console `app-args.combo-nocd.txt` (131k combo @6656) and `app-args.golden-rollback.txt` (stock); local `qwen4-app-args.{combo,c98k,moe7168}.txt`.
+
 ## Methodology notes
 
 - Short (4-token) depth probes are noise-prone on this hardware: cold bursts swing 8–40 tok/s depending on expert-cache warmth. The fixed-filler depth-proper (cold + hot) was the decisive validator; adoption required passing both cold and hot gates vs the incumbent.
