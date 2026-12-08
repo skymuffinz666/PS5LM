@@ -5,6 +5,18 @@ Versions follow [semver](https://semver.org). The app's version is set in
 `v<version>` and ships `ps5lm-app-v<version>.zip` (see `scripts/release-app.sh`).
 v0.1.x are the upstream payload releases by cobanov.
 
+## [0.11.1] - 2026-12-08
+
+### Fixed
+- **MTP draft contexts on qwen4exp** (Qwen4-35B-A3B): `--spec-type draft-mtp` crashed with
+  `GGML_ASSERT(il >= 0 && (size_t) il < compact_raw_k.size() && ...)` in
+  `llama-memory-hybrid-idx.cpp` while creating the draft context. The MTP draft memory
+  selects the Nextn layers (`il >= n_layer`) with its attention/indexer filters, but the
+  compact QSA kpool arrays only spanned the trunk (`[0, n_layer)`), so the draft context
+  found no slot for its indexer layer. The arrays, the ggml context overhead and the fill
+  loop now span `n_layer_all`; trunk contexts are unaffected (their filters still exclude
+  the Nextn layers). Patch: `patches/0043-qwen4exp-mtp-compact-kpool.patch`.
+
 ## [Unreleased]
 
 ### Added
