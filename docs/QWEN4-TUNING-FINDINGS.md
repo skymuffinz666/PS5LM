@@ -25,6 +25,8 @@ Harness: shallow prose/code prompts (2 warmups + measured run, 256 tok); ~2.5k-t
 | **+ ngram tuning (adopted)** | **33.5 (+22%)** | **66.4 (+15%)** | 66.1 | **25.4 (+15%)** | 29.3 | ~1.10 GiB |
 | + KV K-cache q4_0 (rejected) | 36.6 | 71.1 | 65.3 | 22.1 | 27.3 | 1.37 GiB |
 
+Post-campaign addendum: upstream's new `--cache-disk` SSD prompt cache (`e27c4d0`, patch 0020) was tested on a fresh build and **crashes the server** with this model — rejected, see §8.
+
 ## 1. ngram-mod speculative tuning — adopted (biggest win)
 
 `--spec-ngram-mod-n-min 24 --spec-ngram-mod-n-max 128` (vs defaults) alone:
@@ -91,6 +93,22 @@ Questions for upstream:
 ## 7. Observation: 40k cold-prefill spread (n=1 each)
 
 Same harness, same filler: stock 88.4 / ngram-tuned 64.4 / +q4_0-K 87.5, while the 2.5k probe is flat (~66–67) for all three. Either an ngram-mod × long-fill interaction or ambient variance — flagging it because it's larger than the shallow-probe noise band. n=1 per config; not acted on.
+
+## 8. Addendum: `--cache-disk` SSD prompt cache — crashes the server, do not enable
+
+Tested 2026-12-08 on a build of upstream main `95dc512` (includes the `--cache-disk` spillover, `e27c4d0` / patch 0020; eboot sha256 `3d05b979...`). Production combo args plus `--cache-disk /data/PS5LM/cache/prompts --cache-disk-mib 16384`. Disk: 262 GB free — budget was not a factor.
+
+What happened, in order:
+
+- Boot, model load (30 s), and a 27-token chat all worked. The app created the cache dir; the server accepted both new flags.
+- The first **idle-slot state save** — server-side `task -1`, slot holding 34 tokens from the chat, no request in flight — killed the server:
+  `ggml/src/ggml-backend.cpp:572: GGML_ASSERT(tensor->data != NULL && "tensor not allocated") failed`
+- Evidence chain in `app.log`: `prompt-cache: writing through ftpsrv on 2123` (the disk-only save path engaging; with `-cram 0` + `--cache-disk` the prompt cache runs disk-only by design) → assert → process death. A partial 56 MiB `ps5lm_ckpt_1.seq.part` was left behind in the cache dir — the atomic-rename writer never completed.
+- The save sizes are telling: ~56–63 MiB for a 34-token state (the boot log also shows a 63.094 MiB context-checkpoint erase at 13 tokens). That smells like a large fixed-size state component — consistent with this model family's recurrent state. Upstream `dc46c95` (same day) fixed a recurrent-state rewind failure in `seq_rm`; the state-save path may be reading tensors that are never allocated for this architecture. Hypothesis only — root-causing is left to upstream.
+- A following 40k-token request got `socket hang up`: the server was already dead from the idle save. No active request was involved in the crash.
+- Rollback: v0.11.1 eboot (sha256 `90b77d12...`) + combo args restored, verified healthy (smoke chat OK); stale `.part` deleted.
+
+Secondary ops bug hit during recovery (crash-recovery flow): creating the `quit` file while the app is **already dead** leaves it unconsumed — the next `launch-elf` starts the app, which reads the stale quit file and immediately ends itself (`quit requested` logged seconds after `load_model` begins). Crash recovery must remove a stale `quit` before launching.
 
 ## Methodology notes
 
