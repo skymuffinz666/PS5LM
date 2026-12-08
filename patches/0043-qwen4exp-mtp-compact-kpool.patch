@@ -1,0 +1,53 @@
+PS5LM: compact QSA kpool spans the MTP (Nextn) layers, fixing the draft-context
+GGML_ASSERT(il < compact_raw_k.size()) in llama-memory-hybrid-idx.cpp when
+--spec-type draft-mtp builds its draft context on qwen4exp models.
+
+The MTP draft memory filters select layers [n_layer, n_layer_all) (see the qwen4exp
+MTP branch in llama-model.cpp), but the compact-array fill loop only walked
+[0, n_layer), so the draft context got zero compact slots and the graph build
+asserted on layer n_layer. The arrays, the ggml context overhead and the fill
+loop now span n_layer_all. The trunk context is unchanged: its filters still
+exclude the Nextn layers, so slot n_layer stays nullptr and the assert still
+guards misuse.
+--- a/src/llama-memory-hybrid-idx.cpp
++++ b/src/llama-memory-hybrid-idx.cpp
+@@ -78,15 +78,18 @@
+     }()),
+     compact_bufs(no_alloc) {
+     if (compact_kpool && mem_idx) {
+-        const uint32_t n_layer     = model.hparams.n_layer();
++        // the trunk is [0, n_layer), but the MTP draft context's layer filters select the Nextn
++        // block at [n_layer, n_layer_all) (see the qwen4exp MTP branch in llama-model.cpp), so the
++        // compact arrays and the fill loop span the same range the filters can accept
++        const uint32_t n_layer_all = model.hparams.n_layer_all;
+         const uint32_t kpool       = model.hparams.indexer_kpool;
+         const uint32_t n_stream_kv = mem_idx->get_n_stream();
+         const uint32_t idx_dim     = model.hparams.indexer_head_size;
+         compact_pool_live_cap = (kv_size / kpool + 1) * n_stream_kv;
+         const uint32_t pool_rows = compact_pool_live_cap + COMPACT_POOL_DUMP;
+ 
+-        compact_raw_k.assign(n_layer, nullptr);
+-        compact_pool_k.assign(n_layer, nullptr);
++        compact_raw_k.assign(n_layer_all, nullptr);
++        compact_pool_k.assign(n_layer_all, nullptr);
+ 
+         std::map<ggml_backend_buffer_type_t, ggml_context *> ctx_map;
+         auto get_ctx = [&](ggml_backend_buffer_type_t buft) -> ggml_context * {
+@@ -94,7 +97,7 @@
+             if (it != ctx_map.end()) {
+                 return it->second;
+             }
+-            ggml_init_params params = { ggml_tensor_overhead() * 2 * (n_layer + 2), nullptr, true };
++            ggml_init_params params = { ggml_tensor_overhead() * 2 * (n_layer_all + 2), nullptr, true };
+             ggml_context * ctx = ggml_init(params);
+             if (!ctx) {
+                 throw std::runtime_error("failed to create compact kpool ggml context");
+@@ -104,7 +107,7 @@
+         };
+ 
+         uint32_t n_qsa_layers = 0;
+-        for (uint32_t il = 0; il < n_layer; ++il) {
++        for (uint32_t il = 0; il < n_layer_all; ++il) {
+             if (!filter_idx((int32_t) il)) {
+                 continue;
+             }
