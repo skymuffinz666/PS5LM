@@ -142,6 +142,67 @@ Current production args: the §header config with `-c 98304 --moe-cache-mib 7168
 - `/metrics`: ngram-mod speculation confirmed live — draft positions through 127 (⇒ `--spec-ngram-mod-n-max 128` in effect); 15,568 drafts / 3,014 accepted / 145 verify steps cumulative since boot. Prefix cache reuse working: 1.12M cached vs 443k uncached prompt tokens. `n_tokens_max 82,941` — consistent with the 78–85k agent workload.
 - Probe artifacts: `remote-args-current.txt`, `env-readback.txt`, `props-probe-now.json`, `metrics-probe-now.json`. (`llama.log` is too large for the ftpsrv `/api/text` endpoint — "text file is too large"; log-line verification isn't possible remotely, metrics/props were used instead.)
 
+## 10. Addendum round 3: `-ub 256` / ngram n-max 192 / combo — same-session A/B sprint (2026-12-08/09)
+
+Post-§9 optimization sweep against the live production config, same methodology
+(shallow prose/code screening + depth-proper cold/hot as decisive validator + headroom
+floor 0.75 GiB + regression battery), all in one session with a same-session baseline
+re-run. Driver: `sprint-ub-nmax.js` → `sprint-ub-nmax-results.csv`; boot logs and
+per-variant JSON in `variant-logs/sprint-*`.
+
+| metric | base-rerun | `-ub 256` | n-max 192 | combo |
+|---|---|---|---|---|
+| pool free @ready (GiB) | 0.81 | 0.80 | 0.81 | **0.73 — below floor** |
+| prose (shallow, 256 tok) | 33.4 | 27.0 (−19%) | 28.4 (−15%) | 23.7 (−29%) |
+| code (shallow) | 90.7 | 80.0 (−12%) | 96.9 (+7%) | 103.4 (+14%) |
+| prefill 2.5k | 71.7 | 74.9 (+4.5%) | 69.5 | 75.4 |
+| depth cold @40k | 27.9 | 28.1 | 28.1 | 28.3 |
+| depth hot @40k | 30.2 | **31.5 (+1.3)** | 30.2 (0) | **33.3 (+3.1)** |
+| prefill 40k (cold) | 78.1 | **86.0 (+10%)** | 78.1 (0) | **86.4 (+11%)** |
+| spec acceptance prose/code | 35.2/80.3% | **16.3**/80.3% | 24.9/**86.1%** | **12.5**/86.1% |
+
+Findings:
+
+- **combo rejected on the floor alone** (0.73 < 0.75 GiB — same rule that declined
+  `--moe-cache-mib 7680` in §9), before even weighing prose −29%.
+- **n-max 192 rejected**: trades prose for code-echo (acceptance C 80.3→86.1, prose
+  35.2→24.9), depth and prefill flat. The agent workload is prose/tool-call dominated.
+- **`-ub 256` is genuinely split**: passes the decisive validators (depth cold +0.2 /
+  hot +1.3, headroom 0.80, clean boots) and wins prefill (+10% at 40k — it matches the
+  upstream Fleet default from merged #132), but regresses shallow prose −19% with prose
+  acceptance halved (35.2→16.3%) — mechanism unexplained, and the regression reproduces
+  in combo. Note the workload generates at 78–85k depth, where ub256 is neutral-to-positive;
+  the shallow regression would only bite short-context bursts (e.g. first turn of a
+  conversation).
+- Per the §9 two-run precedent, a confirmation run (`confirm-ub256.js`) re-benches ub256
+  and runs the regression battery directly on it (the sprint's gap): gates = depth cold
+  ≥ 26.9, hot ≥ 29.2, headroom ≥ 0.75, regression passed. Outcome: **PENDING** — see §10.1.
+- Final state after the sprint: production args restored + readback-verified, regression
+  passed (391/tools/vision), pool free @ready 0.81 GiB.
+
+### 10.1 Confirmation outcome — ub256 ADOPTED (live production)
+
+`confirm-ub256.js` → `variant-logs/confirm-ub256.json`. All pre-registered gates passed:
+
+| gate | threshold | confirm | sprint | base |
+|---|---|---|---|---|
+| depth cold | ≥ 26.9 | 28.0 ✓ | 28.1 | 27.9 |
+| depth hot | ≥ 29.2 | 30.6 ✓ | 31.5 | 30.2 |
+| headroom @ready | ≥ 0.75 GiB | 0.80 ✓ | 0.80 | 0.81 |
+| regression ON ub256 | pass | **passed** (391/tools/vision) | — | passed |
+
+Reproduced across two runs: **prefill 40k 86.0/86.6 vs 78.1 (+10–11%) — the solid win**;
+depth hot +0.4–1.3 (weak but non-negative both runs); depth cold flat. Shallow prose 27.0
+reproduced exactly — the −19% cost is real and accepted as a documented trade: the agent
+workload generates at 78–85k depth where ub256 is neutral-to-positive, and `-ub 256`
+matches the upstream Fleet default (merged #132). The unexplained prose-acceptance drop
+(35.2→16.3%) stays an open question for upstream.
+
+**Adopted state:** production args = §9 config with `-ub 128 → 256` (canonical local
+`qwen4-app-args.ub256.txt`; console rollback copies `app-args.pre-ub256.txt` and
+`app-args.prod-98k-moe7168.txt`; local rollback `qwen4-app-args.moe7168.txt`;
+`deploy-v0.11.1/` eboot set untouched). Post-adoption readback verified byte-identical.
+
 ## Methodology notes
 
 - Short (4-token) depth probes are noise-prone on this hardware: cold bursts swing 8–40 tok/s depending on expert-cache warmth. The fixed-filler depth-proper (cold + hot) was the decisive validator; adoption required passing both cold and hot gates vs the incumbent.
