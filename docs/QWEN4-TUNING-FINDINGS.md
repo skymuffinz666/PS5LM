@@ -203,6 +203,55 @@ matches the upstream Fleet default (merged #132). The unexplained prose-acceptan
 `app-args.prod-98k-moe7168.txt`; local rollback `qwen4-app-args.moe7168.txt`;
 `deploy-v0.11.1/` eboot set untouched). Post-adoption readback verified byte-identical.
 
+## 11. Addendum round 4: #159 system-prefix cache test build — massive TTFT/prefill win, cold-decode regression, gate-failed → rolled back (2026-12-09)
+
+Field test of draft PR [#159](https://github.com/cobanov/PS5LM/pull/159) (system/tools
+prefix cache across conversations & restarts, patches 0095–0098, edemir206,
+`fix/system-prompt-cache` @ `8182ee8`) on top of the adopted ub256 production config.
+Build: main `95dc512` + stack 0001–0043 + 0095–0098; eboot 108,937,328 B,
+sha256 `dbeb6278e94c...` (staged: `deploy-159/eboot.bin`). Patches applied cleanly;
+one build-system lesson: manually pre-applying patches invalidates
+`apply-patches.sh`'s state stamp and breaks later reverse-checks — drop files into
+`patches/` and let the build apply them.
+
+**The win (bench-159.js, ~5.9k-token shared system prefix, OpenCode pattern):**
+
+| | conversation A (first) | conversation B (new, same prefix) | C (repeat) |
+|---|---|---|---|
+| v0.11.1 (before) | 55.5 s TTFT, full prefill | **35.4 s TTFT, `cached=0` — full re-prefill** | 35.6 s |
+| #159 build (after) | 60.2 s | **0.28 s TTFT, `cached=5919`, `prompt_n=13`** | 0.26 s |
+
+126× faster new-conversation TTFT; for OpenCode's real ~9.3k prefix the before-cost
+scales to ~55 s. First-conversation cost unchanged.
+
+**Depth-proper (two runs, incl. a clean post-restart run):**
+
+| metric | ub256 baseline | #159 run 1 | #159 run 2 | verdict |
+|---|---|---|---|---|
+| depth cold decode | 28.0/28.1 | 24.7 | 23.7 | **−14%, reproduced — GATE FAIL (≥26.9)** |
+| depth hot decode | 30.6/31.5 | 29.8 | 31.3 | neutral ✓ |
+| cold prefill 40k | 86.0/86.6 | 101.3 | 107.2 | **+17–24%, reproduced win** |
+| pool free @ready | 0.80 | 0.80 | — | unchanged ✓ |
+
+Regression battery ON the #159 build: passed (391/tools/vision). Boots clean.
+
+**Isolation & open questions:** no sys-cache snapshot exists on disk after any of the
+runs (`cache/prompts` empty, no sys-cache dir; patch logs are SRV_TRC-hidden), so the
+cold-decode cost is inherent to the build, not a snapshot-load side effect — and the
+0096 cross-restart persistence is unverified (no snapshot observed being written;
+possibly needs `--sys-cache-dir`, which the PR adds as a flag). Mechanism hypothesis
+(not root-caused from outside): 0095 pins a checkpoint at the first-user boundary of
+every request; with `-ctxcp 1` each checkpoint costs a recurrent-state readback
+(~63 MiB here), and the pinned state may contend with the fill/decode path.
+
+**Verdict: gate-failed → rolled back** to v0.11.1 eboot + ub256 args (healthy,
+readback-verified). Consistent with §2 precedent (prefill win bought with deep-decode
+regression = reject). The #159 eboot stays staged for retest; field data (TTFT win +
+cold-decode regression + persistence gap) prepared as an upstream comment on #159.
+Adoption-anyway remains a user decision: the agent workload's steady state is the hot
+path (neutral) and this build makes full cold fills rarer — but the pre-registered
+gate says no, and it's a draft-PR build.
+
 ## Methodology notes
 
 - Short (4-token) depth probes are noise-prone on this hardware: cold bursts swing 8–40 tok/s depending on expert-cache warmth. The fixed-filler depth-proper (cold + hot) was the decisive validator; adoption required passing both cold and hot gates vs the incumbent.
