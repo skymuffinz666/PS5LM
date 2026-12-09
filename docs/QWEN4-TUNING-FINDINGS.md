@@ -96,6 +96,8 @@ Same harness, same filler: stock 88.4 / ngram-tuned 64.4 / +q4_0-K 87.5, while t
 
 ## 8. Addendum: `--cache-disk` SSD prompt cache — crashes the server, do not enable
 
+> **Root-cause update (upstream, [issue #158](https://github.com/cobanov/PS5LM/issues/158) comment by Banan412, Dec 8 2026):** not a `--cache-disk` (0020) bug and not the recurrent-state theory below — it's the compact-KQSA indexer bug tracked in #155, originating in `0042-ps5-apr-turbo.patch`. With `LLAMA_COMPACT_KPOOL=1`, `mem_idx` is allocated metadata-only (`no_alloc || compact_kpool` → `tensor->data == NULL`; real indexer keys live in `compact_raw_k[]` / `compact_pool_k[]`), and `llama_memory_hybrid_idx::state_write()` was never updated for compact_kpool — so **any** sequence state save asserts on the first `mem_idx` tensor. `--cache-disk` only made the save path execute. Workaround on main: `LLAMA_COMPACT_KPOOL=0` (≈ +270 MiB VRAM at 96k; verified in #155). Proper fix: draft PR #157 (serialize `mem_idx` metadata + compact arrays with compact_kpool kept enabled). The log-visibility ask is addressed in upstream's #134/#135 (`SRV_WRN`/`SRV_ERR` for save/load/integrity failures).
+
 Tested 2026-12-08 on a build of upstream main `95dc512` (includes the `--cache-disk` spillover, `e27c4d0` / patch 0020; eboot sha256 `3d05b979...`). Production combo args plus `--cache-disk /data/PS5LM/cache/prompts --cache-disk-mib 16384`. Disk: 262 GB free — budget was not a factor.
 
 What happened, in order:
