@@ -13,6 +13,8 @@ Production server args at time of writing:
 env: LLAMA_COMPACT_KPOOL=1
 ```
 
+> **Note:** the block above is the campaign-era baseline (§1–§8). **Current live production args are §9's** — same config with `-c 98304 --moe-cache-mib 7168` (verified against the running server, see §9's live-verification note).
+
 Workload: OpenCode agent loop, 78–85k context across turns, `n_predict 8192`, temp 1.0.
 
 Harness: shallow prose/code prompts (2 warmups + measured run, 256 tok); ~2.5k-token prefill probe; **depth-proper** — shared ~227k-char filler (~40k tokens) + 512-token essay, one request; `cold` sample = full fill, `hot` sample = prefix-cache-hit repeat. All numbers tok/s.
@@ -131,6 +133,14 @@ Reproducible across two runs: hot +1.8–2.9 over baseline (beating the previous
 **7680 considered, not taken**: projects ~0.31 GiB free @ready — below the 0.75 floor, untested against 77k turns + 63 MiB checkpoint churn; the cliff effect (the actual win) is already captured, so further bumps likely buy little. Retest only with explicit risk acceptance.
 
 Current production args: the §header config with `-c 98304 --moe-cache-mib 7168` (everything else unchanged, incl. `LLAMA_COMPACT_KPOOL=1`). Rollback copies: console `app-args.combo-nocd.txt` (131k combo @6656) and `app-args.golden-rollback.txt` (stock); local `qwen4-app-args.{combo,c98k,moe7168}.txt`.
+
+**Live verification (probe 2026-12-08/09 UTC)** — running server matches this config exactly:
+
+- `/health` → `{"status":"ok"}`; console `eboot.bin` = 108,792,506 B (the v0.11.1 artifact).
+- `app-args.txt` readback identical to the config above: `--moe-cache-mib 7168`, `-c 98304`, ngram-mod 24/128, `-ctxcp 1 -cram 0`, **no `--cache-disk` flags** (§8 correctly rolled back). `env.txt` = `LLAMA_COMPACT_KPOOL=1`.
+- `/props`: `n_ctx 98304`, model `IQ2_XXS - 2.0625 bpw` split GGUF, vision+video modalities on (mmproj loaded), build `b12641-d2bceda3d` — matches the pinned llama.cpp `d2bceda3d` in the repo clone.
+- `/metrics`: ngram-mod speculation confirmed live — draft positions through 127 (⇒ `--spec-ngram-mod-n-max 128` in effect); 15,568 drafts / 3,014 accepted / 145 verify steps cumulative since boot. Prefix cache reuse working: 1.12M cached vs 443k uncached prompt tokens. `n_tokens_max 82,941` — consistent with the 78–85k agent workload.
+- Probe artifacts: `remote-args-current.txt`, `env-readback.txt`, `props-probe-now.json`, `metrics-probe-now.json`. (`llama.log` is too large for the ftpsrv `/api/text` endpoint — "text file is too large"; log-line verification isn't possible remotely, metrics/props were used instead.)
 
 ## Methodology notes
 
