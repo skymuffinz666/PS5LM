@@ -1,0 +1,243 @@
+'use strict';
+// ngram-spec args sprint: the last untested lever.
+// Variants adjust --spec-ngram-mod-* on top of the golden production args.
+// Flow per variant: push args -> quit -> launch -> bench -> CSV row.
+// Final: golden args restored (content-verified) + regression battery (391/toolcall/vision).
+// Usage: node ng-campaign.js run
+const fs = require('fs');
+
+const MGR = 'http://192.168.1.44:8888';
+const API = 'http://192.168.1.44:8081';
+const DIR = 'D:/AIProjects/PS5LM';
+const LOGDIR = DIR + '/variant-logs';
+const CSV = DIR + '/ng-results.csv';
+fs.mkdirSync(LOGDIR, { recursive: true });
+
+const P_ARGS = '/data/PS5LM/app-args.txt';
+const P_ELF = '/data/PS5LM/launch-PPSA99575.elf';
+const GOLDEN_LOCAL = DIR + '/qwen4-app-args.txt';
+
+const T0 = Date.now();
+const log = (...a) => console.log(`[${String(Math.round((Date.now() - T0) / 1000)).padStart(5)}s]`, ...a);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const enc = encodeURIComponent;
+const norm = (x) => x.replace(/\r\n/g, '\n');
+
+// ---------------- HTTP / manager ----------------
+async function jfetch(url, opts = {}, timeoutMs = 20000) {
+  const res = await fetch(url, { ...opts, signal: AbortSignal.timeout(timeoutMs) });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${url.slice(0, 90)}: ${text.slice(0, 180)}`);
+  return text;
+}
+async function jjson(url, opts, timeoutMs) { return JSON.parse(await jfetch(url, opts, timeoutMs)); }
+async function mgrGetText(p) {
+  const res = await fetch(`${MGR}/api/text?path=${enc(p)}`, { signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`text get ${p}: HTTP ${res.status}`);
+  return { content: await res.text(), version: res.headers.get('x-text-version') };
+}
+async function mgrSaveText(p, content, version) {
+  const q = version ? `&version=${enc(version)}` : '';
+  const t = await jfetch(`${MGR}/api/text/save?path=${enc(p)}${q}`, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: content,
+  });
+  const j = JSON.parse(t);
+  if (!j.ok) throw new Error(`text save ${p}: ${t.slice(0, 150)}`);
+}
+async function mgrCreateQuit() {
+  try { await jfetch(`${MGR}/api/text/create?path=${enc('/data/PS5LM')}&name=quit`, { method: 'POST' }); }
+  catch (e) { log('  quit create:', e.message.slice(0, 100)); }
+  const list = await jjson(`${MGR}/api/list?path=${enc('/data/PS5LM')}`);
+  if (!(list.entries || []).some((e) => e.name === 'quit')) throw new Error('quit file not present after create');
+}
+async function mgrLaunch() {
+  const t = await jfetch(`${MGR}/api/launch-elf`, {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `path=${enc(P_ELF)}`,
+  });
+  log('  launch-elf:', t.slice(0, 80));
+}
+
+// ---------------- server ----------------
+async function health() {
+  try { const r = await fetch(`${API}/health`, { signal: AbortSignal.timeout(4000) }); return r.ok; }
+  catch { return false; }
+}
+async function waitDown(maxMs = 240000) {
+  const end = Date.now() + maxMs;
+  while (Date.now() < end) { if (!(await health())) return true; await sleep(3000); }
+  return false;
+}
+async function waitUp(maxMs = 600000) {
+  const end = Date.now() + maxMs;
+  while (Date.now() < end) { if (await health()) return true; await sleep(8000); }
+  return false;
+}
+async function metrics() {
+  const t = await jfetch(`${API}/metrics`, {}, 15000);
+  const m = {};
+  for (const line of t.split('\n')) { const mt = line.match(/^llamacpp:(\S+)\s+(\S+)/); if (mt) m[mt[1]] = parseFloat(mt[2]); }
+  return m;
+}
+const SPEC_KEYS = ['spec_decode_num_draft_tokens_total', 'spec_decode_num_accepted_tokens_total', 'spec_decode_num_drafts_total', 'prompt_tokens_total', 'prompt_tokens_cached_total', 'tokens_predicted_total'];
+function dMetrics(a, b) { const o = {}; for (const k of SPEC_KEYS) o[k] = (b[k] || 0) - (a[k] || 0); return o; }
+const pct = (acc, dr) => (dr ? +(100 * acc / dr).toFixed(1) : null);
+async function chat(body, timeoutMs = 600000) {
+  return jjson(`${API}/v1/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, timeoutMs);
+}
+const chatSimple = (content, maxTokens) => chat({ model: 'x', messages: [{ role: 'user', content }], max_tokens: maxTokens, temperature: 0, chat_template_kwargs: { enable_thinking: false } });
+async function waitIdle(maxMs = 90000) {
+  const end = Date.now() + maxMs;
+  while (Date.now() < end) {
+    try { const s = await jjson(`${API}/slots`, {}, 10000); if (!(s || []).some((x) => x.is_processing)) return false; }
+    catch { return false; }
+    await sleep(5000);
+  }
+  return true;
+}
+
+// ---------------- benches (identical protocol to campaign.js) ----------------
+const PROMPTS = {
+  prose: 'Explain in detail how NVMe solid-state drives work: NAND flash cells, pages and blocks, wear leveling, garbage collection, and error correction. Be thorough and technical.',
+  code: 'Repeat the following TypeScript code block exactly three times verbatim, then stop:\n\n```typescript\nfunction parseInput(input: string): number {\n  if (input == null) {\n    throw new TypeError("input must not be null");\n  }\n  const trimmed = input.trim();\n  if (trimmed.length === 0) {\n    return 0;\n  }\n  const value = Number(trimmed);\n  if (Number.isNaN(value)) {\n    throw new RangeError("input is not a number: " + trimmed);\n  }\n  if (value < -1000000 || value > 1000000) {\n    throw new RangeError("input out of bounds: " + trimmed);\n  }\n  return value;\n}\n\nfunction stringifyInput(value: number): string {\n  if (!Number.isFinite(value)) {\n    return "null";\n  }\n  return value.toFixed(2);\n}\n```\n',
+};
+async function decodeBench() {
+  const out = {}; const snaps = {};
+  snaps.m0 = await metrics(); await sleep(1500);
+  for (const name of ['prose', 'code']) {
+    await chatSimple(PROMPTS[name], 64);
+    await chatSimple(PROMPTS[name], 256);
+    const j = await chatSimple(PROMPTS[name], 256);
+    out[name] = { tok_s: j.timings ? +j.timings.predicted_per_second.toFixed(1) : null, n: j.timings ? j.timings.predicted_n : null, finish: j.choices && j.choices[0] ? j.choices[0].finish_reason : null };
+    await sleep(2000);
+    snaps[name === 'prose' ? 'm1' : 'm2'] = await metrics();
+  }
+  return { out, snaps };
+}
+const WORDS = ('ability able about above across act add admit affect afford agree air allow almost alone along already also always among amount animal another answer appear area argue arm around arrive art article ask attention away ball bank base beautiful begin below benefit between billion bit body book born budget build business buy call camera campaign cancer candidate capital car career carry center century certain chair challenge chance change character charge check child choice choose church citizen city claim class clean clear client clock close coach cold collect college color come common community company compare computer concern condition conference confirm consider contain content continue control cool corner cost could count country course cover create credit crime cultural current customer cut damage danger dark data daughter dead deal death decide decision deep defense degree demand democracy describe design desire detail determine develop device die difference difficult dinner direct doctor dog door doubt draw dream drive drop dry during each early earth ease east easy edge education effort egg eight either electric strong street structure student study stuff style subject success sudden suffer summer sun supply support sure surface sweet system table talk tax teacher team technology television tell ten term terrible text than thank theory there thick thin thing think third those though thought thousand threat three through throw thus ticket time tiny tip tired title today together token tomorrow tone tonight too tool top topic total touch tour toward town track trade traditional training travel treat tree trip trouble true trust truth try turn twelve twenty type typical unable under understand union unit university upon use used useful user usual value various very view village visit voice vote wait walk wall want war watch water wave way weak weapon wear weather week weight welcome west western what when whether which while white whole whose wide wife wild will win wind window wine wing winner winter wish within without woman wonder wood word work world worry worth write yard year yellow yes yesterday yet you young your yourself').split(/\s+/);
+async function prefillBench() {
+  const words = [];
+  for (let i = 0; i < 2500; i++) words.push(WORDS[Math.floor(Math.random() * WORDS.length)]);
+  const content = words.join(' ') + '\n\nReply with exactly one word: ready.';
+  await sleep(1500);
+  const m0 = await metrics();
+  const j = await chatSimple(content, 8);
+  await sleep(2000);
+  const m1 = await metrics();
+  return { prefill_tok_s: j.timings ? +j.timings.prompt_per_second.toFixed(1) : null, prefill_n: j.timings ? j.timings.prompt_n : null, small_decode_tok_s: j.timings && j.timings.predicted_per_second ? +j.timings.predicted_per_second.toFixed(1) : null, d: dMetrics(m0, m1) };
+}
+
+// ---------------- args push ----------------
+async function pushArgs(content, tag) {
+  fs.writeFileSync(`${DIR}/ng-args-${tag}.txt`, content);
+  const { version } = await mgrGetText(P_ARGS);
+  await mgrSaveText(P_ARGS, content, version);
+  const back = (await mgrGetText(P_ARGS)).content;
+  if (norm(back) !== norm(content)) throw new Error(`args readback mismatch for ${tag}`);
+  log(`  args[${tag}] pushed+verified`);
+}
+async function stopServer() {
+  await mgrCreateQuit();
+  if (!(await waitDown())) throw new Error('server did not end within 4 min');
+  await sleep(3000);
+}
+async function launchCheck(tag) {
+  await mgrLaunch();
+  if (!(await waitUp())) throw new Error('server did not come up within 10 min');
+  await sleep(3000);
+  const app = (await mgrGetText('/data/PS5LM/app.log')).content;
+  fs.writeFileSync(`${LOGDIR}/ng-${tag}-boot.log`, app);
+  if (/GGML_ASSERT|out of memory|ErrorOutOfDeviceMemory|failed to create|bad_alloc/.test(app)) throw new Error('error patterns in boot log');
+  const badArg = (app.match(/unknown argument|invalid argument|error: invalid value/gi) || []).length;
+  if (badArg) throw new Error('argument rejection in boot log');
+  log(`  booted ok (version ${(app.match(/version ([\d.]+)/) || [])[1]})`);
+}
+
+// ---------------- CSV ----------------
+const COLS = ['name', 'status', 'contended', 'prose_tok_s', 'code_tok_s', 'prefill_tok_s', 'prefill_n', 'small_decode_tok_s', 'prose_accept_pct', 'code_accept_pct', 'prose_drafts', 'prose_accepted', 'code_drafts', 'code_accepted', 'note'];
+function writeCsv(rows) {
+  const esc = (x) => { const s = x === undefined || x === null ? '' : String(x); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  fs.writeFileSync(CSV, COLS.map(esc).join(',') + '\n' + rows.map((r) => COLS.map((c) => esc(r[c])).join(',')).join('\n') + '\n');
+}
+
+// ---------------- main ----------------
+async function main() {
+  // golden args: console content must equal the local golden file
+  const goldenLocal = fs.readFileSync(GOLDEN_LOCAL, 'utf8');
+  const goldenConsole = (await mgrGetText(P_ARGS)).content;
+  if (norm(goldenLocal) !== norm(goldenConsole)) {
+    log('FATAL: console app-args.txt differs from local golden qwen4-app-args.txt - aborting, touching nothing');
+    process.exit(2);
+  }
+  const golden = goldenConsole;
+  const eol = golden.includes('\r\n') ? '\r\n' : '\n';
+  const marker = '--spec-type' + eol + 'ngram-mod' + eol;
+  if (!golden.includes(marker)) { log('FATAL: ngram-mod marker not found in golden args'); process.exit(2); }
+  log(`golden args verified (${golden.length} bytes, eol=${eol === '\r\n' ? 'CRLF' : 'LF'})`);
+
+  const withArg = (flag, value) => golden.replace(marker, marker + flag + eol + value + eol);
+  const variants = [
+    { name: 'ngmin24', content: withArg('--spec-ngram-mod-n-min', '24'), desc: 'draft on shorter prose matches (default 48)' },
+    { name: 'ngmax128', content: withArg('--spec-ngram-mod-n-max', '128'), desc: 'longer drafts for echo/code text (default 64)' },
+    { name: 'ngmatch16', content: withArg('--spec-ngram-mod-n-match', '16'), desc: 'shorter ngram lookup (default 24)' },
+  ];
+
+  const rows = [];
+  for (const v of variants) {
+    log(`=== variant ${v.name}: ${v.desc} ===`);
+    try { await pushArgs(v.content, v.name); } catch (e) { log('ARGS PUSH FAILED:', e.message); }
+    const row = { name: v.name, status: 'benched', contended: 0 };
+    try {
+      await stopServer();
+      await launchCheck(v.name);
+      await chatSimple('Say ok.', 8);
+      row.contended = (await waitIdle()) ? 1 : 0;
+      if (row.contended) log('  WARNING: console busy - contended bench');
+      const db = await decodeBench();
+      row.prose_tok_s = db.out.prose.tok_s; row.code_tok_s = db.out.code.tok_s;
+      const dP = dMetrics(db.snaps.m0, db.snaps.m1), dC = dMetrics(db.snaps.m1, db.snaps.m2);
+      row.prose_accept_pct = pct(dP.spec_decode_num_accepted_tokens_total, dP.spec_decode_num_draft_tokens_total);
+      row.code_accept_pct = pct(dC.spec_decode_num_accepted_tokens_total, dC.spec_decode_num_draft_tokens_total);
+      row.prose_drafts = dP.spec_decode_num_draft_tokens_total; row.prose_accepted = dP.spec_decode_num_accepted_tokens_total;
+      row.code_drafts = dC.spec_decode_num_draft_tokens_total; row.code_accepted = dC.spec_decode_num_accepted_tokens_total;
+      const pb = await prefillBench();
+      row.prefill_tok_s = pb.prefill_tok_s; row.prefill_n = pb.prefill_n; row.small_decode_tok_s = pb.small_decode_tok_s;
+      fs.writeFileSync(`${LOGDIR}/ng-${v.name}.json`, JSON.stringify({ row, db, pb }, null, 1));
+      log(`  ${v.name}: prose ${row.prose_tok_s} code ${row.code_tok_s} prefill ${row.prefill_tok_s} | accept P ${row.prose_accept_pct}% (drafts ${row.prose_drafts}) C ${row.code_accept_pct}%`);
+    } catch (e) {
+      row.status = 'failed'; row.note = e.message.slice(0, 200);
+      log(`  ${v.name} FAILED:`, row.note);
+      // recovery: golden args + relaunch
+      try { await pushArgs(golden, 'recover'); await stopServer(); await launchCheck('recover-' + v.name); log('  recovery ok'); }
+      catch (e2) { log('FATAL: recovery failed - manual launch needed:', e2.message); writeCsv(rows); process.exit(2); }
+    }
+    rows.push(row); writeCsv(rows);
+  }
+
+  // final: restore golden, relaunch, regression battery
+  log('=== final: restore golden args + regression ===');
+  try {
+    await pushArgs(golden, 'golden-final');
+    await stopServer();
+    await launchCheck('golden-final');
+  } catch (e) {
+    log('FATAL: golden restore failed:', e.message); writeCsv(rows); process.exit(2);
+  }
+  const back = (await mgrGetText(P_ARGS)).content;
+  if (norm(back) !== norm(golden)) { log('FATAL: golden readback mismatch after restore!'); writeCsv(rows); process.exit(2); }
+  log('golden args restored and verified');
+  const reg = { name: 'REGRESSION', status: 'benched' };
+  try {
+    const r391 = await chat(JSON.parse(fs.readFileSync(DIR + '/test-391.json', 'utf8')), 300000);
+    reg.c391 = r391.choices && r391.choices[0] ? String(r391.choices[0].message.content).trim().slice(0, 10) : null;
+    const rt = await chat(JSON.parse(fs.readFileSync(DIR + '/test-toolcall.json', 'utf8')), 300000);
+    reg.tools = rt.choices && rt.choices[0] && rt.choices[0].message.tool_calls ? rt.choices[0].message.tool_calls[0].function.name : 'NONE';
+    const rv = await chat(JSON.parse(fs.readFileSync(DIR + '/test-vision-request.json', 'utf8')), 300000);
+    reg.vision = rv.choices && rv.choices[0] ? String(rv.choices[0].message.content).trim().slice(0, 30) : null;
+    reg.status = (reg.c391 === '391' && reg.tools === 'get_weather' && /red/i.test(String(reg.vision))) ? 'passed' : 'CHECK-MANUALLY';
+    log(`  regression: 391=${reg.c391} tools=${reg.tools} vision="${reg.vision}" -> ${reg.status}`);
+  } catch (e) { reg.status = 'failed'; reg.note = e.message.slice(0, 200); log('  regression failed:', reg.note); }
+  rows.push(reg); writeCsv(rows);
+  log('NG SPRINT COMPLETE ->', CSV);
+}
+main().catch((e) => { console.error('NG CAMPAIGN ERROR:', e); process.exit(1); });

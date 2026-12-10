@@ -1,0 +1,9 @@
+* text=auto
+*.zip binary
+*.bin binary
+*.elf binary
+*.gguf binary
+*.wav binary
+*.png binary
+*.dds binary
+*.prx binary

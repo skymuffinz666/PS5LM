@@ -1,0 +1,19 @@
+Step 1 result — pool free @ready after -c 131072 -> 98304 (measured 2026-12-08, app.log "memory when ready" line):
+
+  98304 (current):  pool 12.1875 GiB, pool free 1.31 GiB   <- 13:11:19 boot
+  131072 (combo):   ~1.04-1.10 GiB (campaign record, findings doc summary table)
+
+  Headroom bought by the -c reduction: ~+0.21-0.27 GiB (~7.8 KiB/token KV x 32768 tokens)
+
+Also observed on the 98k boot: a full 77k-context agent turn completed cleanly
+(task 7989, n_tokens=77025, decode 29.77 tok/s, released without incident).
+
+Step 3 budget math (moe-cache bumps draw directly from the 1.31 GiB):
+  6656 (current): free @ready 1.31 GiB   (baseline)
+  7168 (+512):    projected ~0.8 GiB     -> above the 0.75 GiB floor, testable
+  7680 (+1024):   projected ~0.3 GiB     -> BELOW floor; only with explicit user OK
+
+Gate (same methodology as ngram adoption):
+  speed: candidate cold >= base cold - 1.0 AND hot >= base hot - 1.0 (base = bench-depth-proper-c98k.json)
+  headroom: pool free @ready >= 0.75 GiB (planner's own threshold); below = reject regardless of speed
+  auto-restore on fail: previous production args file re-uploaded + guarded restart

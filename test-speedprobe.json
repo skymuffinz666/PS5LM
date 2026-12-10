@@ -1,0 +1,1 @@
+{"model":"x","messages":[{"role":"user","content":"Describe the ocean in two vivid sentences."}],"max_tokens":128,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}

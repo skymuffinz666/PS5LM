@@ -1,0 +1,24 @@
+# --- PS5LM working directory: ignore bulky/regenerable artifacts, track scripts+docs+args ---
+
+# runtime logs (root and variant-logs/)
+*.log
+variant-logs/
+
+# archives + their extracted trees (sha256 sidecars stay tracked to pin the zips)
+*.zip
+ps5lm-app-v0.11.0/
+deploy-159/
+deploy-cd/
+deploy-v0.11.1/
+
+# model weights (~26 GB, re-pullable from HF)
+models/
+
+# NOTE: backup-*/ dirs are deliberately TRACKED (small canonical args/env readbacks).
+# Artifact dirs above are ignored wholesale; if new deploy-* trees appear, add them
+# here rather than going global on *.bin/*.elf (backup-console-pre-cd keeps a .bin).
+
+# OS junk
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/

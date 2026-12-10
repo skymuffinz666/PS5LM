@@ -1,0 +1,6 @@
+2026-12-08 14:00  free@ready=0.81 GiB  (14:01:20 ps5lm-app: memory when ready: pool 12.1875 GiB, pool free 0.81 GiB, flexible 256 MiB (65 free), cpu heap 0.26 G)
+GATE moe7168: cold 25.6 hot 31.2 free 0.81 GiB -> ADOPT
+CONFIRM moe7168-2: cold 27.9 hot 30.1 (run1 25.6/31.2; base c98k 25.3/28.3) -> reproducible, both runs pass gates
+PREFILL: confirm 83.5 tok/s avg (40030 tok / ~480s); run1 ~91; baseline ~59-64 -> 30-36% faster, reproducible
+SHALLOW (bench-mtp harness, NOT comparable to campaign.js rows): prose 36.0 code 99.9
+DECISION: moe-cache 7168 ADOPTED (live production). 7680 SKIPPED: projects ~0.31 GiB free@ready < 0.75 floor; cliff captured, marginal gain unlikely. Production args file: qwen4-app-args.moe7168.txt

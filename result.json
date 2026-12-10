@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "scope": "Complete native title cross-build and static ELF/FSELF validation; NOT console/Vulkan execution",
+  "mesa_base_revision": "1ba9874f478657ccf6da72ce55f0260164cc0bd0",
+  "mesa_patched_revision": "97859a72269931a8e03df0de999c6960dc21eed0",
+  "ui_revision": "bf44d80384d5b8f8f4f213cf98d748887211328d",
+  "llama_revision": "d2bceda3de6d61429b885f4f012bc983c6dcfd50",
+  "ps5_vulkan_revision": "f410e67a0241b3e8edcdbcd2a9b285dfc4a412ed",
+  "ps5_payload_sdk_revision": "b83202be73e930050e00de0f1b4d9ec46c0391bf",
+  "ps5_payload_sdk_heap_patches_sha256": {
+    "0001-platform-zero-what-is-promised-fresh-the-console-han.patch": "8b32179aea29c1a9130b6af5786e1771849258cdee3e2497fb1021fa59ecee05",
+    "0002-Block-contended-heap-waits-and-expose-shared-memory-.patch": "54ada641b0605b5c5e7c165dcc2ea039c018d792c721a70892479197a06f7a1d",
+    "0003-platform-the-title-heap-grows-in-2-MiB-segments.patch": "bfdce0139d93352d23ea6bd600cede09f2b266d042470df0773a35083cf29d29",
+    "0004-platform-the-title-heap-gives-back-what-a-burst-leav.patch": "2122c3b1f0d150e7d9a293dd80f09d9ccee170568d1a2c8bc965fc2f3700af8f",
+    "0005-platform-heap-flexible-tier.patch": "e0bf2423bf8852f011cb8c1828071347a321b53dc33a0f6c7f1541a10184850b"
+  },
+  "optional_browser_ui": "omitted; native console dashboard is built",
+  "files_sha256": {
+    "eboot.bin": "975f52746ee6789a444dddc1f0d5e4e0a0717188f420b8484249fd4aa2c23efd",
+    "payloads/ps5lm-ftpsrv.elf": "bb303f34f6ca34d4edf553730c93f877bf73c35480c72d3fcbee73506908c944",
+    "sce_module/libc.prx": "e6ff45d16adf687855cc3b33b0c8a4132b6504360b221e0a34c7e99fb3ba0036",
+    "sce_sys/param.json": "dcb0c95b319cd8688377d262997cdd180d10d98c5784e95d898daa9f5e328a5d",
+    "sce_sys/icon0.png": "5c9d1d8bd19b8c1aaf722313e6a1f119f4a3918bd1250db81d44b48b700c14f6",
+    "sce_sys/pic0.dds": "8a3458c3ab3af3554d61322b789d353d4ecc699af268ae7e93041cf1f39ab514",
+    "sce_sys/pic1.dds": "8a3458c3ab3af3554d61322b789d353d4ecc699af268ae7e93041cf1f39ab514"
+  }
+}

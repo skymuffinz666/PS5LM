@@ -1,0 +1,6 @@
+name,status,contended,headroom_ready_gib,prose_tok_s,code_tok_s,prefill_tok_s,prefill_n,depth_cold,depth_hot,depth_prefill_cold,prose_accept_pct,code_accept_pct,note
+base-rerun,benched,0,0.81,33.4,90.7,71.7,2532,27.9,30.2,78.1,35.2,80.3,
+ub256,benched,0,0.8,27,80,74.9,2532,28.1,31.5,86,16.3,80.3,
+nmax192,benched,0,0.81,28.4,96.9,69.5,2532,28.1,30.2,78.1,24.9,86.1,
+combo,benched,0,0.73,23.7,103.4,75.4,2533,28.3,33.3,86.4,12.5,86.1,
+REGRESSION,passed,,,,,,,,,,,,

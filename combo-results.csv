@@ -1,0 +1,5 @@
+phase,label,prose_tok_s,code_tok_s,prefill_tok_s,prose_accept_pct,code_accept_pct,depth_avg,regression,note
+depth,golden,,,,,,27.7,,
+shallow,combo,33.5,66.4,66.1,35.2,80.3,,,
+depth,combo,,,,,,29.4,,
+verdict,install-combo,,,,,,,passed,prose>=31.5 code>=65.6 depth golden=27.7 combo=29.4

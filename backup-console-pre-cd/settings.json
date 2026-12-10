@@ -1,0 +1,1 @@
+{   "auto_load": false,   "ctx_cap": 262144,   "default_model": "",   "download_dir": "/data/PS5LM/models",   "introspect": false,   "kv_type": "auto",   "report_explained": false,   "report_kernel_log": false,   "scratch_limit_gib": 2,   "sounds": true,   "tools": true }

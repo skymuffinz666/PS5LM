@@ -1,0 +1,10 @@
+{
+ "label": "baseline-nomtp",
+ "prompt_n": 4,
+ "prompt_per_second": 77.6,
+ "predicted_n": 256,
+ "decode_per_second": 27,
+ "wall_ms": 9509,
+ "finish_reason": "length",
+ "text_head": ""
+}

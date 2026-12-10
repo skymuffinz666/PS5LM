@@ -1,0 +1,26 @@
+[
+ {
+  "sample": "fill",
+  "wall_s": 388.1,
+  "prompt_n": 25419,
+  "prefill_tok_s": 65.5,
+  "decode_tok_s": 13.4,
+  "content": "391"
+ },
+ {
+  "sample": "cached-2",
+  "wall_s": 388.4,
+  "prompt_n": 4,
+  "prefill_tok_s": 23.3,
+  "decode_tok_s": 30.1,
+  "content": "391"
+ },
+ {
+  "sample": "cached-3",
+  "wall_s": 388.6,
+  "prompt_n": 4,
+  "prefill_tok_s": 26.3,
+  "decode_tok_s": 39.7,
+  "content": "391"
+ }
+]

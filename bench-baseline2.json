@@ -1,0 +1,22 @@
+[
+ {
+  "label": "baseline2",
+  "prompt": "prose",
+  "prompt_n": 4,
+  "prompt_per_second": 11.5,
+  "predicted_n": 256,
+  "decode_per_second": 14.6,
+  "wall_ms": 17785,
+  "finish_reason": "length"
+ },
+ {
+  "label": "baseline2",
+  "prompt": "code",
+  "prompt_n": 4,
+  "prompt_per_second": 77.1,
+  "predicted_n": 256,
+  "decode_per_second": 20.2,
+  "wall_ms": 12696,
+  "finish_reason": "length"
+ }
+]

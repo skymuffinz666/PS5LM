@@ -1,0 +1,22 @@
+[
+ {
+  "label": "moe7168",
+  "prompt": "prose",
+  "prompt_n": 4,
+  "prompt_per_second": 76.3,
+  "predicted_n": 256,
+  "decode_per_second": 36,
+  "wall_ms": 7137,
+  "finish_reason": "length"
+ },
+ {
+  "label": "moe7168",
+  "prompt": "code",
+  "prompt_n": 4,
+  "prompt_per_second": 74.4,
+  "predicted_n": 256,
+  "decode_per_second": 99.9,
+  "wall_ms": 2611,
+  "finish_reason": "length"
+ }
+]

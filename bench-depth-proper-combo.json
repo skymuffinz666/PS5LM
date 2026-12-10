@@ -1,0 +1,22 @@
+{
+ "label": "combo",
+ "avg": 30.8,
+ "samples": [
+  {
+   "sample": "cold",
+   "prompt_n": 40030,
+   "prefill_tok_s": 86.4,
+   "decode_tok_s": 28.3,
+   "decoded_n": 512,
+   "content_head": "# How NVMe Solid-State Drives Work: From"
+  },
+  {
+   "sample": "hot",
+   "prompt_n": 4,
+   "prefill_tok_s": 18.7,
+   "decode_tok_s": 33.3,
+   "decoded_n": 512,
+   "content_head": "# How NVMe Solid-State Drives Work: From"
+  }
+ ]
+}

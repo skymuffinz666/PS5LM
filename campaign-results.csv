@@ -1,0 +1,12 @@
+name,status,confirmed,contended,prose_tok_s,code_tok_s,prefill_tok_s,prefill_n,prefill_cached,small_decode_tok_s,prose_accept_pct,code_accept_pct,code_drafts,code_accepted,hit_small_pct,hit_large_pct,miss_small,miss_large,live_shadow_k,live_recall,live_r4,live_r8,live_full_cover,live_shadow2_k,live_shadow2_recall,sum_shadow_k,sum_recall_pct,sum_full_cover_pct,nvme_mib,nvme_mib_s,apr_pf_hit_pct,apr_sync_mib_s,copy_ms,wait_ids_ms,read_ms,fills_per_copy,err_count,note
+prev-session,done,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,0,session running before this step
+base,benched,n/a,0,27.5,57.6,67.1,2532,0,14.3,21.2,85.6,550,471,,,,,2,42.4,46,46.5,37.7,,,,,,,,,,4.3,1.4,2.81,2.5,0,
+pfk2,benched,unverified(INFO-gated),0,27.4,56.5,66.4,2533,0,17.8,21.2,85.6,550,471,,,,,2,42.4,46,46.5,37.7,,,,,,,,,,4.3,1.4,2.83,2.4,0,
+sk2k2,benched,yes,0,27.5,57.4,67.1,2533,0,12.1,21.2,85.6,550,471,,,,,2,42.4,46,46.5,37.7,2,32.5,,,,,,,,4.2,1.4,2.77,2.4,0,
+pfpk24,benched,unverified(INFO-gated),0,27.6,57.3,65.8,2533,0,17.8,21.2,85.6,550,471,,,,,2,42.4,46,46.5,37.7,,,,,,,,,,4.3,1.4,2.84,2.4,0,
+pfpk32,benched,unverified(INFO-gated),0,27.5,56.1,67.3,2533,0,14.9,21.2,85.6,550,471,,,,,2,42.4,46,46.5,37.7,,,,,,,,,,4.1,1.4,2.65,2.3,0,
+crf256,benched,n/a,0,27.6,57.4,65.5,2532,0,11.7,21.2,85.6,550,471,,,,,2,42.4,46,46.5,37.7,,,,,,,,,,4.4,1.4,2.93,2.5,0,
+crf2048,benched,n/a,0,27.4,56.2,65.6,2533,0,16.9,21.2,85.6,550,471,,,,,2,42.4,46,46.5,37.7,,,,,,,,,,4.3,1.4,2.85,2.4,0,
+sk4,benched,yes,0,27.3,57.3,66.3,2532,0,14.8,21.2,85.6,550,471,,,,,4,46,46,46.5,40.1,,,,,,,,,,4.3,1.4,2.87,2.4,0,
+sk8,benched,yes,0,27.4,57.8,66,2533,0,17.2,21.2,85.6,550,471,,,,,8,46.5,46,46.5,40.3,,,,,,,,,,4.2,1.4,2.79,2.3,0,
+staging64,done,n/a,0,27.5,57.2,66.7,2532,0,12.4,21.2,85.6,550,471,,,,,2,42.4,46,46.5,37.7,,,,,,,,,,4.2,1.4,2.77,2.3,0,

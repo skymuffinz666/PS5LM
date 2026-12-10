@@ -1,0 +1,175 @@
+# HELP llamacpp:prompt_tokens_total Number of prompt tokens processed, excluding cached tokens
+# TYPE llamacpp:prompt_tokens_total counter
+llamacpp:prompt_tokens_total 443163
+# HELP llamacpp:prompt_tokens_cached_total Number of prompt tokens reused from the cache
+# TYPE llamacpp:prompt_tokens_cached_total counter
+llamacpp:prompt_tokens_cached_total 1.1161e+06
+# HELP llamacpp:prompt_seconds_total Total time spent processing prompts
+# TYPE llamacpp:prompt_seconds_total counter
+llamacpp:prompt_seconds_total 5382.76
+# HELP llamacpp:tokens_predicted_total Number of generation tokens processed
+# TYPE llamacpp:tokens_predicted_total counter
+llamacpp:tokens_predicted_total 85420
+# HELP llamacpp:tokens_predicted_seconds_total Total time spent generating tokens
+# TYPE llamacpp:tokens_predicted_seconds_total counter
+llamacpp:tokens_predicted_seconds_total 2714.32
+# HELP llamacpp:n_decode_total Total number of llama_decode() calls, excluding speculative decoding and multimodal decoding
+# TYPE llamacpp:n_decode_total counter
+llamacpp:n_decode_total 84244
+# HELP llamacpp:n_tokens_max Largest observed sequence length (prompt + generation)
+# TYPE llamacpp:n_tokens_max counter
+llamacpp:n_tokens_max 82941
+# HELP llamacpp:spec_decode_num_draft_tokens_total Speculative: Total draft tokens generated
+# TYPE llamacpp:spec_decode_num_draft_tokens_total counter
+llamacpp:spec_decode_num_draft_tokens_total 15568
+# HELP llamacpp:spec_decode_num_accepted_tokens_total Speculative: Total draft tokens accepted by the target model
+# TYPE llamacpp:spec_decode_num_accepted_tokens_total counter
+llamacpp:spec_decode_num_accepted_tokens_total 3014
+# HELP llamacpp:spec_decode_num_drafts_total Speculative: Total speculative decoding verification steps
+# TYPE llamacpp:spec_decode_num_drafts_total counter
+llamacpp:spec_decode_num_drafts_total 145
+# HELP llamacpp:prompt_tokens_seconds Average prompt throughput in tokens/s
+# TYPE llamacpp:prompt_tokens_seconds gauge
+llamacpp:prompt_tokens_seconds 0
+# HELP llamacpp:predicted_tokens_seconds Average generation throughput in tokens/s
+# TYPE llamacpp:predicted_tokens_seconds gauge
+llamacpp:predicted_tokens_seconds 0
+# HELP llamacpp:requests_processing Number of requests processing
+# TYPE llamacpp:requests_processing gauge
+llamacpp:requests_processing 0
+# HELP llamacpp:requests_deferred Number of requests deferred
+# TYPE llamacpp:requests_deferred gauge
+llamacpp:requests_deferred 0
+# HELP llamacpp:n_busy_slots_per_decode Average number of busy slots per llama_decode() call
+# TYPE llamacpp:n_busy_slots_per_decode gauge
+llamacpp:n_busy_slots_per_decode 1
+# HELP llamacpp:spec_decode_num_accepted_tokens_per_pos_total Accepted tokens per draft position
+# TYPE llamacpp:spec_decode_num_accepted_tokens_per_pos_total counter
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="0"} 133
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="1"} 125
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="2"} 116
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="3"} 109
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="4"} 102
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="5"} 94
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="6"} 88
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="7"} 82
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="8"} 76
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="9"} 71
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="10"} 65
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="11"} 59
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="12"} 56
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="13"} 52
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="14"} 50
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="15"} 49
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="16"} 46
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="17"} 44
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="18"} 42
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="19"} 38
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="20"} 36
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="21"} 35
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="22"} 32
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="23"} 31
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="24"} 30
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="25"} 29
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="26"} 29
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="27"} 28
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="28"} 28
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="29"} 27
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="30"} 27
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="31"} 26
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="32"} 25
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="33"} 24
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="34"} 23
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="35"} 23
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="36"} 21
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="37"} 19
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="38"} 19
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="39"} 18
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="40"} 18
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="41"} 17
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="42"} 17
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="43"} 15
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="44"} 15
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="45"} 15
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="46"} 15
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="47"} 15
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="48"} 15
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="49"} 15
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="50"} 14
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="51"} 14
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="52"} 14
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="53"} 13
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="54"} 13
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="55"} 13
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="56"} 13
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="57"} 13
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="58"} 13
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="59"} 13
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="60"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="61"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="62"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="63"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="64"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="65"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="66"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="67"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="68"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="69"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="70"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="71"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="72"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="73"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="74"} 12
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="75"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="76"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="77"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="78"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="79"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="80"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="81"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="82"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="83"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="84"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="85"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="86"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="87"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="88"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="89"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="90"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="91"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="92"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="93"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="94"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="95"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="96"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="97"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="98"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="99"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="100"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="101"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="102"} 11
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="103"} 9
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="104"} 9
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="105"} 9
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="106"} 9
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="107"} 9
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="108"} 9
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="109"} 9
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="110"} 9
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="111"} 9
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="112"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="113"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="114"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="115"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="116"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="117"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="118"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="119"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="120"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="121"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="122"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="123"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="124"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="125"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="126"} 8
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="127"} 8

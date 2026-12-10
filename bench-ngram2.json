@@ -1,0 +1,22 @@
+[
+ {
+  "label": "ngram2",
+  "prompt": "prose",
+  "prompt_n": 4,
+  "prompt_per_second": 75.8,
+  "predicted_n": 256,
+  "decode_per_second": 37.3,
+  "wall_ms": 6897,
+  "finish_reason": "length"
+ },
+ {
+  "label": "ngram2",
+  "prompt": "code",
+  "prompt_n": 4,
+  "prompt_per_second": 74.5,
+  "predicted_n": 256,
+  "decode_per_second": 61.6,
+  "wall_ms": 4196,
+  "finish_reason": "length"
+ }
+]

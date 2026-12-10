@@ -1,0 +1,255 @@
+# Upstream/fork watch — PS5LM optimizations relevant to our Qwen4-35B-A3B config
+
+Tracked since 2026-12-08/09 UTC; last checked 2026-12-10 (late) UTC via GitHub API —
+the local clone (`~/PS5LM`) no longer exists on this machine; use the API or re-clone
+fork `skymuffinz666/PS5LM`. Upstream main was still at `95dc512` at last check.
+
+---
+
+## BASELINE (pinned — every candidate below is measured against this)
+
+Verified live against the running server 2026-12-08/09 UTC (see findings §9
+"Live verification"). **Do not change production without saving a new baseline first.**
+
+| Item | Value |
+|---|---|
+| Build | v0.11.1, eboot.bin 108,792,506 B (sha256 `90b77d12...`); upstream base `95dc512`; llama.cpp pin `d2bceda3d`; server build_info `b12641-d2bceda3d` |
+| Args | `/data/PS5LM/app-args.txt` — 68k baseline readback: `rollback-before-68k.txt` / `sprint-ngram-args-68k-rollback.txt` (98k snapshot: `remote-args-post-adopt.txt`), then the same command with **-c 69632** (2026-12-10). Full command: `-m <split gguf> --mmproj <mmproj> -ngl 999 -fit off -lm none -lzm off --moe-stream --moe-cache-mib 7168 -c 69632 -fa on -ctk q8_0 -ctv q4_0 -b 256 -ub 256 --spec-type ngram-mod --spec-ngram-mod-n-max 128 --spec-ngram-mod-n-min 24 -np 1 -ctxcp 1 -cram 0 --host 0.0.0.0 --port 8081`.
+  **12-10 update:** n-min 24 → **32** deployed (user-directed, see findings §12.1; probe
+  34.5 tok/s / 26.7% accept reproduces the sprint direction). Rollback: `qwen4-app-args.68k-nmin24.txt` |
+| Env | `LLAMA_COMPACT_KPOOL=1` (`env-readback.txt`) |
+| Pool | 12.19 GiB; free @ready **1.03 GiB** at `-c 69632`, cache 7168 (post-ub256/98k baseline was 0.80 GiB) |
+| Perf reference (depth-proper, tok/s) | cold 27.9–28.1, hot 30.2–31.5, prefill-2.5k 71.7, **prefill-40k 78.1→86.0/86.6 after ub256 (+10–11%)**; shallow prose 33.4→27.0 (documented cost), code 90.7→77.9/80.0 |
+| Telemetry snapshot | `props-probe-now.json`, `metrics-probe-now.json` (pre-adoption); post-adoption: `remote-args-post-adopt.txt`, `variant-logs/confirm-ub256.json` |
+| Rollback copies | console `app-args.pre-ub256.txt`, `app-args.prod-98k-moe7168.txt`, `app-args.combo-nocd.txt`, `app-args.golden-rollback.txt`; local `qwen4-app-args.{moe7168,combo,c98k,golden}.txt`; eboot set `deploy-v0.11.1/`; 68k rollback: local `rollback-before-68k.txt` / `sprint-ngram-args-68k-rollback.txt`, OpenCode backup `opencode.pre68k-*.bak` in `~/.config/opencode/` |
+
+> **2026-12-08/09 update:** `-ub 128 → 256` adopted (findings §10/§10.1, two-run confirmed:
+> prefill-40k +10–11%, depth hot +0.4–1.3, shallow prose −19% accepted as trade). Baseline
+> reference numbers above are the post-adoption same-session values.
+
+**Adoption gates (same as the campaign methodology):**
+- depth-proper cold **and** hot ≥ baseline −1.0 tok/s
+- pool free @ready ≥ 0.75 GiB
+- regression battery: tool-calls, vision, 80k needle-in-haystack all pass
+- head-to-head vs incumbent at depth before adopting; rollback copies saved first
+
+**Re-verify baseline anytime:**
+```
+curl --noproxy '*' -s http://192.168.1.44:8081/health
+curl --noproxy '*' -s -G http://192.168.1.44:8888/api/text --data-urlencode path=/data/PS5LM/app-args.txt
+curl --noproxy '*' -s -G http://192.168.1.44:8888/api/text --data-urlencode path=/data/PS5LM/env.txt
+curl --noproxy '*' -s http://192.168.1.44:8081/props     # expect n_ctx 98304
+curl --noproxy '*' -s http://192.168.1.44:8081/metrics
+```
+(`llama.log` is too large for `/api/text` — no range support; use props/metrics.)
+
+---
+
+## PR watchlist
+
+| PR | Author | State | Relevance | Action |
+|---|---|---|---|---|
+| [#159](https://github.com/cobanov/PS5LM/pull/159) system/tools prefix cache (0095–0099, +0101) | edemir206 | draft, upd. 12-10, head `7ecebbc` | ★★★ biggest latency win for agent loop | **TESTED 12-09 (findings §11): TTFT 126× + prefill40k +17–24%, cold decode −14% → gate-failed, rolled back. Eboot staged `deploy-159/`. Field-data comment posted 12-10 07:52 UTC ([issuecomment-7579179877](https://github.com/cobanov/PS5LM/pull/159#issuecomment-7579179877)) — AUTHOR REPLIED 12-10 10:59–11:02 UTC: (a) our pinned-checkpoint mechanism question CONFIRMED and FIXED on his APR integration branch — RAM pins now off unless `--sys-cache-dir`/`LLAMA_SYS_CKPT_MIN` (the likely cold-decode cause); (b) 0096 persistence answer: `--sys-cache-dir` opt-in, as we guessed; (c) fingerprint hardened (adds COMPACT_KPOOL, draft n_ctx, RoPE/YaRN, LoRA…); (d) P0 `sys_cache->load()` corrupt-entry crash fixed (was GGML_ASSERT kill). Hardening rebase onto main is "the remaining step" — NOT yet in the PR branch. New in PR: **0101 sys-cache LRU** (`7ecebbc`; use_seq eviction, `.hdr` mtime atomic rewrite, `--sys-cache-entries` default 8). Banan412 14:10 UTC: full-attention models never persist (do_checkpoint gate) — Qwen4/GDN unaffected; 3 review notes on 0101; **#136 note for us: Tier-1 RAM cache auto-skips below 1.75 GiB free headroom — our 1.03 GiB would not allocate it** |
+| [#157](https://github.com/cobanov/PS5LM/pull/157) compact-kpool state serialization (0094) | edemir206 | open, upd. 12-10, head `41205db` | ★★★ unblocks cache-disk w/o COMPACT_KPOOL=0 | **review effectively clean (12-10): all 5 Banan412 points addressed in `e24ce3d`; last bounds-check nit fixed in `41205db` (12-10 01:52). Merge looks near → on merge, run the cache-disk test plan below; author's needle test: 1,889-tok restore in 65.6 ms vs 11–12 s full prefill** |
+| [#134](https://github.com/cobanov/PS5LM/pull/134)/[#135](https://github.com/cobanov/PS5LM/pull/135)/[#136](https://github.com/cobanov/PS5LM/pull/136) Disk Cache v2 stack (+[#133](https://github.com/cobanov/PS5LM/pull/133), [#102](https://github.com/cobanov/PS5LM/pull/102)) | Banan412 | open | ★★ successor to crashed 0020 path | evaluate as a unit after #157 |
+| [#137](https://github.com/cobanov/PS5LM/pull/137) Vulkan FA K/V scratch prealloc at load | MCsumz | open | ★★ changes pool-free math | full re-gate if adopted |
+| [#152](https://github.com/cobanov/PS5LM/pull/152) auto draft-MTP when NextN fits | ntindle | open | ★ economics rejected in §4 | skip unless quant/hardware changes |
+| [#150](https://github.com/cobanov/PS5LM/pull/150) backend-sampling default | ntindle | open | ★ marginal (temp 1.0, -lm none) | ignore |
+| [#111](https://github.com/cobanov/PS5LM/pull/111) vision-encoder warmup | Adon1s | open | ★ only if vision usage grows | ignore |
+| [#63](https://github.com/cobanov/PS5LM/pull/63) usable-during-startup | cobanov | open | UX only | ignore |
+
+### Forks to watch
+- **edemir206/PS5LM** — most active; branches `fix/compact-kpool-state` (#157) + `fix/system-prompt-cache` (#159)
+- **Banan412/PS5LM** — Disk Cache v2 stack (`feat/disk-cache-v2-*`)
+- **MCsumz/PS5LM-memfix** — memfix10: main `7d00301` + #114 + #137 + Pro flag; long-chat memory-use and tool-call-connection fixes
+
+---
+
+## Deep dives
+
+### #159 — system/tools prefix cache across conversations & restarts (0095–0098, +780 lines, 4 patches)
+
+**Problem (ours exactly):** OpenCode sessions share only the ~9.3k-token system+tools
+prefix. With `-ctxcp 1` the only surviving checkpoint sits at the *end of the previous
+conversation*; hybrid memory can't rewind partially, so `server_prompt::get_reuse()`
+returns `n_past = 0` → full re-prefill (~130 s at ~70 t/s before first token of every
+new conversation).
+
+**How it works:**
+- **0095**: `first_user_message_pos()` from chat-template spans marks the end of the
+  system/tools region; a context checkpoint is *pinned* there (not skipped by
+  `checkpoint_kept()` as with normal `-ctxcp 1` message-boundary checkpoints).
+- **0096**: snapshots that state to disk with a model/context fingerprint → survives
+  app restart / console reboot.
+- **0097**: also stores the pre-tail checkpoint so a changed last ~500 tokens (date,
+  `<env>` block) still finds usable state after restart.
+- **0098**: hardening — use stored prefix whenever longer than live-slot reuse
+  ("short slot" miss), survive cross-build state, never delete a good entry on save
+  failure.
+
+**Why `-ctxcp 1` doesn't already do it:** single slot ⇒ prefix checkpoints would be
+evicted by the end-of-prompt checkpoint anyway, and each checkpoint costs a recurrent
+state readback (~63 MiB on this model) — so PS5LM deliberately skips them. 0095
+re-introduces exactly one, pinned.
+
+**Costs/risks to check on test:** one extra pinned checkpoint (recurrent readback +
+memory), disk snapshot writes on 0096, interaction with our `-c 98304` slot layout and
+with the §9 moe-cache headroom (0.81 GiB free). Measure: TTFT first-token on a *new*
+conversation (cold app, warm app, post-restart), plus the standard depth gates.
+
+### #157 — serialize compact QSA indexer state (0094, +515 lines, single patch)
+
+**Fixes our §8 crash properly** (root cause per Banan412/#155, recorded in findings §8):
+`0042` builds `mem_idx` metadata-only under compact_kpool; `state_write()` hit the
+NULL tensor. Also fixes a *second* bug found during the work: checkpoints saved
+`PARTIAL_ONLY` (empty without SWA) left the compact section misaligned → restore
+silently fell back to full prefill even when the save didn't crash.
+
+**Mechanism:** new `LLAMA_STATE_SEQ_FLAGS_META_ONLY` (cell metadata without tensor
+data); `llama_memory_hybrid_idx::state_write/read` walks `compact_pool_k[il]` pool rows
++ `compact_raw_k[il]` tail rows and rebuilds layout on read; SWA-type-aware skipping
+keeps `.chk` aligned; MTP compact arrays handled via `filter_idx` (interacts with 0043).
+
+**Test plan on merge:** build → production args + `--cache-disk /data/PS5LM/cache/prompts
+--cache-disk-mib 16384` with `LLAMA_COMPACT_KPOOL=1` → run the exact §8 repro (small
+chat, then idle until state save fires) → then depth-proper cold/hot gates (cache-disk
+should not regress decode) + regression battery. Keep COMPACT_KPOOL=1 (the whole point
+is avoiding the ~270 MiB penalty).
+
+### Disk Cache v2 stack — #134 → #135 → #136 (+ #133, #102)
+
+Successor to the 0020 path that crashed us. Stack order matters (#135 stacks on #134,
+#136 on #135; #136 composes with merged #132 adaptive `-ub`).
+- **#134 (0043-num)**: fast streaming I/O engine + heap_trim bridge.
+- **#135 (0044)**: incremental split-part disk cache — append-only attention KV
+  segments, exact-pos recurrent dedup, single-RECR lazy load, 2 MiB prefetch reader.
+- **#136 (0045)**: bounded Tier-1 GDDR6 RAM cache (256–512 MiB, 768 MiB DirectMemory
+  floor, ≥1.50 GiB untouched GPU reserve) + **abortable idle pre-save** — directly
+  addresses our idle-save crash scenario even before #157.
+- **#133**: ftpsrv STOR coalesced to 4 MiB — faster local writer.
+- **#102**: planner tight-VRAM context expansion for `--cache-disk` (Off bit-identical
+  to main).
+
+**Decision rule:** revisit cache-disk only *after* #157 merges; evaluate #134+#135+#136
+as a unit (they're one stack); re-check headroom — Tier-1 RAM cache is headroom-gated
+by design, but our 0.81 GiB free leaves little margin.
+
+### #137 — Vulkan FA K/V scratch preallocated at load (MCsumz)
+
+FA scratch made once at its largest instead of growing at first context. Memory-usage
+shape change: front-loads the allocation. Our pool is tight (0.81 GiB free @ready) —
+adoption requires the full gate re-run (pool free @ready, depth cold/hot), and the
+MCsumz/PS5LM-memfix fork already carries it on a tested base if we want to trial it
+off-main.
+
+---
+
+## Log
+
+- **2026-12-08/09** — created. Baseline pinned from live probe (health/props/metrics/
+  args readback all match findings §9). Upstream main `95dc512` = our base; 13 open
+  PRs surveyed, 8 tracked above. #159 + #157 deep-dived.
+- **2026-12-08/09 (sprint)** — full-permission test campaign started:
+  - Backups: `backup-prod-2026-12-09/` (live args/env/props/metrics); `qwen4-app-args.moe7168.txt`
+    verified byte-identical to console; v0.11.1 rollback set intact in `deploy-v0.11.1/`.
+  - Args sprint running (`sprint-ub-nmax.js` → `sprint-ub-nmax-results.csv`): base-rerun,
+    `-ub 256`, n-max 192, combo — shallow + 2.5k prefill + depth-proper per variant,
+    auto-recovery, final regression on restored production.
+  - #159 staging: patches 0095–0098 fetched from `edemir206:fix/system-prompt-cache`,
+    verified to apply cleanly on the 0001–0043 stack; test build running
+    (`build-console-159-test.log`). First build attempt failed on apply-patches.sh
+    state-stamp invalidation (manual pre-apply broke the stamp → old patch 0009
+    reverse-check failed); tree restored to stamp state, rebuild in flight.
+    Lesson: never manually pre-apply patches — drop files in `patches/` and let
+    `apply-patches.sh` do it.
+  - Bench ready: `bench-159.js` (conversation-prefix TTFT: A first / B new-conversation /
+    C repeat; `b` mode for post-restart persistence). Deploy ready: `deploy-159.ps1`
+    (eboot-only swap, args untouched, dry-run default, rollback via `rollback-cd.ps1`).
+  - Plan after campaign: bench-159 "before" on v0.11.1 prod → deploy #159 build →
+    smoke + regression + bench-159 "after" (+ restart persistence check) → adopt only
+    if B-TTFT collapses and all gates pass; else rollback and record negative result.
+- **2026-12-09 (results)** — sprint + #159 test complete:
+  - **ub256 ADOPTED** (findings §10/§10.1): two-run confirmed, prefill-40k +10–11%
+    (78.1→86.0/86.6), depth hot +0.4–1.3, regression on-variant passed, headroom 0.80.
+    combo/nmax192 rejected. Pushed as `b045e72`. Console rollback copies saved.
+  - **#159 gate-failed → rolled back** (findings §11): TTFT 35.4s→0.28s (126×) and
+    prefill40k +17–24% reproduced, but cold decode −14% reproduced on clean boot
+    (no snapshot on disk → inherent, not snapshot side-effect); 0096 persistence
+    unverified (no snapshot writes observed). v0.11.1 eboot + ub256 args restored,
+    healthy. #159 eboot staged at `deploy-159/` for retest.
+  - Baseline table above re-pinned to post-adoption (ub256) state.
+- **2026-12-10 (upstream check)** — main still `95dc512` (no new merges; nothing new
+  on the decode/tok/s side: #137 untouched since 12-08, #152 economics already
+  rejected in §4). PR-side movement, both edemir206:
+  - **#157**: review converged — Banan412 confirmed all 5 review points addressed in
+    `e24ce3d` (12-09); final defensive nit (coalesced row-run bounds check) fixed in
+    `41205db` (12-10 01:52). Merge appears near → cache-disk test plan below becomes
+    actionable on merge. Prod health re-verified same day (health/props/args/env all
+    match the pinned baseline).
+  - **#159**: head moved `8182ee8` → `d2f470f` with new patch **0099** (draft-KV types
+    in the sys-cache fingerprint; only fires with a draft context → no effect on our
+    no-MTP config, but note fingerprints of states written pre-0099 will be ignored).
+    Author is now testing on a build carrying **#133–#136 + 0094–0096 + #150** and
+    reports: sys-prefix save 103→230 MB/s, load 504 MB/s→~3 GB/s, cold 9.3k-token
+    conversation 40.5 s (229.5 t/s) on an APR/.pkg build, post-restart TTFT 1.9 s.
+    **Our cold-decode −14% gate-fail data is still not posted** — the prepared #159
+    comment should go up while the PR is actively worked.
+  - No new PRs or issues since the 12-09 survey. Watchlist unchanged otherwise.
+- **2026-12-10 (ngram re-tune under ub256)** — user-authorized 68k change after the
+  sweep. Driver `sprint-ngram-ub256.js`; results `sprint-ngram-ub256-results.csv`;
+  per-variant JSON/boot logs under `variant-logs/sprint-ngram-ub256-*`.
+  - Same-session base: prose 26.8, code 78.9, depth cold/hot 28.2/31.4, prefill40k 86.
+  - `n-min 32`: prose 34.8 (+30%), acceptance 16.3 -> 28.6%, cold/hot 28.1/31.6.
+  - `n-match 16`: prose 29.9 (+12%), acceptance 25.7%, cold/hot 28.3/31.4.
+  - `n-max 96`: prose 34.4 but hot 27.1 (gate fail); `n-min 16` flat;
+    `n-max 160`: prose 27.1, hot 33.5 (single-run upside, headroom 0.76).
+  - The two prose wins are single runs; no production ngram change yet. Confirm at
+    least two runs, with depth and a real long agent turn, before adopting either.
+  - Production restored, arithmetic/tools/vision passed. Then, preserving the
+    incumbent 7168 cache, switched `-c 98304 -> 69632` (68 Ki tokens): `/props`
+    69632, arithmetic/tools/vision passed, free @ready 1.03 GiB. No measured
+    grounds to change the cache, ubatch or ngram settings; leave as is pending tests.
+  - OpenCode `ps5/qwen4-35b-a3b-iq2-xxs`: context 69632, input 61440, output 8192.
+    Only that profile changed; other Qwen4 models use Basalt, not this PS5 server.
+    Config hot-reloads; no service restart needed. Existing long conversations may
+    compact earlier; no old messages were deleted.
+- **2026-12-10 (post)** — #159 field-data comment posted:
+    https://github.com/cobanov/PS5LM/pull/159#issuecomment-7579179877 (verified
+    rendering, 4,430 chars). Contents: setup (v0.11.1 + ub256 prod config, tested
+    head `8182ee8` = 0095–0098, noted predating 0099), TTFT win table, depth-proper
+    two-run table (cold −14% gate-fail vs ≥26.9), isolation evidence (no snapshot on
+    disk → inherent; 0096 persistence question re `--sys-cache-dir` opt-in), 0095
+    pinned-checkpoint × recurrent-readback mechanism question, retest offer (full gate
+    battery; optionally #159 on the #133–#136 stack, headroom caveat 0.80 GiB vs #136
+    Tier-1 floor), cross-refs #157/#156. Poster scripts: `publish-159.{ps1,sh}`,
+    payload kept at `comment-159-payload.json`.
+- **2026-12-10 (late) — n-min 32 configured; upstream responded to our #159 comment.**
+  - **n-min 24 → 32 DEPLOYED** (user-directed "just configure, no sprint"):
+    `configure-nmin32.js` pushed args, restarted, verified (boot clean, n_ctx 69632,
+    headroom 1.03 GiB, arithmetic passed) + ONE quick prose probe: **34.5 tok/s,
+    26.7% accept** vs same-config base 26.8/16.3% and the sprint's nmin32 run
+    34.8/28.6% — direction reproduced. Result: `configure-nmin32-result.json`;
+    boot log `variant-logs/configure-nmin32-boot.log`; rollback
+    `qwen4-app-args.68k-nmin24.txt` (local+console snapshot). Canonical
+    `qwen4-app-args.ub256.txt` reconciled. Full confirmation battery (depth-proper
+    ×2, code, long agent turn) still owed before calling it settled.
+  - Upstream via GitHub API (local clone is gone): main still `95dc512`; #157 open,
+    head unchanged `41205db`, merge still near. **#159 head `d2f470f` → `7ecebbc`**
+    (+0101 LRU patch) and the author replied to our field-data comment: pinned
+    checkpoints (our cold-decode hypothesis) fixed as opt-in on his integration
+    branch; fingerprint hardened; P0 corrupt-entry crash fixed; hardening rebase
+    onto main pending. Banan412 added the do_checkpoint/full-attention analysis
+    (Qwen4 unaffected) + 3 review notes on 0101 + the #136 1.75 GiB Tier-1 note.
+  - Next upstream action: when the hardening rebase lands in the PR branch, retest
+    the #159 build — the cold-decode gate-fail cause is now addressed at source;
+    run the full gate battery (depth-proper ×2 vs ≥26.9/≥29.2, headroom ≥0.75,
+    regression) before any adoption.
+  - **Reply posted 12-10 14:59 UTC**:
+    https://github.com/cobanov/PS5LM/pull/159#issuecomment-7590230120 (verified
+    rendering, 1,815 chars). Contents: thanks + confirmation the pins opt-in fix
+    matches our mechanism hypothesis; config updates for retest reproducibility
+    (-c 69632, n-min 32/n-max 128, headroom 1.03); retest plan (same-session
+    baseline + full gate battery + TTFT bench) gated on the hardening rebase
+    landing; offer to validate 0101 LRU under OpenCode's multi-cwd/env variants;
+    open question to author: test branch as-is now vs wait for rebase.
+    Payload `comment-159-reply-payload.json`; scripts `publish-159-reply.{ps1,sh}`.

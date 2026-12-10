@@ -1,0 +1,22 @@
+[
+ {
+  "label": "mtpfix",
+  "prompt": "prose",
+  "prompt_n": 4,
+  "prompt_per_second": 12.7,
+  "predicted_n": 256,
+  "decode_per_second": 14.2,
+  "wall_ms": 18226,
+  "finish_reason": "length"
+ },
+ {
+  "label": "mtpfix",
+  "prompt": "code",
+  "prompt_n": 4,
+  "prompt_per_second": 6.2,
+  "predicted_n": 256,
+  "decode_per_second": 23.3,
+  "wall_ms": 11587,
+  "finish_reason": "length"
+ }
+]

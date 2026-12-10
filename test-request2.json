@@ -1,0 +1,1 @@
+{"messages":[{"role":"user","content":"Explain in detail how a car engine works, covering the intake, compression, power, and exhaust strokes."}],"max_tokens":256,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}

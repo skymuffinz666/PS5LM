@@ -1,0 +1,19 @@
+{
+  "when": "2026-12-10T14:50:57.693Z",
+  "change": "n-min 24 -> 32 at -c 69632",
+  "headroom_gib": 1.03,
+  "n_ctx": 69632,
+  "arithmetic": "passed",
+  "prose_tok_s": 34.5,
+  "prose_accept_pct": 26.7,
+  "sprint_reference": {
+    "base256": {
+      "tok_s": 26.8,
+      "accept": 16.3
+    },
+    "nmin32_single_run": {
+      "tok_s": 34.8,
+      "accept": 28.6
+    }
+  }
+}

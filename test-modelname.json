@@ -1,0 +1,1 @@
+{"model":"totally-made-up-name","messages":[{"role":"user","content":"Say OK"}],"max_tokens":8,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}

@@ -1,0 +1,22 @@
+{
+ "pass": false,
+ "niah": {
+  "ok": true,
+  "ans": "ZEBRA-7742-QUANTUM-DELTA",
+  "prompt_n": 79969
+ },
+ "depth": {
+  "cold": 22.1,
+  "hot": 27.3,
+  "avg": 24.7
+ },
+ "free_when_ready_gib": 1.38,
+ "combo_shallow": {
+  "prose": 33.5,
+  "code": 66.4
+ },
+ "kv4_shallow": {
+  "prose": 36.6,
+  "code": 71.1
+ }
+}

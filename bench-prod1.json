@@ -1,0 +1,12 @@
+[
+ {
+  "label": "prod1",
+  "prompt": "code",
+  "prompt_n": 4,
+  "prompt_per_second": 74.4,
+  "predicted_n": 256,
+  "decode_per_second": 46.8,
+  "wall_ms": 5507,
+  "finish_reason": "length"
+ }
+]
