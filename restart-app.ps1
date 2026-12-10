@@ -2,9 +2,10 @@ param(
     [string]$Label = 'restart'
 )
 $ErrorActionPreference = 'Continue'
-$base = 'http://192.168.1.44:8888'
+. (Join-Path $PSScriptRoot 'config\ps5lm-config.ps1')   # $PS5LM_HOST / $PS5LM_WEB_API / $PS5LM_LLM_API
+$base = "http://${PS5LM_HOST}:${PS5LM_WEB_API}"
 
-function Health { return (& curl.exe --noproxy '*' -s -o NUL -w '%{http_code}' --max-time 5 'http://192.168.1.44:8081/health') }
+function Health { return (& curl.exe --noproxy '*' -s -o NUL -w '%{http_code}' --max-time 5 "http://${PS5LM_HOST}:${PS5LM_LLM_API}/health") }
 
 Write-Output "[$Label] step 1: quit request"
 $createRaw = & curl.exe --noproxy '*' --silent -X POST "$base/api/text/create?path=%2Fdata%2FPS5LM&name=quit"
@@ -53,3 +54,12 @@ if ($bad) {
     exit 3
 }
 Write-Output "[$Label] no assert/OOM patterns in app.log"
+
+Write-Output "[$Label] step 5: warmup (shifts the ~8 s cold expert-cache cost off the first real conversation; findings §14.3)"
+$env:PS5LM_HOST = $PS5LM_HOST
+& node (Join-Path $PSScriptRoot 'warmup.js') 240
+if ($LASTEXITCODE -ne 0) {
+    Write-Output "[$Label] WARN: warmup failed (server is UP; first real request will pay the cold-start tax)"
+} else {
+    Write-Output "[$Label] warmup OK"
+}

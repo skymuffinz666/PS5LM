@@ -3,7 +3,7 @@
 // The first post-boot request pays ~8 s extra (cold expert-cache streaming);
 // this shifts that cost off the first real conversation. Sends one moderate
 // prompt and logs the timing. Usage: node warmup.js [waitTimeoutSec]
-const API = 'http://192.168.1.44:8081';
+const API = `http://${process.env.PS5LM_HOST || '192.168.1.44'}:8081`; // host centralized in config/ps5lm-config.ps1 (PS5LM_HOST env override)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PROMPT = 'Explain in detail how NVMe solid-state drives work: NAND flash cells, pages and blocks, wear leveling, garbage collection, and error correction. Be thorough and technical.';
 
