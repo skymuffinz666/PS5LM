@@ -1,15 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$env:GCM_INTERACTIVE = 'never'
-$env:GCM_CAN_PROMPT = 'false'
-$env:GIT_TERMINAL_PROMPT = '0'
-
-# 1. Retrieve stored credential silently (never printed in full)
-$out = "protocol=https`nhost=github.com`n`n" | git credential fill 2>$null
-$userLine = $out | Select-String '^username='
-$passLine = $out | Select-String '^password='
-if (-not $passLine) { Write-Output 'NO STORED CREDENTIAL FOR github.com'; exit 1 }
-$user = if ($userLine) { $userLine.Line.Substring(9) } else { 'x-access-token' }
-$tok = $passLine.Line.Substring(9)
+. (Join-Path $PSScriptRoot 'gh-token.ps1')   # shared bootstrap: sets $tok, $tokFile, $user; exits 1 if no stored credential
 Write-Output ("stored cred: user={0} token={1}*** (len {2})" -f $user, $tok.Substring(0, [Math]::Min(6, $tok.Length)), $tok.Length)
 
 $h = @{ Authorization = "Bearer $tok"; Accept = 'application/vnd.github+json'; 'User-Agent' = 'ps5lm-tuning-campaign' }

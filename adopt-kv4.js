@@ -137,7 +137,7 @@ const NEEDLE = 'SECRET ACCESS CODE: ZEBRA-7742-QUANTUM-DELTA.';
   log('=== gate 1: depth-proper kv4 (~12 min) ===');
   const dpOut = execFileSync('node', [DIR + '/depth-proper.js', 'kv4'], { encoding: 'utf8', timeout: 2400000 });
   process.stdout.write(dpOut);
-  const dp = JSON.parse(fs.readFileSync(DIR + '/bench-depth-proper-kv4.json', 'utf8'));
+  const dp = JSON.parse(fs.readFileSync(DIR + '/bench/bench-depth-proper-kv4.json', 'utf8'));
   const cCold = dp.samples[0].decode_tok_s, cHot = dp.samples[1].decode_tok_s;
   log(`depth-proper kv4: cold ${cCold} hot ${cHot} avg ${dp.avg} (combo was cold 25.4 hot 29.3)`);
 

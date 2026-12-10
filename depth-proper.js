@@ -102,6 +102,6 @@ async function chatFetch(bodyObj, timeoutMs = 600000) {
 
   const vals = samples.map((s) => s.decode_tok_s).filter((v) => v != null);
   const avg = +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
-  fs.writeFileSync(`${DIR}/bench-depth-proper-${label}.json`, JSON.stringify({ label, avg, samples }, null, 1));
+  fs.writeFileSync(`${DIR}/bench/bench-depth-proper-${label}.json`, JSON.stringify({ label, avg, samples }, null, 1));
   log(`[${label}] depth-proper avg ${avg} tok/s (cold ${samples[0].decode_tok_s} / hot ${samples[1].decode_tok_s}) -> bench-depth-proper-${label}.json`);
 })().catch((e) => { console.error('DEPTH-PROPER FAILED:', e.message); process.exit(1); });

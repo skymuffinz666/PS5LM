@@ -138,7 +138,7 @@ function sampleOf(r, tag, wallMs) {
     samples: [s1, s2],
     baseline_combo: { cold_prefill_tok_s: 64.4, cold_decode_tok_s: 25.4, hot_decode_tok_s: 29.3, cold_prompt_n: 40030 },
   };
-  fs.writeFileSync(`${DIR}/bench-recover-${label}.json`, JSON.stringify(out, null, 1));
+  fs.writeFileSync(`${DIR}/bench/bench-recover-${label}.json`, JSON.stringify(out, null, 1));
   log(`wrote bench-recover-${label}.json`);
   log(beforeTotal === 0
     ? 'NOTE: no state files were on disk before restart - restore cannot be expected; check save path'

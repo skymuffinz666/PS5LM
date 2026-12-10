@@ -45,5 +45,5 @@ async function call(prompt, maxTokens) {
     });
   }
   console.log(JSON.stringify(results, null, 1));
-  require('fs').writeFileSync(`D:/AIProjects/PS5LM/bench-${label}.json`, JSON.stringify(results, null, 1));
+  require('fs').writeFileSync(`D:/AIProjects/PS5LM/bench/bench-${label}.json`, JSON.stringify(results, null, 1));
 })().catch(e => { console.error('BENCH FAILED:', e.message); process.exit(1); });

@@ -108,8 +108,8 @@ function runProper(label) {
   runProper('golden');
 
   // phase C: verdict
-  const comboJ = JSON.parse(fs.readFileSync(DIR + '/bench-depth-proper-combo.json', 'utf8'));
-  const goldenJ = JSON.parse(fs.readFileSync(DIR + '/bench-depth-proper-golden.json', 'utf8'));
+  const comboJ = JSON.parse(fs.readFileSync(DIR + '/bench/bench-depth-proper-combo.json', 'utf8'));
+  const goldenJ = JSON.parse(fs.readFileSync(DIR + '/bench/bench-depth-proper-golden.json', 'utf8'));
   const cHot = comboJ.samples[1].decode_tok_s, gHot = goldenJ.samples[1].decode_tok_s;
   const cCold = comboJ.samples[0].decode_tok_s, gCold = goldenJ.samples[0].decode_tok_s;
   log(`depth-proper: combo cold ${cCold} hot ${cHot} (avg ${comboJ.avg}) | golden cold ${gCold} hot ${gHot} (avg ${goldenJ.avg})`);

@@ -60,7 +60,7 @@ async function chat(sys, user, maxTokens) {
     out.C = await chat(SYSTEM, 'Say set.', 8);
     log(`  C: prompt_n=${out.C.prompt_n} cached=${out.C.cached_n} prefill=${out.C.prefill_tok_s} tok/s ttft=${out.C.ttft_ms} ms wall=${out.C.wall_s}s "${out.C.content}"`);
   }
-  fs.writeFileSync(`${DIR}/bench-159-${label}.json`, JSON.stringify(out, null, 1));
+  fs.writeFileSync(`${DIR}/bench/bench-159-${label}.json`, JSON.stringify(out, null, 1));
   const verdict = out.B.ttft_ms != null && out.B.ttft_ms < 30000 ? 'PREFIX-REUSE WORKING' : 'NO PREFIX REUSE (full re-prefill)';
   log(`[${label}] B ttft ${out.B.ttft_ms} ms -> ${verdict} -> bench-159-${label}.json`);
 })().catch((e) => { console.error('BENCH-159 FAILED:', e.message); process.exit(1); });

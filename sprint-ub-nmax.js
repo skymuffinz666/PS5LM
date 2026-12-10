@@ -135,7 +135,7 @@ function depthProper(label) {
     p.stdout.on('data', (d) => process.stdout.write('  [depth] ' + d));
     p.on('close', (code) => {
       if (code !== 0) return reject(new Error('depth-proper exit ' + code + ': ' + err.slice(0, 200)));
-      try { resolve(JSON.parse(fs.readFileSync(`${DIR}/bench-depth-proper-${label}.json`, 'utf8'))); }
+      try { resolve(JSON.parse(fs.readFileSync(`${DIR}/bench/bench-depth-proper-${label}.json`, 'utf8'))); }
       catch (e) { reject(e); }
     });
   });

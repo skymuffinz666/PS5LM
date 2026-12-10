@@ -186,7 +186,7 @@ async function depthBench(label, targetTokens) {
   };
   push(r1, 'fill');
   for (let i = 2; i <= 3; i++) push(await chatSimple(content, 64), 'cached-' + i);
-  fs.writeFileSync(`${DIR}/bench-depth-${label}.json`, JSON.stringify(samples, null, 1));
+  fs.writeFileSync(`${DIR}/bench/bench-depth-${label}.json`, JSON.stringify(samples, null, 1));
   const depthVals = samples.map((s) => s.decode_tok_s).filter((v) => v != null);
   return { samples, depth_avg: +(depthVals.reduce((a, b) => a + b, 0) / depthVals.length).toFixed(1) };
 }

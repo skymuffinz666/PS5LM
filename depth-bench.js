@@ -60,6 +60,6 @@ async function chat(content, maxTokens, timeoutMs) {
     const r = await chat(content, 64, 600000);
     push(r, 'cached-' + i);
   }
-  fs.writeFileSync(`D:/AIProjects/PS5LM/bench-depth-${label}.json`, JSON.stringify(samples, null, 1));
+  fs.writeFileSync(`D:/AIProjects/PS5LM/bench/bench-depth-${label}.json`, JSON.stringify(samples, null, 1));
   console.log(`[${label}] done -> bench-depth-${label}.json`);
 })().catch((e) => { console.error('DEPTH BENCH FAILED:', e.message); process.exit(1); });

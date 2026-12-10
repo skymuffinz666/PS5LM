@@ -1,12 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$env:GCM_INTERACTIVE = 'never'
-$env:GIT_TERMINAL_PROMPT = '0'
-
-$out = "protocol=https`nhost=github.com`n`n" | git credential fill 2>$null
-$passLine = $out | Select-String '^password='
-if (-not $passLine) { Write-Output 'NO STORED CREDENTIAL'; exit 1 }
-$tok = $passLine.Line.Substring(9)
-$tokFile = Join-Path $env:TEMP 'ps5lm-ghtok.txt'
+. (Join-Path $PSScriptRoot 'gh-token.ps1')   # shared bootstrap: sets $tok, $tokFile, $user; exits 1 if no stored credential
 
 try {
   [System.IO.File]::WriteAllText($tokFile, $tok)
