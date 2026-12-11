@@ -1,0 +1,24 @@
+[    0s] battery-159 label=ub512 phases=reg,depth,b159,prefill
+[    0s] server healthy, n_ctx=69632, build=b12641-d2bceda3d
+[    0s] === PHASE reg: regression battery (391 / toolcall / vision) ===
+[   19s]   reg: 391=391 tools=get_weather vision="red, green" -> passed
+[   19s] === PHASE depth: depth-proper.js ub512 (up to 40 min) ===
+[    0s] filler loaded from disk (227365 chars)
+[    0s] sending fill+essay request (~40k prefill, minutes)...
+[  411s]   cold: prompt_n=40030 decoded=512 decode=24.3 tok/s | "# How NVMe Solid-State Drives Work: From"
+[  428s]   hot: prompt_n=4 decoded=512 decode=31.1 tok/s | "# How NVMe Solid-State Drives Work: From"
+[  428s] [ub512] depth-proper avg 27.7 tok/s (cold 24.3 / hot 31.1) -> bench-depth-proper-ub512.json
+[  447s] === PHASE b159: bench-159.js ub512 full (up to 25 min) ===
+[    0s] system prompt ~33633 chars (~9343 tok est.), mode=full
+[    0s] A: first conversation (full prefill expected on any build)...
+[   45s]   A: prompt_n=5932 prefill=132 tok/s ttft=44933.789 ms wall=45s "Ok."
+[   45s] B: NEW conversation, same system prefix (the #159 measurement)...
+[   46s]   B: prompt_n=13 cached=5919 prefill=48.5 tok/s ttft=268.081 ms wall=0.6s "Ready. How can I help you?"
+[   46s] C: repeat of B (steady-state)...
+[   46s]   C: prompt_n=13 cached=5919 prefill=42.7 tok/s ttft=304.108 ms wall=0.4s "Set."
+[   46s] [ub512] B ttft 268.081 ms -> PREFIX-REUSE WORKING -> bench-159-ub512.json
+[  494s] === PHASE prefill: 2.5k cache-busted probe ===
+[  525s]   prefill: n=2532 @ 84.9 tok/s | small-decode 22.3 tok/s
+[  525s] battery done -> bench/battery-159-ub512.json
+[  525s] SUMMARY depth: avg 27.7 tok/s (cold 24.3 / hot 31.1)
+[  525s] SUMMARY b159: A ttft=44933.789ms B ttft=268.081ms cached=5919 C ttft=304.108ms

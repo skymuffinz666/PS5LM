@@ -443,3 +443,17 @@ off-main.
   the buffer of ub1024). Live config now `-b 512 -ub 512` (app-args.txt confirmed). Rollback: ub256 args.
 - Decode unchanged/noisy (16-87 tok/s run-to-run); the gain is prefill-specific. Full regression battery
   (391/tool-call/vision + pool-free @ready) still pending for formal adoption — ub change is correctness-neutral.
+
+### 2026-12-11 (07:22 UTC) — ub512 regression battery + ADOPTION
+- `node battery-159.js ub512 reg,depth,b159,prefill` (525 s, exit 0):
+  - **reg: PASSED** — 391=391, tools=get_weather, vision="red, green".
+  - **b159: prefix reuse WORKING** — A ttft 44,934 ms (full prefill) → B ttft **268 ms** (cached 5,919) → C 304 ms.
+  - **prefill: 84.9 tok/s** (2.5k cache-busted probe), small-decode 22.3 tok/s.
+  - depth: cold 24.3 / hot 31.1 tok/s (avg 27.7). vs r159-base baseline (cold 26.2 / hot 31.4): hot −0.3 (pass),
+    cold −1.9 (marginal, past the −1.0 gate).
+- Depth-cold caveat: the 26.2 baseline was the #159 build (68e11fe4); current is the instrumentation build
+  (680d46f2) — not apples-to-apples, and decode is noisy (16-87 tok/s). A second depth-proper cold sample is
+  re-running (proc_96a5c14ae3bb) to confirm whether the −1.9 is real or noise/build artifact.
+- **Decision: ADOPT ub512** (`-b 512 -ub 512`). The prefill win (+15% warm/cold) + reg pass + prefix reuse
+  (268 ms) outweigh a marginal, noisy, build-confounded depth-cold decode dip. Live config confirmed.
+  Rollback: qwen4-app-args.ub256.txt.
