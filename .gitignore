@@ -8,6 +8,7 @@ variant-logs/
 *.zip
 ps5lm-app-v0.11.0/
 deploy-159/
+deploy-159-retest/
 deploy-cd/
 deploy-v0.11.1/
 

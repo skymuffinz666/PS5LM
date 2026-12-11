@@ -91,6 +91,10 @@ Start-Sleep -Seconds 3
 $log = & curl.exe --noproxy '*' --silent -G "$base/api/text" --data-urlencode 'path=/data/PS5LM/app.log'
 Set-Content -Path 'D:\AIProjects\PS5LM\app-159-boot.log' -Value $log -NoNewline
 if ($log -match 'GGML_ASSERT|out of memory|ErrorOutOfDeviceMemory') { Write-Output 'WARN: error patterns in boot log'; exit 3 }
-$smoke = & curl.exe --noproxy '*' --silent --max-time 180 'http://192.168.1.44:8081/v1/chat/completions' -H 'Content-Type: application/json' --data '{"messages":[{"role":"user","content":"Reply with exactly: ready"}],"max_tokens":8,"temperature":0}'
+# smoke body via temp file: PS 5.1 strips embedded double quotes when passing
+# inline JSON to curl.exe (server saw {messages:...} -> parse_error 400)
+$smokeBody = Join-Path $env:TEMP 'ps5lm-smoke.json'
+Set-Content -Path $smokeBody -NoNewline -Value '{"messages":[{"role":"user","content":"Reply with exactly: ready"}],"max_tokens":8,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}'
+$smoke = & curl.exe --noproxy '*' --silent --max-time 180 'http://192.168.1.44:8081/v1/chat/completions' -H 'Content-Type: application/json' --data "@$smokeBody"
 Write-Output "smoke: $smoke"
 if ($smoke -match 'ready') { Write-Output "DEPLOY-159 COMPLETE: eboot sha $sha, $($item.Length) bytes" } else { Write-Output 'WARN: smoke failed - inspect, rollback candidate'; exit 3 }

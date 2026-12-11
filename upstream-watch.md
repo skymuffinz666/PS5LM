@@ -253,3 +253,71 @@ off-main.
     landing; offer to validate 0101 LRU under OpenCode's multi-cwd/env variants;
     open question to author: test branch as-is now vs wait for rebase.
     Payload `comment-159-reply-payload.json`; scripts `publish-159-reply.{ps1,sh}`.
+- **2026-12-11 03:58 UTC (12-10 evening MST) — upstream check + app relaunch.**
+  - main still `95dc512` (no new merges). #157 unchanged (head `41205db`, upd 12-10
+    01:58) — merge still pending.
+  - **#159 head `7ecebbc` → `9109d4c`** (+2 commits, both edemir206, 12-11 02:23/03:41 UTC):
+    **0102** "strip the Claude Code billing header and learn shared prefix anchors" +
+    **0103** "retry an anchor save that failed for a transient reason". Author's numbers
+    (comments 03:19/03:55 UTC): Claude Code's volatile billing header was defeating prefix
+    match on every new conversation (52–61 s prefill); with anchors, 3rd new conversation
+    restores 9,932 tok in 0.06 s, wall 57.4 → 17.7 s. **The hardening rebase we were waiting
+    for HAS landed**: `SYS_CKPT_MIN`/`--sys-cache-dir` opt-in gating confirmed present in
+    the PR's 0095/0096/0101/0103 patch files → our cold-decode −14% hypothesis fix is in
+    the branch. **Retest condition met** (per our 14:59 UTC reply plan): rebuild on our
+    stack (main 95dc512 + 0001–0043 + PR patches @ `9109d4c`), full gate battery
+    (depth-proper ×2 ≥26.9/≥29.2, headroom ≥0.75, regression) + bench-159 TTFT before
+    any adoption. Note 0102's anchor learning is generic (not Claude-Code-specific) —
+    relevant to OpenCode's multi-cwd/env prefix variants.
+  - **New issue #160** (fernandoislas91, 12-10 23:12 UTC): Zen 2 thread-priority
+    (`--prio 2`) CPU benchmarks — up to 1,364 t/s prefill / 46.9 t/s decode on 0.8–3B
+    models; follow-ups propose (a) CPU-only draft + GPU target (`-ngld 0`) hybrid spec
+    decode, (b) elevated priority also cuts Vulkan dispatch overhead for MoE. Not a
+    merge, but a candidate lever for our `--moe-stream` pread threads / prefill; our
+    ngram-mod has no draft model, so (a) would be a new economics question (§4 rejected
+    draft-MTP on different grounds). Watch; no action yet.
+  - **App was DOWN at check time** (8081 connection-refused; last app.log write
+    23:49 UTC; console web API :8888 up; args/env intact incl. n-min 32). Relaunched
+    remotely via `POST :8888/api/launch-elf` → `{"ok":true}`; health poll in progress.
+- **2026-12-11 04:20 UTC — #159 retest IN FLIGHT** (user: "willing to try improvements
+  based off of unmerged PR commits"; goal = faster prefill + higher decode tok/s).
+  - WSL submodule reset to pristine (patch-surgery drift from partial reverse-apply),
+    new 8-patch set installed (0095–0099, 0101–0103 @ `9109d4c`), stamp removed →
+    `run-build.sh` re-applied the full stack clean: **BUILD PASS** 04:15 UTC, platform
+    verification PASS. New eboot 108,955,952 B sha256 `68e11fe4…a1b97`, staged
+    `deploy-159-retest\eboot.bin`; binary strings confirm `LLAMA_SYS_CKPT_MIN`,
+    `sys-cache-dir`, `sys-cache-anchors`, billing-strip code present.
+  - Baseline battery on production v0.11.1 running: `battery-159.js r159-base`
+    (reg 391/toolcall/vision → depth-proper cold+hot → bench-159 A/B/C → 2.5k
+    prefill probe) → `bench/battery-159-r159-base.json`, log `battery-159-base.log`.
+  - Next: `deploy-159.ps1 -EbootLocal deploy-159-retest\eboot.bin -ExpectedSha
+    68e11fe4… -Execute` → post-deploy battery `r159-after` → gate verdict vs baseline
+    (depth cold/hot ≥ base −1.0 tok/s, headroom ≥0.75 GiB @ready, regression pass,
+    bench-159 B TTFT). Rollback: `deploy-v0.11.1\eboot.bin` (sha 90b77d12…) + prod
+    args untouched throughout. Old #159 forensic record preserved as
+    `deploy-159\eboot-recorded-8182ee8.bin`.
+- **2026-12-11 04:50 UTC — #159 retest verdict: ADOPT.** All gates PASS vs same-session
+  baseline (`battery-159.js`, `r159-base` vs `r159-after`; goal = faster prefill +
+  decode tok/s):
+  - **bench-159 B (new conversation, shared 5.9k prefix): TTFT 34,901 ms → 270 ms =
+    129× faster** (cached 5,919/5,932; only 13 tok re-prefilled). C steady 311 ms.
+    A (first conversation) unchanged at 54.2 s — the cache only helps shared prefixes,
+    by design. Prefill goal: MET.
+  - depth-proper: cold 26.1 vs 26.2 (−0.1), hot 31.2 vs 31.4 (−0.2) — gates (≥ −1.0)
+    PASS. **The first #159 test's −14% cold-decode regression is FIXED by the hardening
+    rebase** (opt-in gating + pinned-checkpoint eviction protection). Decode goal: no
+    regression.
+  - headroom @ready: **1.03 GiB** (gate ≥0.75) — identical to baseline (boot log).
+  - regression PASS (391/toolcall/vision); prefill probe 80.1 vs 80.6 tok/s (no
+    regression); small-decode 17.7 → 22 tok/s (noise/warm-state, not a claim).
+  - Adopted build: eboot sha256 `68e11fe4…a1b97`, 108,955,952 B = PR #159 @ `9109d4c`
+    (0095–0099, 0101–0103 on main `95dc512` + 0001–0043). Deployed via
+    `deploy-159.ps1 -Execute` (smoke-quote bug fixed: PS 5.1 stripped JSON quotes →
+    temp-file body). Prod args UNCHANGED — in-memory prefix cache is default-on
+    (`sys_ckpt_min_tokens=1024`). Rollback: `deploy-v0.11.1\eboot.bin` (90b77d12…).
+  - NOT yet tested: opt-in disk layer `--sys-cache-dir` (0096/0101/0103: persist across
+    restarts, LRU, anchors for prefix variants) — Run-B candidate, staged args
+    `qwen4-app-args.ub256-syscache.txt`; separate adopt decision.
+  - Evidence: `bench/battery-159-r159-{base,after}.json`,
+    `bench/bench-159-r159-*.json`, `bench/bench-depth-proper-r159-*.json`,
+    `battery-159-{base,after}.log`, `app-159-boot.log`.
