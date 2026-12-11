@@ -350,3 +350,15 @@ off-main.
     `elf_type_invalid`, launches nothing); a `quit` file created while the app is
     already down is never consumed and kills the next launch — delete it before
     `launch-elf`.
+
+### 2026-12-11 (05:45 UTC) — Experiment #1: `--prio 2` — NO-OP on PS5 by design (reverted)
+- Pushed prod args + `--prio 2` (`runb-push.js` gained `--file=` mode); server booted
+  healthy but logged `warn: thread priority 2 is not raised on the PS5` ×6.
+- Source verdict (`ggml-cpu.c:2766 ggml_thread_apply_priority`): on PS5 any prio
+  above NORMAL warns and returns false — deliberate ("Spinning workers above the
+  system's own threads starve them"). Only `--prio -1` (LOW → `scePthreadSetprio(720)`)
+  is actually applied on this platform.
+- fernandoislas91's #160 `--prio 2` gains must come from a different build/platform —
+  not ours. Reverted to prod args (clean boot, 0 warnings, args file clean).
+- Follow-up candidate: `--prio -1` (the only priority PS5 applies) — direction
+  ambiguous (less system-thread starvation vs less worker CPU); cheap battery if wanted.

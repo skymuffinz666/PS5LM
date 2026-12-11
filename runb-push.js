@@ -29,9 +29,12 @@ async function mgrSaveText(p, content, version) {
 
 (async () => {
   const revert = process.argv.includes('--revert');
-  const target = revert
-    ? fs.readFileSync('qwen4-app-args.ub256.txt', 'utf8')
-    : fs.readFileSync('qwen4-app-args.ub256-syscache.txt', 'utf8');
+  const fileArg = process.argv.find((a) => a.startsWith('--file='));
+  const target = fileArg
+    ? fs.readFileSync(fileArg.slice(7), 'utf8')
+    : revert
+      ? fs.readFileSync('qwen4-app-args.ub256.txt', 'utf8')
+      : fs.readFileSync('qwen4-app-args.ub256-syscache.txt', 'utf8');
 
   const cur = await mgrGetText(P_ARGS);
   log('current args version:', cur.version);
@@ -40,7 +43,7 @@ async function mgrSaveText(p, content, version) {
   const body = target.trimEnd();
   const content = (header ? header + '\n' : '') + body + '\n';
   await mgrSaveText(P_ARGS, content, cur.version);
-  log('args swapped to', revert ? 'PROD (rollback)' : 'RUN-B (--sys-cache-dir)');
+  log('args swapped to', fileArg ? `FILE ${fileArg.slice(7)}` : revert ? 'PROD (rollback)' : 'RUN-B (--sys-cache-dir)');
   log('content preview:', content.split('\n').slice(0, 2).join(' | '), '...',
     content.includes('--sys-cache-dir') ? '[has --sys-cache-dir]' : '[no --sys-cache-dir]');
 
