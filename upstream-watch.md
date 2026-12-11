@@ -362,3 +362,24 @@ off-main.
   not ours. Reverted to prod args (clean boot, 0 warnings, args file clean).
 - Follow-up candidate: `--prio -1` (the only priority PS5 applies) — direction
   ambiguous (less system-thread starvation vs less worker CPU); cheap battery if wanted.
+
+### 2026-12-11 (06:25 UTC) — Experiment #2: MoE cache hit rate @ `--moe-cache-mib 7168` — cache is healthy; resize is LOW-YIELD
+- Instrumented `llama-moe-cache.cpp`: `LLAMA_MOE_CACHE_STATS=<path>` writes a plain-text
+  stats file directly (bypasses the log callback, which is torn down before `~impl`).
+  Patches: `bench/patch-moestats.py` (stats file + `log_stats` mirror), patch 2 (unconditional
+  `DUMP` of every counter), patch 3 (`fflush` per write + mid-run `log_stats()` after the
+  shadow-live line — `~impl` never runs on the quit path, so the dump must flush mid-run).
+  Build 4 eboot sha `680d46f2…` (108,958,640 B), deployed live.
+- **env.txt gotcha:** the app's env loader drops the LAST line — `LLAMA_MOE_CACHE_STATS` was
+  silently null until a dummy `LLAMA_DUMMY_PAD=1` was padded after it. Keep STATS off the last line.
+- Capture (4,039-tok prompt, `cached_tokens=0`, `bench/moe-stats2-capture.txt`):
+  - **ubatch >8: hit rate 89.82%** (51,297 hits / 5,814 misses), 5,078 MiB uploaded.
+  - **ubatch ≤8: hit rate 80.87%** (4,556 / 1,078), 932 MiB uploaded.
+  - Misses = **6,010 MiB read from disk in 10.83 s (555 MiB/s)** — the real prefill tax.
+  - Shadow router K=2: full_cover 42.4%, miss_recall@8 **56.3%**, raw_top10 61.9%.
+  - prof: 1,265 copies, t_copy 13.7 s, t_gap 16.4 s, t_read 10.8 s, 6,892 fills.
+- **Verdict:** the 7168 MiB cache is near capacity (~6 GB uploaded into 7 GiB) but the residual
+  misses are **prediction-limited, not capacity-limited** — shadow recall caps at ~56% @8, so a
+  bigger cache cannot convert them to hits. Resize 7168 → low yield. **Keep 7168.** The lever that
+  matters is router quality (K, recall), not cache size. Next prefill lever: cut the 10.8 s miss-read
+  tax (e.g. `--moe-stream` read path / larger read batches) or improve the shadow router.

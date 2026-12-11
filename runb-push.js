@@ -29,12 +29,37 @@ async function mgrSaveText(p, content, version) {
 
 (async () => {
   const revert = process.argv.includes('--revert');
+  const restartOnly = process.argv.includes('--restart-only');
   const fileArg = process.argv.find((a) => a.startsWith('--file='));
   const target = fileArg
     ? fs.readFileSync(fileArg.slice(7), 'utf8')
     : revert
       ? fs.readFileSync('qwen4-app-args.ub256.txt', 'utf8')
       : fs.readFileSync('qwen4-app-args.ub256-syscache.txt', 'utf8');
+
+  if (restartOnly) {
+    log('restart-only: not touching args');
+    await jfetch(`${MGR}/api/text/create?path=${enc('/data/PS5LM')}&name=quit`, { method: 'POST' });
+    let down = false;
+    for (let i = 0; i < 30; i++) {
+      try { await fetch(`${LLM}/health`, { signal: AbortSignal.timeout(3000) }); }
+      catch { down = true; break; }
+      await sleep(2000);
+    }
+    log('server down:', down);
+    await sleep(3000);
+    try { await jfetch(`${MGR}/api/delete?path=${enc('/data/PS5LM/quit')}`, { method: 'POST' }); } catch { /* ignore */ }
+    const t0 = Date.now();
+    await jfetch(`${MGR}/api/launch-elf`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'path=%2Fdata%2FPS5LM%2Flaunch-PPSA99575.elf' }, 30000);
+    log('launch-elf posted; polling health...');
+    let up = false;
+    for (let i = 0; i < 90; i++) {
+      await sleep(3000);
+      try { const r = await fetch(`${LLM}/health`, { signal: AbortSignal.timeout(4000) }); if (r.ok) { up = true; break; } } catch { /* loading */ }
+    }
+    log('health:', up ? `UP after ${((Date.now() - t0) / 1000).toFixed(0)}s` : 'STILL DOWN after 270s — CHECK/ROLLBACK');
+    process.exit(up ? 0 : 2);
+  }
 
   const cur = await mgrGetText(P_ARGS);
   log('current args version:', cur.version);

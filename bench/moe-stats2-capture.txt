@@ -1,0 +1,9 @@
+chat 200
+usage {"completion_tokens":16,"prompt_tokens":4039,"total_tokens":4055,"prompt_tokens_details":{"cached_tokens":0}}
+=== moe-stats2.txt ===
+llama_moe_cache: DUMP small(h=4556 m=1078 c=0 b=977321984) large(h=51297 m=5814 c=0 b=5325144064) copy(h=0 b=0) file(calls=718 ranges=16872 bytes=6302466048 t_us=10826554) prof(n=1265 t_copy=13739587 t_ids=2594717 t_gap=16379424 t_scan=1895 t_plan=10375 t_map=2584 t_read=10826554 t_up=0 fills=6892) shadow(eval=470 miss=170 cover=72 hitk=119 misstot=263) stream=1 trace=880046ba0 stats_out=880048620
+llama_moe_cache: ubatch <= 8: hits = 4556, misses = 1078 (0 on the CPU), hit rate = 80.87%, uploaded = 932.05 MiB
+llama_moe_cache: ubatch  > 8: hits = 51297, misses = 5814 (0 on the CPU), hit rate = 89.82%, uploaded = 5078.45 MiB
+llama_moe_cache: shadow router (K=2): eval_layers=470, miss_layers=170, full_cover=72 (42.4%), miss_recall@K=119/263 (45.2%), @4=51.7%, @8=56.3%, @24=56.7%, raw_top10_overlap=61.9%
+llama_moe_cache: read from file: 718 calls, 16872 ranges, 6010.50 MiB in 10826.55 ms (555.16 MiB/s)
+
