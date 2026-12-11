@@ -321,3 +321,32 @@ off-main.
   - Evidence: `bench/battery-159-r159-{base,after}.json`,
     `bench/bench-159-r159-*.json`, `bench/bench-depth-proper-r159-*.json`,
     `battery-159-{base,after}.log`, `app-159-boot.log`.
+- **2026-12-11 05:22 UTC — Run-B (disk cache layer) verdict: REVERT — server abort
+  on first checkpoint save.** Run-B = prod args + `--sys-cache-dir
+  /data/PS5LM/syscache` (arms 0096/0101/0103 disk paths), same eboot `68e11fe4…`.
+  - Boot clean: `system cache: 0 prefix state(s) … fp fb30173233e0d181`; headroom
+    @ready 1.03 GiB (gate pass — layer costs nothing at boot).
+  - Battery `r159-runb`: regression PASS; depth cold 25.2 / hot 31.2 tok/s (cold
+    exactly at the −1.0 gate limit — borderline); **bench-159 phase A aborted the
+    server**: `GGML_ASSERT(!has_mtmd)` @ server-common.cpp:714 (progress 0.96,
+    end of first prefill = first checkpoint save).
+  - Root cause: `0096-system-cache-persist` (`slot.prompt.tokens.get_tokens()`)
+    and `0103-sys-cache-anchors` (3 call sites) call `get_tokens()`, which asserts
+    `!has_mtmd`; server launched with `--mmproj` → has_mtmd=true → abort. Run-A
+    (in-memory only) never reaches those call sites — same binary, same battery,
+    only the arg differs.
+  - **Prod args reverted to Run-A** (`qwen4-app-args.ub256.txt`, no
+    `--sys-cache-dir`); server healthy after relaunch (warmup 10.6 s). Production
+    stays on the #159 in-memory build: 129× TTFT win intact, all gates green
+    (cold 26.1 / hot 31.2 / headroom 1.03 GiB).
+  - Bug reported upstream with repro + fix directions (mtmd-tolerant accessor, or
+    serialize via state-writer):
+    https://github.com/cobanov/PS5LM/pull/159#issuecomment-7610871483
+  - Persist-across-restart probe blocked until upstream fix; `runb-persist.js`
+    staged (restart → expect `system cache: 1 prefix state(s)` → bench-159 mode b
+    sub-second TTFT) for re-run when a fixed build lands.
+  - Ops lessons (fixed in `runb-push.js` + campaign skill): `launch-elf` requires
+    form body `path=%2Fdata%2FPS5LM%2Flaunch-PPSA99575.elf` (bare POST → 400
+    `elf_type_invalid`, launches nothing); a `quit` file created while the app is
+    already down is never consumed and kills the next launch — delete it before
+    `launch-elf`.

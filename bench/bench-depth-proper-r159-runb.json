@@ -1,0 +1,22 @@
+{
+ "label": "r159-runb",
+ "avg": 28.2,
+ "samples": [
+  {
+   "sample": "cold",
+   "prompt_n": 40030,
+   "prefill_tok_s": 96.6,
+   "decode_tok_s": 25.2,
+   "decoded_n": 512,
+   "content_head": "# How NVMe Solid-State Drives Work: From"
+  },
+  {
+   "sample": "hot",
+   "prompt_n": 4,
+   "prefill_tok_s": 19.4,
+   "decode_tok_s": 31.2,
+   "decoded_n": 512,
+   "content_head": "# How NVMe Solid-State Drives Work: From"
+  }
+ ]
+}

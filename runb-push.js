@@ -55,6 +55,9 @@ async function mgrSaveText(p, content, version) {
   }
   log('server down:', down);
   await sleep(3000);
+  // Clear any stale quit file: if the app was already down (crash), the quit file
+  // we just created was never consumed and would kill the next launch instantly.
+  try { await jfetch(`${MGR}/api/delete?path=${enc('/data/PS5LM/quit')}`, { method: 'POST' }); } catch { /* ignore */ }
   const t0 = Date.now();
   await jfetch(`${MGR}/api/launch-elf`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'path=%2Fdata%2FPS5LM%2Flaunch-PPSA99575.elf' }, 30000);
   log('launch-elf posted; polling health...');
