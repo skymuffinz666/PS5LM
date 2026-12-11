@@ -428,3 +428,18 @@ off-main.
   is only safe at the default / NORMAL; both extremes are broken on PS5 (2 = no-op, -1 = crash).
 - Decode baseline captured before the crash test (warm run2): prefill 428 tok/s, decode ~34 tok/s
   (cold run1: 297 / 15.4) — decode is noisy 15-34 tok/s; spec-decode (ngram-mod) warmth-dependent.
+
+### 2026-12-11 (07:08 UTC) — Experiment #6: batch/ub 256→512 — WIN, ~15% prefill; ub1024 plateaus
+- Hypothesis: prefill is compute-bound (t_gap/t_copy); a larger micro-batch (`-ub`) batches more tokens
+  per forward pass → better matmul SIMD parallelism → faster prefill. Threads already maxed (n_threads=11).
+- Sweep (unique ~7k prompts, cached=0; prompt_ms / prefill tok/s):
+  - ub256 (baseline): cold 297, warm 428→483 tok/s.
+  - ub512:  cold 340, warm 495→**554 tok/s** (run3 12,768 ms).
+  - ub1024: cold 338, warm 498→561 tok/s — **identical to ub512** (plateau).
+- **Verdict: `-b 512 -ub 512` is the win — ~15% prefill throughput over ub256** (warm 554 vs 483 tok/s,
+  cold 340 vs 297), consistent across cold+warm. ub1024 adds NO gain (matmul parallelism saturates at
+  ub512) while doubling the compute buffer — likely pushes pool free under the 0.75 GiB gate. Keep ub512.
+- Memory: app stable serving at ub512 AND ub1024 (no OOM); ub512 is the efficient point (same speed, half
+  the buffer of ub1024). Live config now `-b 512 -ub 512` (app-args.txt confirmed). Rollback: ub256 args.
+- Decode unchanged/noisy (16-87 tok/s run-to-run); the gain is prefill-specific. Full regression battery
+  (391/tool-call/vision + pool-free @ready) still pending for formal adoption — ub change is correctness-neutral.

@@ -1,0 +1,8 @@
+chat 200 wall_ms 24677
+prompt_tokens 7080 cached 0 completion_tokens 64
+prefill: prompt_ms 20803.958 tok/s 340.31985644270196
+decode: predicted_ms 3842.628 tok/s 16.395029651582195 calc 16.7
+chat 200 wall_ms 15058
+prompt_tokens 7079 cached 0 completion_tokens 64
+prefill: prompt_ms 14296.578 tok/s 495.15345560315205
+decode: predicted_ms 728.463 tok/s 86.48345900889957 calc 87.9

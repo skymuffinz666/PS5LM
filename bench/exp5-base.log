@@ -1,0 +1,10 @@
+=== BASE run1:
+chat 200 wall_ms 27970
+prompt_tokens 7084 cached 0 completion_tokens 64
+prefill: prompt_ms 23857.685 tok/s 296.92738419507174
+decode: predicted_ms 4079.898 tok/s 15.441562509650975 calc 15.7
+=== BASE run2:
+chat 200 wall_ms 18422
+prompt_tokens 7080 cached 0 completion_tokens 64
+prefill: prompt_ms 16526.737 tok/s 428.39672465290636
+decode: predicted_ms 1858.948 tok/s 33.89013571116567 calc 34.4

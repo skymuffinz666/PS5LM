@@ -1,0 +1,9 @@
+=== ub1024 run1:
+prefill: prompt_ms 20950.77 tok/s 337.93507350803816
+decode: predicted_ms 3913.838 tok/s 16.09673164806515 calc 16.4
+=== ub1024 run2:
+prefill: prompt_ms 14202.339 tok/s 498.50943566408324
+decode: predicted_ms 1669.86 tok/s 37.72771370054975 calc 38.3
+=== ub1024 run3:
+prefill: prompt_ms 12607.972 tok/s 561.4701555492034
+decode: predicted_ms 1499.987 tok/s 42.000364003154694 calc 42.7
