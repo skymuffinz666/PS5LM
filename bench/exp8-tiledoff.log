@@ -1,0 +1,9 @@
+=== tiled-OFF run1:
+prefill: prompt_ms 17274.579 tok/s 409.8507986793773
+decode: predicted_ms 2272.827 tok/s 27.718783699771254 calc 28.2
+=== tiled-OFF run2:
+prefill: prompt_ms 15444.421 tok/s 458.4179620589208
+decode: predicted_ms 1814.991 tok/s 34.71091592189713 calc 35.3
+=== tiled-OFF run3:
+prefill: prompt_ms 15562.013 tok/s 454.95399599010744
+decode: predicted_ms 1400.975 tok/s 44.96868252467033 calc 45.7

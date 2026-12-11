@@ -480,3 +480,32 @@ off-main.
   ub512 (`-b 512 -ub 512`, confirmed). Rollback: ub256 args.
 - Compute knobs now fully exhausted (ub saturated, KV-quant no-op, threads maxed, FA on). Remaining levers
   are rebuilds: deeper IQ2 matmul kernel, or a quant swap (IQ2_XXS is already the smallest).
+
+### 2026-12-11 (08:15 UTC) — Experiment #8: compute-path diagnostic (GGML_CPU_TILED_MM) — tiled matmul IS the path, +22%
+- Repack analysis: repack types are Q4_0/Q4_K/Q5_K/Q6_K/Q2_K/IQ4_NL — **IQ2_XXS is NOT repacked**, so
+  src0->extra==NULL and the TILED matmul (ggml_compute_forward_mul_mat_id_tiled) is the active MoE compute
+  path. Tiled is enabled by default (GGML_CPU_TILED_MM) and lists IQ2_XXS as supported.
+- Diagnostic: pushed GGML_CPU_TILED_MM=*** (tiled OFF), restarted, measured unique ~7k prefill:
+  tiled-OFF warm 455 tok/s vs tiled-ON 554 tok/s → **tiled matmul is +22% and profitable**. Confirmed path.
+- Reverted (GGML_CPU_TILED_MM removed, tiled-on default restored, env clean, health UP).
+- **Verdict: compute path = tiled matmul for IQ2_XXS, +22%.** The kernel rebuild target is the tiled kernel
+  (ggml/src/ggml-cpu/tiled/tiled-kernel.cpp). It is already AV2/tiled-optimized; further gains are marginal.
+- push-env-tiled.js / push-env-tiledon.js added for the env flip.
+
+### 2026-12-11 (07:45 UTC) — ub512 ngram sprint launched + prefix-hygiene + syscache staging (levers 2/3/4/10)
+- **Sprint launched** (proc_9a889bad8fdb, log `bench/sprint-ngram-ub512.log`): `sprint-ngram-ub512.js` —
+  base512, nmin24, nmatch16 ×2, nmax160 ×2 under `-b 512 -ub 512`; per-variant depth-proper gates vs the
+  same-session base512 row; agent-turn bench (~63k prefix, new `agent-turn.js`) on base512/nmatch16/nmax160
+  for the real 68k-agent-turn confirmation; final prod restore + regression battery. First launch attempt
+  hit a quit-file create race on base512 (skipped it) — driver patched with a 4-try retry in mgrCreateQuit;
+  relaunch clean (base512 booted, pool free 0.97 GiB).
+- **Lever 10 (prefix hygiene) DONE**: global `~/.config/opencode/opencode.json` `instructions` pointed at
+  nonexistent `C:\Users\skyla\Documents\AIProjects\Memory\AGENTS\GLOBAL.md` (whole AGENTS dir gone; silently
+  ignored, dead prefix weight). Entry removed, JSON re-validated. Backup:
+  `~/.config/opencode/opencode.pre-globalmd-fix-20261211.bak`.
+- **Lever 2 staged**: `qwen4-app-args.ub512-syscache.txt` (ub512 prod + `--sys-cache-dir
+  /data/PS5LM/syscache`) ready for the #159 disk-layer retest the moment upstream fixes the
+  `GGML_ASSERT(!has_mtmd)` at first checkpoint save (issuecomment-7610871483; no author response yet as of
+  this check). `runb-persist.js` remains the persistence driver.
+- **Upstream check (07:40 UTC)**: #157 still open, head `41205db`, mergeable clean, no new commits since
+  12-10 (review converged, merge near). #159 open, head `9109d4c`, no author response on the mtmd assert.
