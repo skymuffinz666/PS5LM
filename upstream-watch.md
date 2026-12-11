@@ -400,3 +400,19 @@ off-main.
   cold request after a restart. APR knobs reverted (env back to COMPACT_KPOOL/TRACE/STATS/PAD).
 - Implication: the read-tax lever is exhausted for steady state. Remaining prefill levers target the
   COMPUTE (t_gap) or the cold-first-request path (e.g. load-time expert prewarm), not the read batch.
+
+### 2026-12-11 (06:55 UTC) — Experiment #4: shadow router K/recall — NO GAIN; prefill is compute-bound
+- Hypothesis: raising `LLAMA_APR_SHADOW_K` (default 2) lifts shadow-router coverage → more experts
+  prefetched ahead → fewer synchronous misses → faster cold prefill. exp#2 baseline coverage was
+  hitk 119/263 = 45.2%, recall@8 = 56.3% (caps ~56.7%).
+- Test: `LLAMA_APR_SHADOW_K=8`, restart, cold unique ~7k prompt (cached=0), read DUMP shadow+file stats.
+- Result (K=8 cold vs K=2 baseline cold):
+  - shadow coverage: hitk **139/242 = 57.4%** (vs 119/263 = 45.2%) — router predicts better, as expected.
+  - BUT read traffic rose: file bytes 6,715 vs 6,302 MiB (+6.5%), t_read **12.2 vs 10.8 s** (+13%), calls 822 vs 718.
+  - cold prompt_ms **23,899 vs 23,664** (control) — unchanged. The extra prefetch offsets the coverage gain.
+- **Verdict: shadow router K/recall = no prefill gain.** The cold prefill is compute-bound (t_copy 17.8 s +
+  t_gap 24.1 s), not router- or read-bound; the read is already overlapped. K=8 buys coverage but pays it
+  back in read traffic. Reverted to default K=2.
+- Pattern: exp#3 (APR prefetch) + exp#4 (shadow K) both no-gain → the prefill I/O/router levers are
+  exhausted. Warm prefill floor ~14,600 ms / 483 tok/s and cold ~23,000 ms are COMPUTE-bound (t_gap/t_copy).
+  Remaining prefill levers: faster kernels / different quant (compute), or shift focus to DECODE tok/s.
