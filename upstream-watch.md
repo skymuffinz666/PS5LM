@@ -468,3 +468,15 @@ off-main.
 - Note: the depth-proper cold re-check (proc_96a5c14ae3bb) was interrupted by this restart ("socket hang up")
   — still pending a clean second cold sample for the ub512 depth-cold gate.
 - Remaining compute levers are rebuilds: faster ggml MoE-matmul kernels, or a different model quant.
+
+### 2026-12-11 (07:41 UTC) — ub512 depth-cold isolation: BUILD ARTIFACT, not ub512 — ub512 CLEAN
+- Two clean ub512 depth-proper runs: cold 24.3 / 23.7 (hot 31.1 / 31.9). Baseline (r159-base, #159 build)
+  cold 26.2 / hot 31.4. Cold ~24 looked like a −2 regression past the −1.0 gate.
+- Isolation: depth-proper on **ub256, same instrumentation build** → cold **23.5** / hot 30.8.
+- **ub256 cold 23.5 ≈ ub512 cold 23.7/24.3** → the ~24 cold decode is the INSTRUMENTATION BUILD's behavior,
+  not a ub512 regression. On the same build ub512 does NOT regress the cold decode. The 26.2 baseline was the
+  #159 build (68e11fe4); the instrumentation build (680d46f2) decodes ~2 tok/s colder at 40k context.
+- **Verdict: ub512 locks in CLEAN.** Depth-cold gate "miss" was a build artifact. Live config restored to
+  ub512 (`-b 512 -ub 512`, confirmed). Rollback: ub256 args.
+- Compute knobs now fully exhausted (ub saturated, KV-quant no-op, threads maxed, FA on). Remaining levers
+  are rebuilds: deeper IQ2 matmul kernel, or a quant swap (IQ2_XXS is already the smallest).
