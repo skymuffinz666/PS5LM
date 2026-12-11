@@ -11,7 +11,8 @@ $env:GCM_INTERACTIVE = 'never'
 $env:GCM_CAN_PROMPT = 'false'
 $env:GIT_TERMINAL_PROMPT = '0'
 
-$out = "protocol=https`nhost=github.com`n`n" | git credential fill 2>$null
+# helper-selector can hang/fail non-interactively; force the manager helper directly
+$out = "protocol=https`nhost=github.com`n`n" | git -c credential.helper=manager credential fill 2>$null
 $userLine = $out | Select-String '^username='
 $passLine = $out | Select-String '^password='
 if (-not $passLine) { Write-Output 'NO STORED CREDENTIAL FOR github.com'; exit 1 }
