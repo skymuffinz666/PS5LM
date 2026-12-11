@@ -416,3 +416,15 @@ off-main.
 - Pattern: exp#3 (APR prefetch) + exp#4 (shadow K) both no-gain → the prefill I/O/router levers are
   exhausted. Warm prefill floor ~14,600 ms / 483 tok/s and cold ~23,000 ms are COMPUTE-bound (t_gap/t_copy).
   Remaining prefill levers: faster kernels / different quant (compute), or shift focus to DECODE tok/s.
+
+### 2026-12-11 (07:00 UTC) — Experiment #5: `--prio -1` — CRASHES at startup; unusable
+- Hypothesis: exp#1 proved `--prio 2` is a PS5 no-op ("not raised"); `--prio -1` (below NORMAL) is the
+  one value PS5 applies (lowers thread priority). Test whether it helps prefill/decode.
+- Result: **app never starts with `--prio -1`.** Two launches → health 000 for 100+ s, llama.log 0 B
+  (llama crashes before writing). Prod args (no `--prio`) → health UP in 33 s. Only diff is `--prio -1`.
+- Cause: `ggml-cpu.c:2766` calls `ps5_set_thread_priority(-1)` for prio < NORMAL; -1 is invalid on PS5
+  (priority is 0-based/unsigned) → startup crash. Consistent with exp#1 (`--prio 2` warns, `--prio -1` crashes).
+- **Verdict: `--prio -1` unusable (startup crash).** Reverted to prod args (health UP). The `--prio` knob
+  is only safe at the default / NORMAL; both extremes are broken on PS5 (2 = no-op, -1 = crash).
+- Decode baseline captured before the crash test (warm run2): prefill 428 tok/s, decode ~34 tok/s
+  (cold run1: 297 / 15.4) — decode is noisy 15-34 tok/s; spec-decode (ngram-mod) warmth-dependent.
