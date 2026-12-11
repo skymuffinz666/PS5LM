@@ -383,3 +383,20 @@ off-main.
   bigger cache cannot convert them to hits. Resize 7168 → low yield. **Keep 7168.** The lever that
   matters is router quality (K, recall), not cache size. Next prefill lever: cut the 10.8 s miss-read
   tax (e.g. `--moe-stream` read path / larger read batches) or improve the shadow router.
+
+### 2026-12-11 (06:40 UTC) — Experiment #3: cut the miss-read tax (APR prefetch) — NO GAIN; read tax is a cold-cache effect
+- Hypothesis: the 10.8 s / 6,010 MiB miss-read (555 MiB/s, 718 calls) is on the prefill critical path;
+  PS5 APR speculative prefetch (`LLAMA_APR_PREFETCH_K`/`PF_PREFILL_K`/`PF_MIB`/`SYNC_MIB`/`COPY_THREADS`)
+  should overlap it with compute.
+- Protocol: fixed ~7k-tok prompt made UNIQUE per run (so `cached_tokens=0`, prefix cache bypassed),
+  warm-MoE matched, 3 runs each. APR knobs vs no-APR control, same restart+warm-up protocol.
+- Result (prompt_ms, cached=0):
+  - APR:     run1 17,189 / run2 14,776 / run3 14,573  (411 / 479 / 485 tok/s)
+  - control: run1 23,664 / run2 16,520 / run3 14,630  (299 / 428 / 483 tok/s)
+  - **run3 converges: 14,573 vs 14,630 — identical.** APR's run2 edge is warmth noise, not prefetch.
+- **Verdict: APR prefetch knobs = no measurable gain.** The miss-read tax is a COLD-cache effect —
+  once the MoE cache is warm the read is absorbed/overlapped and prefill is compute-bound (t_gap),
+  floor ~14,600 ms / ~483 tok/s for a 7k cold-prefix prompt. The 10.8 s read only bites the first
+  cold request after a restart. APR knobs reverted (env back to COMPACT_KPOOL/TRACE/STATS/PAD).
+- Implication: the read-tax lever is exhausted for steady state. Remaining prefill levers target the
+  COMPUTE (t_gap) or the cold-first-request path (e.g. load-time expert prewarm), not the read batch.
