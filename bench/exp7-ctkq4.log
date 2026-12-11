@@ -1,0 +1,9 @@
+=== ctk-q4 run1:
+prefill: prompt_ms 21108.2 tok/s 335.41467297069386
+decode: predicted_ms 4397.271 tok/s 14.327067856404575 calc 14.6
+=== ctk-q4 run2:
+prefill: prompt_ms 14516.1 tok/s 487.87208685528475
+decode: predicted_ms 1733.35 tok/s 36.3458043672657 calc 36.9
+=== ctk-q4 run3:
+prefill: prompt_ms 13015.379 tok/s 543.8950337135783
+decode: predicted_ms 1553.633 tok/s 40.55011704823469 calc 41.2

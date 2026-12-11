@@ -457,3 +457,14 @@ off-main.
 - **Decision: ADOPT ub512** (`-b 512 -ub 512`). The prefill win (+15% warm/cold) + reg pass + prefix reuse
   (268 ms) outweigh a marginal, noisy, build-confounded depth-cold decode dip. Live config confirmed.
   Rollback: qwen4-app-args.ub256.txt.
+
+### 2026-12-11 (07:25 UTC) — Experiment #7: `-ctk q4_0` (KV K-cache quant) — NO GAIN; reverted
+- Hypothesis: the attention's K-cache traffic is part of the compute-bound prefill; `-ctk q4_0` (from q8_0)
+  halves K-cache memory traffic → faster attention. (ctv already q4_0.)
+- Result (ub512, unique ~7k prompts): ctk-q4 warm 544 tok/s vs ctk-q8 554 tok/s — **marginally SLOWER**
+  (−1.8%), consistent across runs (cold 335 vs 340, run2 488 vs 495). The q4_0 dequant overhead exceeds the
+  memory savings; the attention/KV is NOT the prefill bottleneck (the MoE matmul / t_gap is).
+- **Verdict: `-ctk q4_0` no gain.** Reverted to `-ctk q8_0` (ub512 config live). KV-quant lever exhausted.
+- Note: the depth-proper cold re-check (proc_96a5c14ae3bb) was interrupted by this restart ("socket hang up")
+  — still pending a clean second cold sample for the ub512 depth-cold gate.
+- Remaining compute levers are rebuilds: faster ggml MoE-matmul kernels, or a different model quant.
