@@ -16,6 +16,7 @@ deploy-161/
 deploy-162/
 deploy-lever6/
 deploy-moestats/
+deploy-k5/
 
 # model weights (~26 GB, re-pullable from HF)
 models/

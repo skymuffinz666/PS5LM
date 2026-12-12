@@ -1,0 +1,56 @@
+{
+ "ts": "2026-12-12T07:22:56.488Z",
+ "change": "paired G1-vs-N4 experiment",
+ "criterion": "ADOPT G1 iff mean(B) < mean(A) - 100 ms",
+ "phases": {
+  "A_deploy": {
+   "eboot_bytes": 105480112,
+   "boot_to_ready_s": 36.6,
+   "env_lines": [
+    "00:24:02 ps5lm-app: env LLAMA_COMPACT_KPOOL=1",
+    "00:24:02 ps5lm-app: env LLAMA_PREAD_THREADS=4"
+   ]
+  },
+  "A1": {
+   "label": "A-cold-1",
+   "ttft_ms": 15935
+  },
+  "A_reboot_s": 36.6,
+  "A2": {
+   "label": "A-cold-2",
+   "ttft_ms": 15861
+  },
+  "B_deploy": {
+   "eboot_bytes": 105484528,
+   "boot_to_ready_s": 36.6,
+   "env_lines": [
+    "00:26:11 ps5lm-app: env LLAMA_COMPACT_KPOOL=1",
+    "00:26:11 ps5lm-app: env LLAMA_PREAD_THREADS=4",
+    "00:26:11 ps5lm-app: env LLAMA_MOE_SPAN_GAP=1"
+   ]
+  },
+  "B1": {
+   "label": "B-cold-1",
+   "ttft_ms": 15603
+  },
+  "B_reboot_s": 36.6,
+  "B2": {
+   "label": "B-cold-2",
+   "ttft_ms": 15767
+  }
+ },
+ "comparison": {
+  "A_samples": [
+   15935,
+   15861
+  ],
+  "B_samples": [
+   15603,
+   15767
+  ],
+  "A_avg": 15898,
+  "B_avg": 15685,
+  "delta_ms": -213
+ },
+ "verdict": "ADOPT G1 (k6c eboot + SPAN_GAP=1)"
+}

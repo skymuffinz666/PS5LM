@@ -1,0 +1,72 @@
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq2_xxs.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq2_xxs.comp
+index f75dcf8..dd8b24a 100644
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq2_xxs.comp
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vec_iq2_xxs.comp
+@@ -1,6 +1,13 @@
+ #version 450
+ #extension GL_EXT_shader_explicit_arithmetic_types_int32 : require
+ 
++// K5-B2: read the IQ2_XXS grid directly from the storage buffer in the dequant loop and
++// skip the per-workgroup shared-memory copy + barrier. At matvec shapes the 2 KiB copy
++// plus its barrier is comparable to the kernel's entire work, and at moderate clock the
++// copy's load latency is exposed (the k1 fresh-hot regression); removing it targets both
++// regimes. IQ2XXS_DIRECT_GRID is consumed by types.glsl (IQ2_XXS section).
++#define IQ2XXS_DIRECT_GRID
++
+ #include "mul_mat_vec_base.glsl"
+ 
+ layout(local_size_x_id = 0, local_size_y = 1, local_size_z = 1) in;
+@@ -22,8 +29,14 @@ void calc_superblock(const uint a_offset, const uint b_offset, const uint itid,
+             const uint qs = data_a[ibi].qs[8 * ib32 + 2 * (itid & 1) + l];
+             const uint sign = bitfieldExtract(signscale, 7 * int(2 * (itid & 1) + l), 7);
+             const uint sign7 = bitCount(sign);
++#ifdef IQ2XXS_DIRECT_GRID
++            const uvec2 gridv = iq_grid[IQ2XXS_GRID_OFFSET / 8 + qs];  // bytes to uvec2 index
++            const vec4 grid0 = vec4(unpack8(gridv.x));
++            const vec4 grid1 = vec4(unpack8(gridv.y));
++#else
+             const vec4 grid0 = vec4(unpack8(iq2xxs_grid[qs].x));
+             const vec4 grid1 = vec4(unpack8(iq2xxs_grid[qs].y));
++#endif
+ 
+             [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
+                 const vec4 b0 = vec4(data_b_v4[(j*p.batch_stride_b + b_offset + y_idx) / 4 + 2*l + 0]);
+@@ -73,7 +86,9 @@ void compute_outputs(const uint32_t first_row, const uint32_t num_rows) {
+ void main() {
+     const uint first_row = NUM_ROWS * (gl_WorkGroupID.x + gl_NumWorkGroups.x * gl_WorkGroupID.z);
+ 
++#ifdef NEEDS_INIT_IQ_SHMEM
+     init_iq_shmem(gl_WorkGroupSize);
++#endif
+ 
+     // do NUM_ROWS at a time, unless there aren't enough remaining rows
+     if (first_row + NUM_ROWS <= p.stride_d) {
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/types.glsl b/ggml/src/ggml-vulkan/vulkan-shaders/types.glsl
+index d88e7f3..69e7ce8 100644
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/types.glsl
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/types.glsl
+@@ -609,7 +609,7 @@ layout (binding = IQ_GRID_BINDING) readonly buffer IQGrid { uvec2 iq_grid[]; };
+ shared uvec2 iq2s_grid[1024];
+ #elif defined(DATA_A_IQ2_XS)
+ shared uvec2 iq2xs_grid[512];
+-#else
++#elif !defined(IQ2XXS_DIRECT_GRID)
+ shared uvec2 iq2xxs_grid[256];
+ #endif
+ #endif
+@@ -630,6 +630,7 @@ struct block_iq2_xxs_packed16
+ };
+ 
+ #if defined(DATA_A_IQ2_XXS)
++#ifndef IQ2XXS_DIRECT_GRID
+ #define NEEDS_INIT_IQ_SHMEM
+ void init_iq_shmem(uvec3 wgsize)
+ {
+@@ -641,6 +642,7 @@ void init_iq_shmem(uvec3 wgsize)
+     }
+     barrier();
+ }
++#endif
+ 
+ #define QUANT_K QUANT_K_IQ2_XXS
+ #define QUANT_R QUANT_R_IQ2_XXS

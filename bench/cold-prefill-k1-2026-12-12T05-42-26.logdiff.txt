@@ -1,0 +1,56 @@
+0.38.255.548 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.38.255.591 I slot launch_slot_: id  0 | task 16 | processing task, is_child = 0
+[ps5-driver-cycles] phase=0 calls=9999 cycles=64915640537
+[ps5-driver-cycles] phase=1 calls=10000 cycles=11790451
+[ps5-driver-cycles] phase=2 calls=9999 cycles=64939289791
+[ps5-driver-cycles] phase=3 calls=2521 cycles=4009000
+[ps5-driver-cycles] phase=4 calls=2497 cycles=64648369851
+[ps5-driver-cycles] phase=5 calls=2511 cycles=28531066
+[ps5-driver-cycles] phase=6 calls=6 cycles=849889
+[ps5-driver-cycles] phase=7 calls=5 cycles=99965033
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=1 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-cpu-flush-summary] calls=27545 bytes=339468736
+[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=10000 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1
+[ps5-driver-elapsed] calls=10000 cycles=66719054655
+[ps5-driver-cycles] phase=0 calls=10000 cycles=64940509607
+[ps5-driver-cycles] phase=1 calls=10000 cycles=11790451
+[ps5-driver-cycles] phase=2 calls=9999 cycles=64939289791
+[ps5-driver-cycles] phase=3 calls=2521 cycles=4009000
+[ps5-driver-cycles] phase=4 calls=2497 cycles=64648369851
+[ps5-driver-cycles] phase=5 calls=2511 cycles=28531066
+[ps5-driver-cycles] phase=6 calls=6 cycles=849889
+[ps5-driver-cycles] phase=7 calls=5 cycles=99965033
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=1 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-present-perf] calls=2499 failures=0 warmup_frames=30 idle_ms=0.000911 flip_ms=0.000900 vblank_ms=0.000912 total_ms=0.002723
+[ps5-batch-perf] calls=4998 failures=0 warmup_frames=30 sleeps=0 submit_ms=0.006875 suspend_ms=0.000903 poll_ms=0.001388 cleanup_ms=0.001082 total_ms=0.010248
+[ps5-prepare-perf] calls=10000 failures=0 warmup_frames=30 setup_ms=0.005573 scanout_flush_ms=0.000951 video_ms=4.040909 command_ms=0.016322 command_flush_ms=0.002526 total_ms=4.066282
+[ps5-inflight] peak=2 capacity=8
+0.45.261.369 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =    512, progress = 0.13, t =   7.01 s / 73.08 tokens per second
+0.46.619.639 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   1024, progress = 0.25, t =   8.36 s / 122.43 tokens per second
+0.48.056.834 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   1536, progress = 0.38, t =   9.80 s / 156.72 tokens per second
+0.49.473.510 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   2048, progress = 0.51, t =  11.22 s / 182.57 tokens per second
+0.50.732.051 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   2560, progress = 0.63, t =  12.48 s / 205.19 tokens per second
+0.52.024.449 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   3072, progress = 0.76, t =  13.77 s / 223.11 tokens per second
+0.53.208.055 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   3531, progress = 0.87, t =  14.95 s / 236.15 tokens per second
+0.54.495.222 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   4025, progress = 1.00, t =  16.24 s / 247.85 tokens per second
+0.55.421.944 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   4039, progress = 1.00, t =  17.17 s / 235.29 tokens per second
+0.55.964.285 I slot print_timing: id  0 | task 16 | prompt eval time =   17603.22 ms /  4043 tokens (    4.35 ms per token,   229.67 tokens per second)
+0.55.964.295 I slot print_timing: id  0 | task 16 |        eval time =     105.44 ms /     2 tokens (  105.44 ms per token,     9.48 tokens per second)
+0.55.964.310 I slot print_timing: id  0 | task 16 |       total time =   17708.66 ms /  4045 tokens
+0.55.964.312 I slot print_timing: id  0 | task 16 |    graphs reused =          1
+0.55.964.313 I slot print_timing: id  0 | task 16 |   graph reallocs =          7    /     0        (same size) / (changed size)
+0.55.964.479 I slot      release: id  0 | task 16 | stop processing: n_tokens = 4044, truncated = 0
+0.57.986.525 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 1.000
+0.57.986.579 I slot launch_slot_: id  0 | task 66 | processing task, is_child = 0
+0.58.083.365 I slot print_timing: id  0 | task 66 | prompt eval time =      67.04 ms /     4 tokens (   16.76 ms per token,    59.67 tokens per second)
+0.58.083.374 I slot print_timing: id  0 | task 66 |        eval time =      29.73 ms /     2 tokens (   29.73 ms per token,    33.64 tokens per second)
+0.58.083.376 I slot print_timing: id  0 | task 66 |       total time =      96.76 ms /     6 tokens
+0.58.083.390 I slot print_timing: id  0 | task 66 |    graphs reused =          1
+0.58.083.392 I slot print_timing: id  0 | task 66 |   graph reallocs =          7    /     0        (same size) / (changed size)
+0.58.083.558 I slot      release: id  0 | task 66 | stop processing: n_tokens = 4044, truncated = 0

@@ -1,0 +1,23 @@
+{
+ "ts": "2026-12-12T08:08:07.269Z",
+ "change": "APR init diagnostic probe",
+ "prod_restore": "k6c",
+ "phases": {
+  "probe_deploy": {
+   "eboot_bytes": 105490704,
+   "probe_eboot_local_bytes": 105490704
+  },
+  "probe_boot_s": 36.6,
+  "apr_probe_txt": "dmem: sceKernelGetDirectMemorySize() = 13086228480 bytes\nfile 0 FAILED '/data/PS5LM/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf': rc=0xffffffff errno=25 id=0xffffffff bad=0 apr_sz=0 file_sz=11876524128\nfile 1 FAILED '/data/PS5LM/models/Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf': rc=0xffffffff errno=25 id=0xffffffff bad=0 apr_sz=0 file_sz=11520258240\nn_resolved=0 of 2\ncount0-sanity: rc=0xffffffff errno=22 id=0xffffffff bad=0\nv8: wrote '/data/homebrew/PPSA99575/apr_v8_probe.bin' (4096 B) ok\nns '/app0/apr_v8_probe.bin': rc=0xffffffff errno=25 id=0xffffffff bad=0\nns '/data/homebrew/PPSA99575/apr_v8_probe.bin': rc=0xffffffff errno=25 id=0xffffffff bad=0\nns '/app0/sce_sys/param.json': rc=0xffffffff errno=25 id=0xffffffff bad=0\nns '/app0/sce_sys/icon0.png': rc=0xffffffff errno=25 id=0xffffffff bad=0\nns '/data/PS5LM/app.log': rc=0xffffffff errno=25 id=0xffffffff bad=0\nns '/data/PS5LM/__no_such__.bin': rc=0xffffffff errno=2 id=0xffffffff bad=0\nchain: tmp dmem alloc(4 MiB wb)=1 va=217600000\nchain: ctor=0 apr_ctor=0 setbuf=0 cur_off=0\nchain: submit-empty(prio=1)=0xffffffff id=0xffffffff\nVERDICT: init aborted - no file resolved (active=false, pread path)\n",
+  "env_lines": [
+   "01:09:14 ps5lm-app: env LLAMA_COMPACT_KPOOL=1",
+   "01:09:14 ps5lm-app: env LLAMA_PREAD_THREADS=4",
+   "01:09:14 ps5lm-app: env LLAMA_APR_PROBE=1"
+  ],
+  "restored": {
+   "eboot_size": 105484528,
+   "boot_s": 31.6,
+   "label": "k6c + SPAN_GAP=1"
+  }
+ }
+}

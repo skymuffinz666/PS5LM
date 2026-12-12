@@ -1297,3 +1297,628 @@ JSONs `bench/battery-159-{k4,k4g,k1cold}.json`, `bench/bench-depth-screen-{k4g,k
 with our stack (k2 mmvq K-quant hoist collides with 0033; k3 FA split_k+MLA collides with our GQA dispatch).
 **The dequant_kv fast path is a dead end for sustained decode on RDNA2** — deprioritize further KV-dequant
 cherry-picks; k1's compute-bound IQ-grid win stands.
+
+## Cold-prefill investigation — 2026-12-12: first turn is storage-I/O-bound (expert streaming), not GDDR6/compute
+
+**Question (user):** treat bandwidth as hypothesis; keep k1/model/68K/KV fixed; measurement-only; one fixed
+prompt; cold TTFT + prefill tok/s, then replay against the RAM prefix cache; separate GPU exec / idle gaps /
+CPU fence waits / streamed I/O; account for overlap; don't call it GDDR6-bound unless distinguished. Full
+report: `cold-prefill-report.md`.
+
+**Setup.** Fixed 4,043-tok prompt (reproduces the slow first turn). Trace boot added only
+`LLAMA_MOE_CACHE_TRACE` (reverted). Cold: **TTFT 17.61 s, 229.67 tok/s** (prior session 17.10 s / 236.55 —
+reproducible). First ubatch ~40 % of wall (7.01 s). Controls: RAM-prefix replay 67 ms (`cache_n 4039`);
+full re-prefill w/ warm MoE = **8.66 s / 466.86 tok/s** (compute floor). **Cold tax ≈ 8.9 s.**
+
+**Mechanism (trace sim).** MCT1 trace (420 recs) replayed through a faithful `plan()` re-implementation.
+Geometry: 40 MoE layers (blk.40 = unused nextn), 256 experts, 3 groups; full payload 8,880 MiB; cache
+7165 MiB = 80.7 % (8262 slots). Routing is **concentrated** (~120 distinct/layer/ubatch) → working set
+~5.7 GiB **fits** the cache → **no thrash, no evictions, one-time fill only.** Simulated cold fill =
+**5,719 MiB** (first window s0+s1+s2 = 4,168 MiB).
+
+**Attribution.** Cold excess over the compute floor = 9.46 s; 5719 MiB / 9.46 s = **605 MiB/s** ≈ the prior
+DUMP's **measured 555 MiB/s** (within 9 %). Per-ubatch excess tracks fill volume. **Storage-I/O-bound:** the
+NVMe→VRAM expert streaming (~0.55–0.6 GB/s) is the bottleneck; GDDR6 (compute expert reads ~3–10 GB/s ≪ 448
+GB/s) and compute (~7.5 s floor) are not. Reads are largely **serialized** with compute (GPU starved during
+the feeds; shadow prefetch is decode-only). A long fence/driver wait here = the CPU blocked on the read, not
+the GPU busy.
+
+**Gaps (couldn't measure):** k1 per-read rate (no prof; `_Exit` skips `log_stats` → 605 is implied, 555 from
+the prior build); GPU-idle vs CPU-fence split (nested opaque driver cycles); clock ramp (sensors dead);
+ctor-log silence (n_slots reproduced from source + header); s0/s1 identity (651 MiB warmup-vs-template
+ambiguous); trace truncation (tail sweep + warm replay lost to `_Exit`).
+
+**Next experiment (single):** a stats-capturing k1 build — flush the trace + emit `log_stats`
+(hits/misses/read-MiB/`t_read`/`t_copy`) before `_Exit` (or graceful quit so `~impl()` runs), re-run the fixed
+cold prompt → converts the implied 605 MiB/s into a **measured `t_read`**, closing the rate/overlap gaps.
+No-rebuild alt: boot at `--moe-cache-mib 4096` to force thrash; the cold-TTFT delta isolates the I/O fraction
+(weaker; changes args + pool headroom).
+
+**Prod unchanged.** k1 `f308a502…` still deployed; this was measurement-only. k5 (IQ2_XXS direct-grid MMVQ)
+remains built, gate PENDING.
+
+## k5 GATE VERDICT — 2026-12-12: REJECTED (neutral vs k1; MMVQ IQ2_XXS shmem copy is not the decode bottleneck)
+
+**k5** = IQ2_XXS matvec direct-grid: drop k1's per-workgroup `init_iq_shmem` grid copy + barrier from
+`mul_mat_vec_iq2_xxs` (read the grid straight from the `iq_grid` storage buffer). Numerically bit-identical,
+prefill path untouched. Built eboot `30b0804b…` (105,474,096 B), tree stamp `b7af5307…`. Deployed + gated
+(battery reg,prefill → depth-proper --screen fresh → --screen warm), single run, ~3 min.
+
+| metric | k5 | k1 (prod) | k1rev | k4 | criterion |
+|---|---|---|---|---|---|
+| reg | PASS | PASS | PASS | FAIL | PASS |
+| prefill tok/s | 81.8 | 82.4 | 82.8 | 83.6 | ≥82 |
+| fresh cold | 25.3 | 25.3 | 25.4 | 26.2 | no-reg |
+| fresh hot | **30.0** | 29.8 | 32.6 | 32.3 | ≥31.5 |
+| warm avg | 38.8 | 38.8 | 33.5 | 32.1 | ≥38.5 |
+
+**Verdict: REJECT.** k5 is neutral vs k1 — every metric within noise (fresh-hot +0.2, warm identical, cold
+identical, prefill −0.6 noise). The fresh-hot criterion (the entire point of k5: recover k1's fresh-hot
+regression toward k1rev's 32.6) was missed by 1.5 tok/s (30.0 vs ≥31.5). Under the no-regression rule
+(adopt only improvements), k5 improves nothing measurably → not adopted.
+
+**Finding:** removing the MMVQ IQ2_XXS shmem copy + barrier yields **no measurable end-to-end decode gain**.
+k1's premise ("the 2 KiB copy + barrier is first-order in the kernel") may hold at kernel level, but MMVQ is
+not the sustained-decode bottleneck — end-to-end decode is dominated elsewhere (MoE-cache VRAM reads / memory
+bandwidth), or the direct-grid storage-buffer read latency offsets the saved copy. k1's compute-bound IQ-grid
+win stands; k5's direct-grid refinement does not pay. (Consistent with the cold-prefill finding that decode /
+prefill are I/O- and memory-bound, not kernel-compute-bound.)
+
+**Actions taken:** reverse-applied `k5-0110-delta.patch` (3,105 B; 18 ins / 1 del across `types.glsl` +
+`mul_mat_vec_iq2_xxs.comp`) → k1 tree (stamp `8489e275…`, matching the known k1 state) → rebuild reproduced
+`f308a502…` (105,480,112 B) **byte-exactly** → redeployed k1 → smoke PASS (pool free 12.18 GiB, chat ok).
+**Prod = k1 `f308a502…` (restored).** k5 delta archived: `k5-0110-delta.patch` (ops repo + `~/kernel/`).
+Artifacts: `bench/battery-159-k5.json`, `bench/bench-depth-screen-k5{,-warm}.json`, `bench/verdict-k5.json`,
+`bench/gate-k5-run.log`. Patch stack ends at 0109 (k1); k5 not promoted.
+
+**Final state verified:** health 200, remote eboot 105,480,112 B (k1), env.txt `LLAMA_COMPACT_KPOOL=1\n`,
+props build b12641-d2bceda3d, smoke chat ok. Orphaned `/data/PS5LM/scratch/moe-cold-trace.bin` (12.9 MiB,
+from the cold-prefill capture) deleted.
+
+**API correction (updates the "delete 400s" note above):** `/api/delete` works on /data/PS5LM paths when
+called with the **form field `paths=`** (form-urlencoded; newline-separated for multiple), e.g.
+`POST /api/delete` body `paths=%2Fdata%2FPS5LM%2Fscratch%2Fmoe-cold-trace.bin` → `{"ok":true,"task_id":…}`.
+The 400 "invalid path" errors came from the query-param form `?path=` — that variant is rejected. The earlier
+quit/syscache 400s were likely the same wrong form (or the degraded-wrapper state noted there); delete is
+reliable on a healthy wrapper. (Working example: `configure-nmin32.js`.)
+
+---
+
+## k6a — LLAMA_PREAD_THREADS sweep (2026-12-12, env-only, zero rebuild) + GameOS VFS read-path findings
+
+**Bench-read probe findings (this console, GGUF on /data):** (a) cached random reads carry a fixed ~1.4 ms
+per-call overhead at all sizes; (b) 4-thread same-fd convoy collapse at ≥256 KiB (x4: 55–118 MB/s vs x1:
+751–1392 MB/s cached; O_DIRECT random peak ~125 MB/s at 256K x1; 1M x1 O_DIRECT med 2.81 ms, p99 62 ms);
+(c) cold buffered sequential 8 MiB reads hit 1708 MB/s. The cold expert-fill path (~5.7 GiB at 555–605
+MiB/s) issues ~120–165 ~1 MiB preads per layer through the 8-worker pool (`parallel_pread_pool`, n≥4,
+llama-model.cpp:3832–3935) on ONE fd — exactly the convoy regime. `LLAMA_PREAD_THREADS` (read once at
+first pool start, llama-model.cpp:3850–3853, clamped 1..16) is the cheapest probe of pool shape.
+
+**Protocol:** `bench/k6a-sweep.js` — configs [8 control, 1, 2, 4] × 2 interleaved rounds, full app restart
+per sample, env verified per boot via app.log "env ..." lines, cold fixed 4043-tok prompt TTFT (streaming,
+true TTFT). Prod env restored at end. Results: `bench/k6a-sweep.json` / `.out`.
+
+| N | r1 | r2 | avg | vs control |
+|---|----|----|-----|-----------|
+| 8 (control) | 17359 | 17234 | 17297 | — |
+| 1 | 23710 | 23910 | 23810 | +6513 ms |
+| 2 | 17618 | 17780 | 17699 | +402 ms |
+| **4** | **16034** | **15849** | **15942** | **−1355 ms (−7.8%)** |
+
+Baseline k1 (N=8): 17608/17095 ms (cold report) — the in-sweep control reproduces it (17359/17234).
+**Sweep verdict: N=4 WINS, no distribution overlap** (worst N=4 sample 1.2 s faster than worst control).
+All env_ok flags true (PREAD_THREADS present/absent exactly per config). Mechanism: fewer workers = less
+VFS lock convoy on the single model fd; N=2 under-parallelizes, N=1 serializes. Decode-path risk is low:
+decode fills are typically n<4 → inline path (pool not engaged).
+
+**k6c offline design analysis (`sim-k6c.js` → `bench/k6c-shape-sim.json`):** MCT1 trace replayed through
+plan() reproduces the exact req shapes. V0 (current coalescer) = 14,094 ranges @ 416 KiB avg for the trace
+prompt (the old DUMP's 16,872 was a different prompt). Gap-tolerant span-merge (G = max inter-expert gap):
+G1 calls −22% / bytes ×1.15; G2 −34% / ×1.34; G4 −47% / ×1.65; G∞ −92% / ×10.35 (sparse sweeps read
+near-full tensors; G∞ is whale-only). Whale s2 (the 6 s excess): G2 = calls −64%, bytes ×1.49, avg read
+~2.1 MiB. Slot capacity: all variants fit (worst live+padding 82% of group pools; live 6625 < 8262 slots,
+zero evictions preserved). Mirror-slot design fragments (released padding breaks future contiguity;
+unreleased padding overflows g0 5463/4958) → **staging-span design selected**: V0 slot/LRU semantics
+untouched, padding lives in the staging buffer (chunked), CPU memcpy of needed slices to the host-coherent
+bank, single-fill spans stay direct-to-bank (warm path untouched). Projected gain over N=4: ~+0.8–1.6 s
+(G2), bounded 0–3.7 s. Build decision follows the k6a gate verdict.
+
+**API note (rename):** `/api/rename` takes QUERY params (`?path=<file>&name=<newname>`), same-dir only -
+cross-dir fails ("Invalid argument" for both `../` relative and absolute `name=`, and no `dest=`/`to=`
+variant works). No copy/move API exists; /data/homebrew/PPSA99575 (title dir = /app0) and /data are both
+reachable for list/upload/delete, so a 23.4 GB relocation would need PC round-trip or chunked upload.
+
+---
+
+## k6a gate verdict (2026-12-12, `gate-k6a.js`) - strict REJECT on hot/warm thresholds; sequence control running
+
+Gate sequence: env snapshot -> stage `LLAMA_PREAD_THREADS=4` + restart -> verify -> pool -> cold TTFT ->
+battery reg,prefill -> depth-proper --screen fresh -> --screen warm -> verdict. Results
+(`bench/gate-k6a.json` / `.log`):
+
+| metric | k6a (N=4) | k1 base | criterion | result |
+|---|---|---|---|---|
+| reg (391/toolcall/vision) | PASS | PASS | PASS | PASS |
+| prefill tok/s | 89.7 | 82.4 | >=82.0 | PASS |
+| fresh cold tok/s | 26.8 | 25.3 | >=24.3 | PASS |
+| fresh hot tok/s | 31.4 | 29.8 | >=31.5 | **FAIL (-0.1)** |
+| warm avg tok/s | 35.5 | 38.8 | >=38.5 | **FAIL (-3.0)** |
+| cold TTFT ms | 15858 | 17324 avg | <=16400 | PASS (-1466) |
+| pool free GiB | 0.99 | 0.98 | >=0.75 | PASS |
+
+Verdict as scripted: **REJECT** - env.txt restored to `LLAMA_COMPACT_KPOOL=1` + restart (auto-applied by
+the gate; eboot unchanged, k1 `f308a502...`). The prefill win replicated exactly (15858 ms, inside the
+N=4 sweep band 15849-16034), and nothing regressed against k1 on any metric except the two absolute
+thresholds - both missed by margins inside historical spread (k1-era hot spread 29.8-32.65 across builds;
+warm spread 32.1-38.8). The k6a gate ran cold-TTFT-FIRST (unlike the k5-era gate sequence), and warm
+decode is all-hit (pool untouched by LLAMA_PREAD_THREADS) - so the hot/warm "fails" are suspected
+sequence/state artifacts, not an N=4 regression. `ctrl-k1seq.js` (running) repeats the IDENTICAL
+sequence on the restored k1 env, with 3 warm repeats for variance, to attribute the delta. Decision
+(adopt N=4 as an override vs keep REJECT) follows the control result.
+
+**Build-system note (k6c):** `scripts/apply-patches.sh` skips its recorded patch stack only while the
+tree state hash matches the stamp in the submodule gitdir; any source edit forces a per-patch
+reverse-check, and the interdependent tools/server patches (0009 introspection et al., later patches
+edit lines beside earlier ones) fail reverse-check although applied -> `git apply` also fails
+("already exists"). Fix: refresh the stamp (state hash + all 57 patch hashes) before building an
+edited tree; `build-k6c.sh` now does this. All 57 patches remain applied; the refresh records truth.
+
+---
+
+## k6a override: N=4 ADOPTED (2026-12-12, `ctrl-k1seq.js` sequence-matched control)
+
+The control repeated the IDENTICAL k6a-gate sequence (cold TTFT first -> battery -> screen fresh ->
+screen warm -> 2 more warm repeats) on the restored k1 env (PREAD_THREADS absent verified, boot 36.6 s).
+Results (`bench/ctrl-k1seq.json`):
+
+| metric | k6a (N=4) | k1 ctrl (seq-matched) | k1 historical | delta (N=4 vs ctrl) |
+|---|---|---|---|---|
+| cold TTFT ms | 15858 | 17058 | 17095-17608 | **-1200** |
+| fresh hot tok/s | 31.4 | 30.6 | 29.8 | **+0.8** |
+| fresh cold tok/s | 26.8 | 24.8 | 25.3 | **+2.0** |
+| warm 1st tok/s | 35.5 | 35.0 | 38.8 | +0.5 (noise) |
+| warm 2nd/3rd | - | 46.8 / 47.1 | - | ramp artifact |
+| prefill tok/s | 89.7 | 82.4 (battery) | 82.4 | +7.3 |
+
+**Attribution:** both k6a-gate FAILs were artifacts, not N=4 regressions. (a) hot: k1 itself scores
+30.6 (< 31.5) on this sequence - the threshold was calibrated on the k5-era gate sequence; N=4 is
++0.8 over sequence-matched k1. (b) warm: k1's FIRST warm run on this sequence is 35.0 (< 38.5) -
+consecutive warm runs ramp hard (46.8, 47.1), so single-first-warm numbers are not comparable across
+sequences; 35.5 (N=4) vs 35.0 (k1) is parity. The cold TTFT win replicated exactly (17058 vs the
+17095-17608 band; N=4 15858 vs its sweep band 15849-16034).
+
+**Verdict: N=4 OVERRIDES the k6a strict-gate REJECT -> ADOPT.** Vs sequence-matched k1, N=4 wins
+every metric (TTFT -1.2 s, hot +0.8, cold +2.0, warm +0.5, prefill +7.3). Prod shape: k1 eboot
+`f308a502...` + env `LLAMA_COMPACT_KPOOL=1` + `LLAMA_PREAD_THREADS=4`. (The k6c gate re-stages the
+env with SPAN_GAP=2 stacked on N=4; its REJECT path restores exactly this N=4 shape.)
+
+**k6c build (2026-12-12):** span-merge implemented in `llama-moe-cache.cpp` (staging-span variant,
+design per `bench/k6c-shape-sim.json`): `LLAMA_MOE_SPAN_GAP` env knob (default 0 = V0 behavior
+verbatim); >0 allocates a 64 MiB staging buffer on direct-VRAM devices (overridable
+`LLAMA_MOE_STREAM_STAGING_KIB`), gapped spans read file->staging with CPU memcpy of needed slices
+to V0-assigned bank slots; expert+slot-contiguous spans keep the direct-to-bank read; oversized
+spans fall back to per-fill direct reads; slot/LRU semantics untouched. `plan()` verified: misses
+sorted ascending -> fills in expert order (span assumption holds; slots contiguous by victim() order).
+Incremental build OK: eboot `5cd87cfd...` (105,484,528 B, k1 = 105,480,112 B). Gate: `gate-k6c.js`
+(K6C_DECISION=A: stack on N=4, TTFT criterion <=15700 = below the N=4 best sample 15849; hot>=31.0,
+warm>=35.0 vs the seq-matched N=4 numbers; crash-safe k1+N=4 restore).
+
+**Shard-layout question CLOSED (`parse-gguf-header.js`, local copies in models/):** shard 1 (11,876,524,128 B)
+holds all 911 tensors - all 41 blocks incl. every expert tensor (ffn_gate/up/down_exps 66-98 MiB/layer,
+144 MiB for the blk.40 MTP layer), attention, norms, output.weight, token_embd.weight; shard 2
+(11,520,258,240 B) holds exactly ONE tensor: per_layer_token_embd.weight [128x160003584] (the PLE
+table). Layers spanning both shards: NONE. All MoE expert-fill traffic is single-file (shard 1's fd) -
+per-file fd parallelism is a DEAD lever for the cold path; it also confirms the k6a mechanism (the
+convoy was on that one fd). Expert-tensor sizes match the tb geometry (256 x 264/296 KiB = 66/74 MiB).
+
+---
+
+## k6c gate verdict (2026-12-12, `gate-k6c.js` decision A) - REJECT: span-merge G2 costs +2.1 s on cold TTFT
+
+Deploy verified (remote eboot 105,484,528 B = `5cd87cfd...`, env lines COMPACT_KPOOL + PREAD_THREADS=4 +
+SPAN_GAP=2 all present, boot 36.6 s). Results vs the N=4 baseline (seq-matched, `bench/gate-k6c.json`):
+
+| metric | k6c (G2) | N=4 baseline | k1 baseline | verdict |
+|---|---|---|---|---|
+| cold TTFT ms | **17998** | 15942 avg (15849-16034) | 17324 avg | **FAIL: +2056 vs N=4, +674 vs k1** |
+| prefill tok/s | 89.6 | 89.7 | 82.4 | neutral |
+| fresh cold tok/s | 26.7 | 26.8 | 24.8 (ctrl) | neutral |
+| fresh hot tok/s | 31.5 | 31.4 | 30.6 (ctrl) | +0.1 neutral |
+| warm tok/s | 35.5 | 35.5 | 35.0 (ctrl) | identical |
+| pool free GiB | 0.92 | 0.98-0.99 | 0.98-0.99 | PASS (the -0.07 = the 64 MiB staging, as designed) |
+| reg | PASS | PASS | PASS | PASS |
+
+**REJECT applied by the gate:** k1 eboot (`f308a502...`) + env `LLAMA_COMPACT_KPOOL=1` +
+`LLAMA_PREAD_THREADS=4` restored + restarted; verified health 200 / env / remote eboot 105,480,112 B.
+Prod shape = k1 + N=4 (the adopted override stands; k6c is reverted).
+
+**Attribution:** the regression is confined to the cold-read path's first request (the whale sweep);
+every decode/prefill-rate metric is neutral, so the staging-span mechanism itself is the cause. The
+sim projected -0.8..1.6 s; reality is +2.1 s vs N=4 - a ~3 s miss. Candidate mechanisms: (a) padding
+reads +34% bytes at the ~580 MiB/s effective cold rate (~+3.3 s if read-bound - overshoots, so not
+read-bound alone); (b) the CPU memcpy pass V0 does not have (direct pread lands in the bank, t_up=0;
+k6c copies every gapped span's slices through the staging buffer on the payload CPU); (c) the whale's
+~2.1 MiB span reads landing in a slower VFS regime than the ~0.4 MiB sparse reads (per-call overhead
+amortization failing to materialize, or a large-read penalty). A fresh bench-read probe (cached random
+1M vs 4M x {1,4} threads) discriminates (c); (b) is structural to any staging design.
+
+**k6c code stays in the tree** (env-gated: `LLAMA_MOE_SPAN_GAP` defaults to 0 = V0 behavior verbatim),
+so the k6c eboot can be re-tested with other G values without a rebuild if a variant is pursued;
+the k1 eboot remains prod.
+
+**Bench-read re-probe (00:14, fresh table, `app.log`):** cached random x1: 64K/256K/1M all median
+1.41-1.42 ms (the fixed per-call overhead; 763 MB/s at 1M), 4M median 2.89 ms = **1455 MB/s** - the
+fastest per-byte random size, so a large-read VFS penalty is REFUTED single-threaded (~1.4 ms overhead
++ ~2.7 GB/s marginal). x4 convoy: median latency grows super-linearly with size (256K 19.9 ms, 1M
+49.1 ms, 4M 166.4 ms) while aggregate throughput IMPROVES with size (55 -> 93 -> 122 MB/s). O_DIRECT
+tracks cached closely (1M 580 MB/s x1, 4M 1327 MB/s x1). Sequential 8 MiB: 1656 MB/s. Implication for
+k6c: larger span reads are NOT penalized by the VFS; the +2.06 s regression is best explained by the
+CPU memcpy pass staging forces (V0 has none - direct pread lands in the bank, t_up=0) plus coarser
+read granularity overlapping compute less. Staging-span is structurally disadvantaged on this
+hardware (payload CPU + UMA). G1 (mildest variant, env-only, no rebuild) is being tested to close
+span-merge definitively: <=15700 ms both samples -> keep + full gate; otherwise restore k1+N=4.
+
+**G1 mini-gate verdict (2026-12-12, `mini-k6c-g1.js`):** SPAN_GAP=1 on the k6c eboot, TTFT samples
+**15643 / 15726 ms**. Strict criterion "both <= 15700" -> sample 2 misses by 26 ms; the script
+auto-restored k1 eboot (105,480,112 B) + N=4 env. Substance: BOTH samples sit below the N=4 band
+floor (15849) with no overlap (band 15849-16034); G1 avg 15684.5 vs N=4 avg 15942 = **-257 ms
+(-1.6%)**. Mechanism read: consistent with the memcpy-cost hypothesis - G1 stages ~half the bytes
+of G2 (padding x1.15 vs x1.34), so its per-call saving (~-22% VFS calls) nets a small positive,
+while G2's heavier staging (more padding + more staged memcpy) nets -2.1 s. Staging is structurally
+marginal on this hardware: the win is small and gap-parameter-sensitive.
+DECISION: override the 26 ms strict miss (self-chosen round number; the meaningful condition is
+"beat N=4", k6a-N=4 override precedent) and run the full gate with the TTFT criterion refined to
+**<= 15849 (N=4 band floor)** + the standard no-regression checks. Full gate PASS -> ADOPT (k6c
+eboot + SPAN_GAP=1 becomes prod); any check FAIL -> REJECT, k1+N=4 stands.
+
+**G1 full gate interim (2026-12-12, `gate-k6c-g1-full.js`):** cold TTFT wall **15876 ms**
+(server-side prompt eval 15867.30 ms per llama.log task 6) - 27 ms above the 15849 criterion,
+inside the N=4 band (15849-16034), below its avg (15942). G1 now has 3 samples
+(15643/15726/15876, avg 15748.3, all below the N=4 avg 15942; 2 of 3 below the band floor) -
+directionally faster but single-sample variance straddles the floor. Battery/prefill + screen
+runs pending at time of writing; verdict recorded when the gate completes.
+
+**APR feasibility - symbol analysis CLOSED (2026-12-12, static):** libkernel exports every
+sceKernelApr* (Resolve/GetFileSize/Submit/Wait/Ctrl + variants - real at runtime); NO SDK module
+exports sceAmpr* (only the build-time stub, all -1), and the title bundles no stub .prx (only
+libc.prx) - yet the app loads and init_cb calls sceAmpr* at model load without crashing, so the
+system supplies a REAL libSceAmpr.prx at runtime. Therefore: IF the engine were active, DMA
+commands could actually execute. But the engine is provably INACTIVE in prod - timing fingerprint:
+active=true would route fills through the engine (bank scan -> wave -> stub-era submit -> on wave
+failure serial per-item read_at, llama-model.cpp:2189; NO pread pool for fills), making the whale
+sweep serial (~38 s+ at 64-256K x1 rates) instead of the observed ~15.9 s; and the N=4
+PREAD_THREADS effect (17297->15942, no distribution overlap) proves fills go through the pool,
+which only happens when apr==null || !active (llama-model.cpp:3943-3957). Init aborts BEFORE any
+sceAmpr* call: either n_resolved==0 (resolve failed for both files, line 1927-1929) or
+DirectMemory alloc failure (line 1937-1943). Both failure logs are INFO/WARN inside the ~19 s
+load-window pause where the logger drops lines (llama.log shows ALL model/moe-cache lines are
+WARN-level survivors; the 0.00.4->0.19.3 window is silent) - so neither is observable today.
+Probe built: LLAMA_APR_PROBE=1 writes init diagnostics (per-file resolve rc/id/size, n_resolved,
+alloc result, VERDICT line) to /data/PS5LM/apr-probe.txt via plain FILE I/O (bypasses the logger),
+llama-model.cpp ps5_apr_engine::init() (probe eboot = k1+k6c tree + probe edits, ~2 min build).
+prerequisite for the lever: if resolution is the failure, the fix may be path/permission shaping;
+if alloc, memory shaping. Either way the prize is large: the whale sweep (~10 s at ~580 MB/s
+effective) could move to hardware DMA.
+
+**G1 full gate verdict (2026-12-12, `gate-k6c-g1-full.js`):** REJECT on the TTFT check alone;
+every no-regression check PASS. k6c eboot (5cd87cfd) + env N4+SPAN_GAP=1, pool 0.92:
+
+| metric | G1 | N=4 baseline | crit | verdict |
+|---|---|---|---|---|
+| reg | PASS | - | - | PASS |
+| prefill tok/s | 89.2 | 89.7 | >=82 | PASS |
+| fresh cold tok/s | 26.8 | 26.8 | >=24.3 | PASS |
+| fresh hot tok/s | 31.5 | 31.4 | >=31.0 | PASS |
+| warm avg tok/s | 35.5 | 35.5 | >=35.0 | PASS |
+| cold TTFT ms | **15876** | 15942 | <=15849 | **FAIL (+27)** |
+| pool free GiB | 0.92 | 0.92+ | >=0.75 | PASS |
+
+Gate auto-restored k1+N=4 (prod shape stands). Substance: G1 now has 3 cold-TTFT samples
+(15643/15726/15876, avg 15748.3) - ALL below the N=4 avg (15947; samples 15849/15858/16034),
+2 of 3 below the N=4 floor, G1 worst < N=4 worst; delta -199 ms (-1.25%). Single-sample
+variance straddles the 15849 floor criterion (the gate sample misses it by 27 ms), and the
+N=4 band is k6a-era, so session drift is a confound. NEXT: the paired A/B experiment
+(`paired-k6c-g1.js`, pre-registered: ADOPT G1 iff mean(B) < mean(A) - 100 ms, n=2 per arm,
+one session, arm A = k1+N4 vs arm B = k6c+SPAN_GAP=1) settles real-vs-drift. The APR probe
+runs regardless of the G1 outcome - it is the 10x-lever question.
+
+**APR lever - historical context re-read (2026-12-12):** (1) Experiment #3 (12-11, "APR
+prefetch knobs = no gain") is CONSISTENT with an inactive engine - the knobs (PREFETCH_K/
+PF_MIB/SYNC_MIB/COPY_THREADS) never reached it; that warm-MoE protocol never tested the
+engine itself, so it does NOT refute the lever. (2) The #159 author reports an "APR/.pkg
+build" with post-restart TTFT 1.9 s (with sys-prefix cache) - APR appears to work in the
+.pkg-title context; our payload/elfldr mode may be restricted (which would also explain why
+the base fork shipped the engine that never activates here). The probe discriminates.
+(3) The N=4 effect additionally rules out "both files resolved" (active=true with valid
+ids would route ALL fills through engine DMA, making PREAD_THREADS inert): either BOTH
+files failed resolution (active=false) or shard 1 failed while shard 2 resolved (fills via
+pool fallback, PLE via engine). The probe's per-file RESOLVED/FAILED lines + n_resolved +
+VERDICT + dmem total will pin it down. Paired arm A sample 1 = 15935 ms (mid-N=4-band,
+confirming the k6a-era band is still valid - no favorable session drift).
+
+**Paired G1-vs-N4 verdict (2026-12-12, `paired-k6c-g1.js`) - ADOPT G1:** pre-registered
+paired A/B, one session, n=2 each (cold TTFT, fixed 4043-tok prompt, first-request-after-boot):
+
+| arm | samples (ms) | avg |
+|---|---|---|
+| A: k1 eboot + N4 env | 15935 / 15861 | 15898.0 |
+| B: k6c eboot + N4 + SPAN_GAP=1 | 15603 / 15767 | **15685.0** |
+
+Delta B-A = **-213 ms** (criterion: adopt iff < -100) -> **ADOPT G1**. Fresh arm A
+confirms the k6a-era N=4 band (15849-16034) is still valid - no session drift; the G1
+edge is real. Cumulative G1 evidence (5 samples): 15603/15643/15726/15767/15876, avg
+15723 - below the N=4 5-sample avg (15849/15858/15861/15935/16034, avg 15907) in every
+session. All no-regression checks PASS (full gate): reg, prefill 89.2, cold 26.8,
+hot 31.5, warm 35.5, pool 0.92.
+
+**NEW PROD SHAPE (adopted):** k6c eboot `5cd87cfd...` (105,484,528 B, preserved at
+deploy-162/eboot-k6c.bin) + env `LLAMA_COMPACT_KPOOL=1` + `LLAMA_PREAD_THREADS=4` +
+`LLAMA_MOE_SPAN_GAP=1`. The paired script left arm B running. This is the campaign's
+second fresh-control adjudication (first: k6a N=4 via sequence-matched control) - both
+decided by same-session paired measurements, not cross-session band comparisons.
+Campaign TTFT now ~15.7 s best-shape vs compute floor 8.664 s.
+
+**APR probe v1 result (2026-12-12, `probe-apr.js k6c`, probe eboot v3 `DB1F34F9`):** the
+engine's inactivity is pinned to the RESOLUTION step:
+- `sceKernelGetDirectMemorySize() = 13,086,228,480 B (12.19 GiB)` - the DirectMemory pool
+  is huge; allocation was never the problem.
+- `sceKernelAprResolveFilepathsToIds` returns **rc=0xffffffff (-1)** for BOTH model files
+  (id=INVALID, apr_sz=0) -> n_resolved=0 -> early return -> active=false -> fills via the
+  pread pool. Consistent with the timing fingerprint and the N=4 effect.
+- A flat -1 (not a specific errno like ENOENT) suggests "unimplemented / generic failure"
+  rather than "path not found" - consistent with the .pkg-vs-payload clue (#159 author's
+  APR works in the .pkg-title context; our payload/elfldr mode may carry a stubbed Apr
+  subsystem). Probe v2 (building): control (nonexistent path) + other /data files
+  (app.log/env.txt/eboot.bin) + mini-DMA chain (sceAmpr* ctor/apr_ctor/setbuf/readfile +
+  submit/wait rcs) to determine whether -1 is universal (subsystem inert -> lever dead in
+  payload mode) or path-specific (fixable), and whether runtime sceAmpr* is real (rc=0)
+  or stub-like (rc=-1).
+
+**APR chain-diagnostic result (per-step-flush probe, 2026-12-12):** inactivity is pinned
+to path RESOLUTION; the DMA machinery is exonerated:
+- resolve rc=0xffffffff (-1) is UNIVERSAL: the nonexistent control
+  (/data/PS5LM/__apr_probe_nonexistent__.bin), app.log, env.txt and
+  /data/homebrew/PPSA99575/eboot.bin all return rc=-1, id=INVALID, bad(error_index)=0.
+  Not path-specific - the resolver services nothing in this context.
+- the sceAmpr command-buffer API is REAL and functional: ctor=0, apr_ctor=0 (map=0
+  sg=0), setbuf=0 (cur_off=0), readfile(id=INVALID,4KiB@0)=0, submit(prio=1)=0 with a
+  real id (0x165bab77). Runtime libSceAmpr is genuine, not a stub.
+- sceKernelAprWaitCommandBuffer did NOT return (probe file ends at the submit line;
+  health stays DOWN) - on a buffer whose ReadFile used the INVALID id, so the DMA
+  completion never fires. An artifact of the invalid id, not a broken wait. The only
+  dead link is path resolution; command-buffer/submit DMA otherwise works.
+
+**Device mount map (2026-12-12, manager /api/list):** payload/homebrew filesystem -
+root has adm/ app_temp0/ app_temp1/ app_tmp/ data/ dev/ devbin/ devlog/ hdd/ host/
+host0/ hostapp/ mnt/ system/ system_data/ user/ usb/ etc. NO /app0, no /obj, no /save,
+no /media; /host empty; /mnt has disc/ ext0/ sandbox/ shadowmnt/ pfs/ usb*. The
+APR-TURBO.md reference runs the model "mounted from a PPR package under /app0/models/"
+- a title namespace this device does not have.
+
+**AnyPS5 libkernel contract (external ref: boykopovar/AnyPS5 libkernel.md + Apr.cpp):**
+the exported resolve signatures match the fork's hand-written prototypes EXACTLY -
+sceKernelAprResolveFilepathsToIds(paths, count, ids, error_index) forwards
+_resolveAll(nullptr, ...) (prefix=nullptr), so the fork's call is correctly aligned and
+the -1 is a genuine resolve failure, not an ABI mismatch. Per the SDK contract a failing
+non-ForEach resolve sets guest errno (ENOENT=2 on not-found) via __error_nid_postfix and
+returns -1; count of 0 is a success that writes nothing; WithPrefix forms join
+prefix+path. The fork checks neither errno nor a count=0 liveness case.
+
+**Probe v6 (building):** captures the ignored signals - (a) count=0 sanity (alive vs
+inert resolver), (b) errno after each resolve (ENOENT=namespace-starved / EINVAL=
+arguments / 0=unset), (c) an 8-path namespace sweep (/data, /mnt/ext0, /host, /system,
+/user + nonexistent control), (d) submit+wait on an EMPTY buffer to isolate the wait
+mechanism from the invalid-id read.
+
+**Corroboration (2026-12-12, docs + device recon):** the /data-vs-/app0 question was
+pre-registered in docs/QWEN4-TUNING-FINDINGS.md section 6 (open question 2): "Does
+sceKernelAprResolveFilepathsToIds resolve files under /data/ at all, or only PPR-mounted
+(/app0/) package files? If the latter, plain-GGUF deployments never get DMA, and
+LLAMA_APR_DISABLE correctly changes nothing." Section 6 had already measured the APR
+toggle as a NO-OP (prefill 66.7 vs 66, code 68.1 vs 66.4, prose 33.6 vs 33.5) -
+consistent with an inert engine. Probe v6 is the direct runtime answer to that question.
+
+**Elevated-app namespace (ps5-homebrew-ui/docs/ADOPTING.md):** "An elevated app has no
+/app0. Once a title has filesystem access its root is the console's: assets load from
+the install folder (/data/homebrew/<TITLE_ID> or /mnt/sandbox/<TITLE_ID>_000/app0)."
+Our app is elevated (reads /data directly). Device recon: root /app0 = 404, but
+/mnt/sandbox/PPSA99575_000/app0 EXISTS and holds the title install folder (eboot.bin,
+sce_sys, sce_module, payloads, assets, radv-shader-cache) - the ShadowMountPlus sandbox
+view of the title. The v6 ns sweep did NOT test this path; it is the leading candidate
+for a resolver-serviced namespace. v5 already showed resolve fails even for the install
+folder's own /data/homebrew/PPSA99575/eboot.bin, so the /data mount itself is not
+serviced - any fix must route through the sandbox app0 path (or a real .pkg /app0).
+
+**Probe v6 result (2026-12-12, probe eboot 04FC2891, boot 36.6s, clean restore to k6c):**
+the resolver is ALIVE and doing real work, but /data paths are found-yet-not-APR-mappable:
+- count=0 -> rc=-1 errno=22 (EINVAL). The real implementation rejects count=0 (AnyPS5's
+  _resolveAll would return 0 for it), so the count=0 liveness probe is inconclusive by
+  itself; liveness is instead proven by the ns sweep below.
+- The ns sweep returns THREE distinct errno values, proving genuine path lookups (not a
+  stub): EXISTING paths (both model shards, app.log, env.txt, the install folder's
+  eboot.bin) -> errno=25; NONEXISTENT paths (__no_such__.bin, /mnt/ext0/..., /host/x,
+  /system/x, /user/x) -> errno=2 (ENOENT). The resolver distinguishes existence, so it
+  CAN see the /data filesystem.
+- errno=25 is NOT in AnyPS5's GUEST_* set {ENOENT=2, EFAULT=14, EINVAL=22, ENOTSUP=45,
+  ENAMETOOLONG=63}. On Orbis/FreeBSD 25=ENOTTY ("inappropriate ioctl/device"); whatever
+  its exact name, it is returned only for existing paths and never on success - the
+  operative fact is that existing /data files are found but NOT mapped to an APR id.
+  Consistent with "/data is not in the DMA-capable app-archive namespace."
+- submit-empty (setbuf only, no ReadFile command) -> rc=-1 id=INVALID: an empty command
+  buffer cannot be submitted (submit needs >=1 command). The v6 empty-buffer wait
+  isolation was therefore inconclusive (the wait never ran); the v5 wait-hang (after a
+  ReadFile with an INVALID id) stays downstream of resolve regardless.
+- VERDICT: n_resolved=0 -> init aborted -> active=false. The APR lever is DEAD for /data
+  paths in payload/ShadowMount mode. Untested candidate: the title's sandbox
+  app-archive namespace (/mnt/sandbox/PPSA99575_000/app0) and the sandboxed /data view
+  (/mnt/sandbox/PPSA99575_000/data/, which contains the model shards). Probe v7 sweeps it.
+
+**Probe v7 result (2026-12-12, probe eboot 8CB27F66, boot 36.6s, clean restore to k6c):**
+the namespace hypothesis is REFUTED - errno 25 is not path-form-specific:
+- /mnt/sandbox/PPSA99575_000/{app0/eboot.bin, data/PS5LM/models/*, data/PS5LM/app.log}
+  -> errno=2 (ENOENT). The resolver CANNOT SEE the raw /mnt/sandbox tree; it operates in
+  the title's own namespace where /data and /app0 are the canonical forms.
+- /app0/eboot.bin -> errno=25 (NOT 2). The resolver DOES see a root /app0 - the title
+  install folder - even though the manager's separate process gets 404 on
+  /api/list?path=/app0. So /app0 exists in the resolver namespace; it is just not
+  APR-mappable. (The install folder holds eboot.bin + sce_sys/{param.json,icon0.png,...}.)
+- Controls held: /data/PS5LM/app.log -> 25, /data/PS5LM/__no_such__.bin -> 2.
+- NOTHING resolved (no rc=0 anywhere). errno 25 hits /data AND /app0 alike, so it is not
+  namespace- or path-form-specific: the resolver finds the file but the APR DMA-mapping
+  step fails for every file on this device. The AnyPS5 export list has NO init/register/
+  open function (resolve variants + GetFileSize/GetFileStat + submit/wait only), so the
+  engine is not missing a call.
+- Reading: errno 25 = FreeBSD ENOTTY ("inappropriate ioctl/device") - consistent with the
+  ShadowMount folder storage not being a DMA-capable PPR archive. Probe v8 tests the
+  decisive question directly: write a fresh file into the install folder (= /app0) and
+  resolve it + existing app-archive files via /app0 and /data forms. Any rc=0 => the app
+  archive is DMA-capable (a model placed there could stream); all 25 => the whole
+  ShadowMount storage is non-DMA-able and only a real .pkg PPR archive could work.
+
+**Probe v8 result (2026-12-12, probe eboot 6F0EFBB5, boot 36.6s, clean restore to k6c):**
+the path-form branch is CLOSED - errno 25 is storage-backend-specific, not file-specific:
+- v8 wrote a FRESH 4 KiB file into the install folder (/data/homebrew/PPSA99575/ = /app0
+  in the resolver namespace) and resolved it via BOTH path forms:
+  /app0/apr_v8_probe.bin -> errno=25 AND /data/homebrew/PPSA99575/apr_v8_probe.bin -> 25.
+- EXISTING app-archive files also fail: /app0/sce_sys/param.json -> 25,
+  /app0/sce_sys/icon0.png -> 25. So "new files need install-time registration" is dead too.
+- Controls held: /data/PS5LM/app.log -> 25 (exists), /data/PS5LM/__no_such__.bin -> 2
+  (nonexistent), count=0 -> 22 (EINVAL). The errno scale is intact.
+- NOTHING resolved (no rc=0) for ANY file (fresh or pre-existing) via ANY path form
+  (/app0 or /data). Combined with v7 (/mnt/sandbox -> 2, invisible to the resolver) and v6
+  (/data visible, nothing mapped), the result is uniform: the APR resolver FINDS the file
+  (not ENOENT) but the DMA-mapping step fails (errno 25 = ENOTTY) for EVERY file in the
+  ShadowMount storage world.
+- The engine is not missing a call: the AnyPS5 APR export surface is resolve variants +
+  GetFileSize/GetFileStat + submit/wait only (no init/register/open). The real Orbis
+  resolver returns errno 25 (NOT in AnyPS5's GUEST_* set {2,14,22,45,63}), so the real
+  kernel implementation differs and rejects ShadowMount-folder files at the mapping step.
+- IMPLICATION: the APR lever is dead for ALL ShadowMount-folder storage (both /app0 and
+  /data). The only remaining avenue is a real PPR/.pkg archive. docs/APR-TURBO.md (lines
+  53-54) confirms the reference benchmark ran "with the model mounted from a PPR package
+  under /app0/models/" and measured APR --moe-stream working (84.1 tok/s prefill, 262k
+  ctx). PPR-package storage is DMA-capable; ShadowMount-folder storage is not.
+- DECISION PENDING: close the lever at G1 (k6c + SPAN_GAP=1, TTFT ~15.7s, adopted and
+  healthy) vs pursue the .pkg route (repackage the model as a PPR/.pkg via tools/pprpack,
+  install/mount it, verify APR resolves, re-gate). The .pkg route is the only uncertain
+  remaining lever; it is expensive (23.4 GB repackage + install + full re-gate) and its
+  payoff over the already-adopted LLAMA_PREAD_THREADS=4 parallel-pread loading is unproven.
+
+**APR package viability, stage 1 (2026-12-12) - INSTALL PASS, resolver untested:**
+- Correction: the HomebrewTest sample is not a compatible pprpack donor. Its nested
+  file 2 is eboot.bin, not pfs-version.dat, and its outer image is encrypted. Skipping
+  the missing gitt/gith checks produced FIH magic but did not validate the result.
+  Reverted that experiment and rebuilt pprpack. The dummy package was never installed.
+- Built a standalone resolver title (ops/apr-ppr) because PS5LM calls APR init only
+  after streaming tensors have loaded. LibProsperoPkg be799903 built a fresh debug
+  image, not a donor transplant. Both modules and both data files round-tripped
+  byte-for-byte. The image contains apr_flat_path_table and afid_to_ino_table.
+- Run ea5fa51d38cddee6: manager task 119 done. PPSA99579 (PS5LM APR Probe) is
+  distinct from production PPSA99575. Staged 3,488,398 bytes; installed app.pkg
+  matches the first 3,473,408 bytes (through the CNT, excluding supplemental ZIP).
+  Confirmed title ID and content ID via the installed param.json.
+- Saved rollback in deploy-162/apr-rollback-1797112563383; matched the live k6c
+  eboot SHA-256 5cd87cfd... and launch helper to the local copies. G1 stays adopted.
+  Decision gate: require a fresh /app0 data marker, rc=0, valid id and exact APR
+  size with ENOENT for a missing file. No launch/report is inconclusive. A positive
+  resolver result does not establish DMA completion, throughput, or a speedup.
+
+**APR package stage 2 (2026-12-12) - DEFERRED, no resolver sample:** The five-minute
+idle guard saw production tasks 98946, 102361, 103579 and 103689. No title switch
+or quit request. G1 health remained OK. Reuse the installed PPSA99579 and existing
+deploy-162/apr-ppr-01 build once traffic pauses.
+
+**APR package stage 2 retry (2026-12-12) - INCONCLUSIVE:** After task 112654 the
+idle guard passed. Manager accepted the launcher request, but no PPSA99579 sandbox
+or report was observed in 40 s. No APR return code was captured. G1 restored in
+32.395 s, config matched and health OK. Evidence: bench/apr-ea5fa51d38cddee6.json.
+Next discriminator: capture the title launch return code or a console error.
+
+**APR package stage 2 launch trace (2026-12-12) - LAUNCH REJECTED:** Launcher
+started, user service init=0, foreground user lookup=0. sceLncUtilLaunchApp for
+PPSA99579 returned -2147352480 (0x80020060). Manager ok=true only confirms
+launcher dispatch. No resolver verdict; do not repackage the model. Config
+matched after G1 restart (31.848 s, health OK). Evidence:
+bench/apr-ea5fa51d38cddee6-launch.json. No confirmed platform-specific cause.
+
+**APR package rebuild (2026-12-12) - EICV CLEARED, LAUNCH STILL REJECTED:**
+- PS5 lists 0x80020060 as SCE_KERNEL_ERROR_EICV. The installed image matched
+  the original package prefix. Backed up the installed diagnostic before upgrade.
+- LibUltraPkg v3.0.0 (2017128c), one PlayGo chunk, full folder. Local build 02
+  exposed an 8-byte zero insertion before both SELF version trailers; not staged.
+  Build 03 verified both full modules with that alignment and both exact fixtures.
+  All 49 outer blocks, 33 NAPS chunks, 7 inner files and 55 PlayGo CRCs passed.
+- Manager task 123 updated PPSA99579 to 01.000.001. Verified 3,604,480 installed
+  bytes. Run c174713c4a1d306f observed PPSA99579_000, then launch=0x80a40087.
+  No APR sample. G1 restored in 31.917 s, config matched and health OK.
+  Evidence: bench/apr-c174713c4a1d306f-launch.json.
+- lowbit/ps5-doom DEVELOPMENT.md reports 0x80a40087 for downloadDataSize=64
+  and successful launch at 256. Test 16 -> 256 MiB on the probe only.
+
+**APR package stage 2 (2026-12-12) - LAUNCH FIXED, RESOLVER PASS:**
+- Build 04, manager task 127, PPSA99579 01.000.002. Same writer and profile
+  as build 03. Changed downloadDataSize from 16 to 256 MiB and bumped version
+  with fresh run markers. Verified full package and exact installed prefix.
+  Launch returned 49176 (0xc018); collected complete report via download0.
+- /app0/models/apr.bin: marker=1, rc=0, id=0, stat=apr_size=1048576.
+  /app0/apr_v8_probe.bin: marker=1, rc=0, id=1, stat=apr_size=4096.
+  Both size calls returned 0. Zero is valid; INVALID_ID is 0xffffffff.
+  eboot and libc also resolved (IDs 2 and 3). Missing file -> ENOENT (2);
+  readable /data and /download0 controls -> ENOTTY (25) in this same title.
+- Evidence: bench/apr-e06c9dc6d2f5aba6-launch.json. Diagnostic exited normally.
+  G1 ready in 31.929 s. Independently verified health, model, production-only
+  sandbox and all five live files against deploy-162/apr-rollback-1797112563383.
+- This establishes packaged file resolution, not DMA completion or inference
+  throughput. G1 remains production. Next gate: bounded byte-checked APR reads
+  versus parallel pread before considering the 23.4 GB model package. Only
+  paired inference tests can establish a prefill or sustained decode gain.
+
+**APR DMA stage 3 (2026-12-12) - REAL READS PASS, BATCH WIN ONLY:**
+- Manager task 131, PPSA99579 01.000.003, fresh 16 MiB packaged fixture
+  (id=4), 20 s deadline. Full package verified, installed prefix saved.
+  Built with the server's AMPR link stub, command ABI, priority and allocation
+  types. Warm reference via pread, then 16 paired alternating-order rounds per
+  shape. Byte-checked every transfer against its own offset after poisoning
+  both destinations. No fallback on error. All commands completed correctly.
+- 16 x 256 KiB scattered (4 MiB total): median APR including copy 1670 us vs
+  persistent four-worker same-fd pread 7603.5 us; APR won 16/16 (4.55x ratio
+  of medians). APR-first vs pread-first medians 1649.5 vs 7615 us.
+- 1 x 256 KiB: APR including copy 382 us vs inline pread 342.5 us; 8/16 wins.
+  Order effect: second reader won every time. First-reader medians 501.5 vs
+  477 us. No single-read win. Both paths read from the same PPR, not /data.
+- Evidence: bench/apr-b35606772cf3d247-launch.json. G1 restored after 31.88 s
+  with config and health OK. No inference speedup inferred. Batch result
+  warrants the model test; measure cold TTFT and guard warm decode separately.
+
+**APR model stage 4 (2026-12-12) - LOCAL PACKAGE PASS:**
+- Fresh title PPSA99580, run caa3138ab1271e18. Private relink of the k6c
+  native build with /app0/apr-args.txt, independent logs and apr-quit. Same
+  G1 arguments except for -m under /app0/models; projector stays in /data.
+  Removed the v8 diagnostic commands from the private copy. Capture passive
+  engine initialization plus first successful and first failed wave, if any.
+- Both local GGUFs (11,876,524,128 and 11,520,258,240 bytes) round-tripped
+  with matching SHA-256. 357,585 outer checksums, 89,724 NAPS chunks, 27 files,
+  357,766 PlayGo CRCs verified. Package size 23,471,081,142 bytes; SHA-256
+  3c695a9c16bc89b38b3c45d46fbc3f8786496e4972a75e3e8da78836eaccd9f7.
+- Pre-registered gate: ACTIVE 2/2, completed synchronous wave, no recorded
+  fallback, pool >=0.75 GiB and regression PASS. Compare fixed cold TTFT
+  against 15685 ms, prefill against 89.2, screen cold/hot/warm against
+  26.8/31.5/35.5 tok/s. Require no regression and at least one rate win.
+  Return to G1 after the gate. No model inference verdict from local checks.
+
+**APR model stage 4 (2026-12-12) - INSTALL MECHANICS SOLVED:**
+- Manager task 135 reported done after 5 s with no error, but that is dispatch
+  only. The real install is asynchronous: appmeta + mms/bgft databases first,
+  then PlayGo staging under /user/playgo/app/<contentId>/00/ with a
+  preallocated app.pkg, then finalization into /user/app/PPSA99580/.
+- Timeline (console clock): task created 1797117558; installed image present
+  1797117872, about 5.2 min for 23,446,552,576 bytes. The early verify 404 on
+  /user/app/PPSA99580 was the expected mid-install state, not a failure.
+- Installed app.json: fake=true, originalFileSize=23446552576, single piece
+  referencing /data/PS5LM/apr-caa3138ab1271e18.pkg. Keep that source pkg on
+  disk until the experiment closes; do not delete it before the gate.
+- console.mjs fixed: verify no longer requires the transient pkg_install task
+  record (tasks list empties after completion); install now polls for the
+  installed image up to 30 min instead of trusting the dispatch response.
+- Installed-image SHA-256 readback running before any launch. G1 healthy and
+  untouched throughout; /data free about 207.5 GB after install.

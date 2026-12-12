@@ -1,0 +1,13 @@
+{
+  "title": "PPSA99579",
+  "run": "c174713c4a1d306f",
+  "pkgHash": "30ea772dceaf39b8d3d17bab2d0b8d3295effe315e7aca142c62aba6a7b94cee",
+  "prodHash": "5cd87cfd8610ae454a46d140f27dc782ed500405e16815a9cd37a8fcc7c4798d",
+  "started": "2026-12-12T22:44:37.498Z",
+  "launch": "{\"ok\":true}",
+  "launchStatus": "start=0 (0x00000000)\ninit=0 (0x00000000)\nforeground=0 (0x00000000)\nlaunch=-2136735609 (0x80a40087)\n",
+  "slot": "PPSA99579_000",
+  "error": "Title launch failed: start=0 (0x00000000)\ninit=0 (0x00000000)\nforeground=0 (0x00000000)\nlaunch=-2136735609 (0x80a40087)\n",
+  "bootSeconds": 31.917,
+  "healthy": true
+}

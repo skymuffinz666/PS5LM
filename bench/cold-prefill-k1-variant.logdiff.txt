@@ -1,0 +1,23 @@
+2.34.772.243 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4044, t_last = 345282238403
+2.34.772.296 I slot launch_slot_: id  0 | task 263 | processing task, is_child = 0
+2.38.585.526 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   1536, progress = 0.38, t =   3.81 s / 402.81 tokens per second
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1107 calls=38231 bytes=626376704 cycles=67653734
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1108 calls=38231 bytes=13304820 cycles=20174673
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1109 calls=38231 bytes=128 cycles=1185301
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1194 calls=4 bytes=147456 cycles=14146
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1715 calls=9555 bytes=9862260 cycles=5343270
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1823 calls=390481 bytes=3123848 cycles=176692436
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=2099 calls=9554 bytes=6917096 cycles=5173123
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=4223 calls=1 bytes=67108864 cycles=1826501
+2.39.568.387 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   2048, progress = 0.51, t =   4.80 s / 427.02 tokens per second
+2.40.513.490 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   2560, progress = 0.63, t =   5.74 s / 445.91 tokens per second
+2.41.348.814 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   3072, progress = 0.76, t =   6.58 s / 467.12 tokens per second
+2.42.231.838 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   3533, progress = 0.87, t =   7.46 s / 473.62 tokens per second
+2.43.180.822 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   4027, progress = 1.00, t =   8.41 s / 478.92 tokens per second
+2.43.358.066 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   4041, progress = 1.00, t =   8.59 s / 470.67 tokens per second
+2.43.484.796 I slot print_timing: id  0 | task 263 | prompt eval time =    8664.31 ms /  4045 tokens (    2.14 ms per token,   466.86 tokens per second)
+2.43.484.807 I slot print_timing: id  0 | task 263 |        eval time =      48.16 ms /     2 tokens (   48.16 ms per token,    20.76 tokens per second)
+2.43.484.821 I slot print_timing: id  0 | task 263 |       total time =    8712.48 ms /  4047 tokens
+2.43.484.823 I slot print_timing: id  0 | task 263 |    graphs reused =          1
+2.43.484.825 I slot print_timing: id  0 | task 263 |   graph reallocs =         14    /     0        (same size) / (changed size)
+2.43.484.996 I slot      release: id  0 | task 263 | stop processing: n_tokens = 4046, truncated = 0

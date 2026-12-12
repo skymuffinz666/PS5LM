@@ -1,0 +1,60 @@
+{
+ "ts": "2026-12-12T05-42-26",
+ "prod": {
+  "eboot": "k1 f308a502 (expected)",
+  "args": "unchanged",
+  "env": "LLAMA_COMPACT_KPOOL=1"
+ },
+ "health_before": false,
+ "metrics_before": {},
+ "log_lines_before": 459,
+ "boot_to_ready_s": 36.6,
+ "log_lines_after_boot": 183,
+ "cold": {
+  "label": "COLD",
+  "wall_s": 17.71,
+  "first_byte_ms": 17608,
+  "ttft_ms": 17608,
+  "chunks": 3,
+  "timings": {
+   "cache_n": 0,
+   "prompt_n": 4043,
+   "prompt_ms": 17603.219,
+   "prompt_per_token_ms": 4.35399925797675,
+   "prompt_per_second": 229.67390225617257,
+   "predicted_n": 2,
+   "predicted_ms": 105.437,
+   "predicted_per_token_ms": 105.437,
+   "predicted_per_second": 9.484336618075249
+  }
+ },
+ "warm": {
+  "label": "WARM",
+  "wall_s": 0.1,
+  "prompt_n": 4,
+  "cache_n": 4039,
+  "prompt_ms": 67.036,
+  "prefill_tok_s": 59.7,
+  "predicted_per_second": 33.6,
+  "content": "ready"
+ },
+ "metrics_after": {
+  "prompt_tokens_total": 4047,
+  "prompt_tokens_cached_total": 4039,
+  "prompt_seconds_total": 17.6436,
+  "tokens_predicted_total": 4,
+  "tokens_predicted_seconds_total": 0.135162,
+  "n_decode_total": 13,
+  "n_tokens_max": 4044,
+  "spec_decode_num_draft_tokens_total": 0,
+  "spec_decode_num_accepted_tokens_total": 0,
+  "spec_decode_num_drafts_total": 0,
+  "prompt_tokens_seconds": 0,
+  "predicted_tokens_seconds": 0,
+  "requests_processing": 0,
+  "requests_deferred": 0,
+  "n_busy_slots_per_decode": 1
+ },
+ "log_lines_after": 239,
+ "logdiff_lines": 57
+}

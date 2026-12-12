@@ -1,0 +1,48 @@
+{
+ "ts": "2026-12-12T07:14:44.473Z",
+ "change": "k6c G1 mini-gate (SPAN_GAP=1 on k6c eboot)",
+ "phases": {
+  "deploy": {
+   "boot_to_ready_s": 31.6,
+   "eboot_bytes": 105484528
+  },
+  "verify": {
+   "env_lines": [
+    "00:15:53 ps5lm-app: env LLAMA_COMPACT_KPOOL=1",
+    "00:15:53 ps5lm-app: env LLAMA_PREAD_THREADS=4",
+    "00:15:53 ps5lm-app: env LLAMA_MOE_SPAN_GAP=1"
+   ],
+   "env_ok": true,
+   "remote_eboot_size": 105484528,
+   "eboot_ok": true,
+   "pool_free_gib": 0.92
+  },
+  "ttft1": {
+   "label": "g1-cold-1",
+   "ttft_ms": 15643
+  },
+  "reboot": {
+   "boot_to_ready_s": 36.6
+  },
+  "ttft2": {
+   "label": "g1-cold-2",
+   "ttft_ms": 15726
+  }
+ },
+ "verdict": "RESTORE k1+N4",
+ "baselines": {
+  "n4_band": [
+   15849,
+   15858,
+   16034
+  ],
+  "k1_band": [
+   17095,
+   17234,
+   17359,
+   17608
+  ],
+  "g2_gate": 17998
+ },
+ "restored_eboot_size": 105480112
+}

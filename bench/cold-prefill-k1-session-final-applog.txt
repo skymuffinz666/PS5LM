@@ -1,0 +1,458 @@
+22:32:20 ps5lm-app: version 0.11.1
+22:32:20 ps5lm-app: log sink on: prints go through memory to /data/PS5LM/app.log
+22:32:20 ps5lm-app: /data open
+22:32:20 ps5lm-app: files in /data/PS5LM, full storage (/data open)
+22:32:20 ps5lm-app: env LLAMA_COMPACT_KPOOL=1
+22:32:20 ps5lm-app: start
+22:32:20 ps5lm-app: memory at start: pool 12.1875 GiB, pool free 12.18 GiB, flexible 256 MiB (139 free), cpu heap 0.01 GiB (in use 0.00, peak 0.01), log 0 KiB written, 0 KiB dropped, slowest write 0 ms [MiB: largest 12476, heap 8 in 3 segments, in use 3, walk 0.1 ms, requests 0, in flight 0]
+22:32:20 ps5lm-app: heap: patches/sdk, empty segments go back to the pool after each request and every 10 s
+[ps5-cache] clflushopt=1 cacheline=64
+[ps5-gallium] shared-render-pool bytes=335544320 arena-offset=67108864 arena-bytes=268435456
+[ps5-gallium] display-alias index=1 offset=33554432 bytes=33554432
+[ps5-egl] hide-splash=00000000
+[ps5-egl] versions core=46 compat=46 requested=4.6 profile=0001
+22:32:20 ps5lm-app: display: egl 1.4, 1920x1080, PS5 AGC
+[ps5-gallium] create-shader stage=1 nir-stage=0 io-lowered=1 ubos=1 ssbos=0 images=0 textures=0 default-ubo=1 uniforms=2 face=0/0
+[ps5-gallium] compile-shader stage=1 primitive=0 provoking-last=0 smooth=0 variant-attrs=6 result=0 bytes=768 hash=b4b6eb01 user-sgprs=5 scratch=0/0 table=0
+[ps5-gallium] create-shader stage=5 nir-stage=4 io-lowered=1 ubos=1 ssbos=0 images=0 textures=7 default-ubo=1 uniforms=1 face=0/0
+[ps5-gallium] compile-shader stage=5 primitive=0 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=2444 hash=4e9693cb user-sgprs=3 scratch=0/0 table=0
+[ps5-gallium] input-semantics count=8 first=0000000f
+[HUI] program batch2d built in 16 ms
+[ps5-gallium] create-shader stage=1 nir-stage=0 io-lowered=1 ubos=1 ssbos=0 images=0 textures=0 default-ubo=1 uniforms=2 face=0/0
+[ps5-gallium] compile-shader stage=1 primitive=0 provoking-last=0 smooth=0 variant-attrs=2 result=0 bytes=356 hash=503a6a29 user-sgprs=5 scratch=0/0 table=0
+[ps5-gallium] create-shader stage=5 nir-stage=4 io-lowered=1 ubos=0 ssbos=0 images=0 textures=0 default-ubo=0 uniforms=0 face=0/0
+[ps5-gallium] compile-shader stage=5 primitive=0 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=68 hash=e26eb5ce user-sgprs=2 scratch=0/0 table=0
+[ps5-gallium] input-semantics count=1 first=0000000f
+[HUI] program mesh2d built in 1 ms
+[ps5-gallium] create-shader stage=1 nir-stage=0 io-lowered=1 ubos=0 ssbos=0 images=0 textures=0 default-ubo=0 uniforms=0 face=0/0
+[ps5-gallium] compile-shader stage=1 primitive=0 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=252 hash=db4763bd user-sgprs=3 scratch=0/0 table=0
+[ps5-gallium] create-shader stage=5 nir-stage=4 io-lowered=1 ubos=1 ssbos=0 images=0 textures=0 default-ubo=1 uniforms=10 face=0/0
+[ps5-gallium] compile-shader stage=5 primitive=0 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=21644 hash=a7c6e20c user-sgprs=3 scratch=0/0 table=0
+[HUI] program backdrop built in 69 ms
+[ps5-gallium] create-shader stage=1 nir-stage=0 io-lowered=1 ubos=0 ssbos=0 images=0 textures=0 default-ubo=0 uniforms=0 face=0/0
+[ps5-gallium] compile-shader stage=1 primitive=0 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=260 hash=b0110778 user-sgprs=3 scratch=0/0 table=0
+[ps5-gallium] create-shader stage=5 nir-stage=4 io-lowered=1 ubos=1 ssbos=0 images=0 textures=1 default-ubo=1 uniforms=1 face=0/0
+[ps5-gallium] compile-shader stage=5 primitive=0 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=396 hash=9d47b511 user-sgprs=3 scratch=0/0 table=0
+[ps5-gallium] input-semantics count=1 first=0000000f
+[HUI] program blur built in 2 ms
+[ps5-gallium] create-shader stage=5 nir-stage=4 io-lowered=1 ubos=1 ssbos=0 images=0 textures=0 default-ubo=1 uniforms=1 face=0/0
+[ps5-gallium] compile-shader stage=5 primitive=0 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=76 hash=b6b81015 user-sgprs=3 scratch=0/0 table=0
+[ps5-gallium] create-shader stage=1 nir-stage=0 io-lowered=1 ubos=0 ssbos=0 images=0 textures=0 default-ubo=0 uniforms=0 face=0/0
+[ps5-gallium] compile-shader stage=1 primitive=0 provoking-last=0 smooth=0 variant-attrs=2 result=0 bytes=252 hash=45a3fe4e user-sgprs=4 scratch=0/0 table=0
+[ps5-gallium] compile-shader stage=1 primitive=5 provoking-last=0 smooth=0 variant-attrs=2 result=0 bytes=168 hash=19d19c91 user-sgprs=4 scratch=0/0 table=0
+[ps5-gallium] compile-shader stage=5 primitive=5 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=76 hash=72395abd user-sgprs=3 scratch=0/0 table=0
+[ps5-output-register] width=1920 height=1080 offset=33554432 result=00000000
+[ps5-agc] present-open handle=4e100100 framebuffer=200200000/67108864 buffers=2 alias=0
+[ps5-prepare-startup] attempts=1 result=0 clock_valid=1 setup_ms=0.354981 scanout_flush_ms=1.145529 video_ms=6.414192 command_ms=0.027343 command_flush_ms=0.003047 total_ms=7.945092
+[ps5-gallium] clear-gpu-color status=0 draws=1
+[ps5-inflight] peak=1 capacity=8
+[ps5-gallium] clear-gpu-color status=0 draws=1
+22:32:21 ps5lm-app: dashboard ready
+22:32:21 ps5lm-app: memory after the screen: pool 12.1875 GiB, pool free 11.85 GiB, flexible 256 MiB (110 free), cpu heap 0.03 GiB (in use 0.02, peak 0.03), log 4 KiB written, 0 KiB dropped, slowest write 5 ms [MiB: largest 12130, heap 32 in 13 segments, in use 24, walk 0.4 ms, requests 0, in flight 0]
+[ps5-gallium] create-shader stage=5 nir-stage=4 io-lowered=1 ubos=0 ssbos=0 images=0 textures=0 default-ubo=0 uniforms=0 face=0/0
+[ps5-gallium] compile-shader stage=5 primitive=0 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=24 hash=6dd0e49f user-sgprs=2 scratch=0/0 table=0
+[ps5-gallium] create-shader stage=1 nir-stage=0 io-lowered=1 ubos=0 ssbos=0 images=0 textures=0 default-ubo=0 uniforms=0 face=0/0
+[ps5-gallium] compile-shader stage=1 primitive=0 provoking-last=0 smooth=0 variant-attrs=1 result=0 bytes=236 hash=15a56343 user-sgprs=4 scratch=0/0 table=0
+[ps5-gallium] compile-shader stage=1 primitive=5 provoking-last=0 smooth=0 variant-attrs=1 result=0 bytes=148 hash=d926441a user-sgprs=4 scratch=0/0 table=0
+[ps5-gallium] compile-shader stage=5 primitive=5 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=24 hash=6dd0e49f user-sgprs=2 scratch=0/0 table=0
+[ps5-gallium] clear-gpu-depth-stencil status=0 draws=1
+[ps5-gallium] compile-shader stage=1 primitive=4 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=160 hash=4c5aee55 user-sgprs=3 scratch=0/0 table=0
+[ps5-gallium] compile-shader stage=5 primitive=4 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=21652 hash=f8d1fab9 user-sgprs=3 scratch=0/0 table=0
+[ps5-gallium] compile-shader stage=1 primitive=4 provoking-last=0 smooth=0 variant-attrs=6 result=0 bytes=676 hash=4c5d055c user-sgprs=6 scratch=0/0 table=0
+[ps5-gallium] compile-shader stage=5 primitive=4 provoking-last=0 smooth=0 variant-attrs=0 result=0 bytes=2452 hash=088901fb user-sgprs=3 scratch=0/0 table=0
+[ps5-gallium] input-semantics count=8 first=0000000f
+ATTENTION: default value of option radv_enable_unified_heap_on_apu overridden by environment.
+ac_compute_device_uuid's output is based on invalid pci bus info.
+ggml_vulkan: Found 1 Vulkan devices:
+ggml_vulkan: 0 = PlayStation 5 GPU (RADV NAVI21) (radv) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 0 | fp4: 0 | warp size: 32 | shared memory: 65536 | int dot: 0 | matrix cores: none
+22:32:21 ps5lm-app: device 0 Vulkan0 (PlayStation 5 GPU (RADV NAVI21)): 11.82 / 12.19 GiB free
+22:32:21 ps5lm-app: device 1 CPU (CPU): 2.13 / 2.13 GiB free
+22:32:21 ps5lm-app: model Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf (qwen4exp): needs 11.9 GiB with a 4k context; 11.8 GiB is free
+22:32:21 ps5lm-app: model mtp-Qwen4-35B-A3B-Q4_K.gguf (qwen4exp): 256k context, q8_0 cache: 5.3 of 11.8 GiB
+22:32:21 ps5lm-app: app-args.txt overrides the planner
+22:32:21 ps5lm-app: memory before loading: pool 12.1875 GiB, pool free 11.82 GiB, flexible 256 MiB (90 free), cpu heap 0.04 GiB (in use 0.02, peak 0.04), log 7 KiB written, 0 KiB dropped, slowest write 5 ms [MiB: largest 12106, heap 36 in 15 segments, in use 25, walk 0.4 ms, requests 0, in flight 0], Vulkan0 free 12694061056 total 13086228480, CPU free 2291924992 total 2291924992
+22:32:21 ps5lm-app: arg --log-file
+22:32:21 ps5lm-app: arg /data/PS5LM/llama.log
+22:32:21 ps5lm-app: arg -m
+22:32:21 ps5lm-app: arg /data/PS5LM/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf
+22:32:21 ps5lm-app: arg --mmproj
+22:32:21 ps5lm-app: arg /data/PS5LM/models/mmproj-F16.gguf
+22:32:21 ps5lm-app: arg -ngl
+22:32:21 ps5lm-app: arg 999
+22:32:21 ps5lm-app: arg -fit
+22:32:21 ps5lm-app: arg off
+22:32:21 ps5lm-app: arg -lm
+22:32:21 ps5lm-app: arg none
+22:32:21 ps5lm-app: arg -lzm
+22:32:21 ps5lm-app: arg off
+22:32:21 ps5lm-app: arg --moe-stream
+22:32:21 ps5lm-app: arg --moe-cache-mib
+22:32:21 ps5lm-app: arg 7168
+22:32:21 ps5lm-app: arg -c
+22:32:21 ps5lm-app: arg 69632
+22:32:21 ps5lm-app: arg -fa
+22:32:21 ps5lm-app: arg on
+22:32:21 ps5lm-app: arg -ctk
+22:32:21 ps5lm-app: arg q8_0
+22:32:21 ps5lm-app: arg -ctv
+22:32:21 ps5lm-app: arg q4_0
+22:32:21 ps5lm-app: arg -b
+22:32:21 ps5lm-app: arg 512
+22:32:21 ps5lm-app: arg -ub
+22:32:21 ps5lm-app: arg 512
+22:32:21 ps5lm-app: arg --spec-type
+22:32:21 ps5lm-app: arg ngram-mod
+22:32:21 ps5lm-app: arg --spec-ngram-mod-n-max
+22:32:21 ps5lm-app: arg 128
+22:32:21 ps5lm-app: arg --spec-ngram-mod-n-min
+22:32:21 ps5lm-app: arg 32
+22:32:21 ps5lm-app: arg -np
+22:32:21 ps5lm-app: arg 1
+22:32:21 ps5lm-app: arg -ctxcp
+22:32:21 ps5lm-app: arg 1
+22:32:21 ps5lm-app: arg -cram
+22:32:21 ps5lm-app: arg 0
+22:32:21 ps5lm-app: arg --host
+22:32:21 ps5lm-app: arg 0.0.0.0
+22:32:21 ps5lm-app: arg --port
+22:32:21 ps5lm-app: arg 8081
+22:32:21 ps5lm-app: arg --metrics
+22:32:21 ps5lm-app: arg --tools
+22:32:21 ps5lm-app: arg read_file,write_file,edit_file,file_glob_search,grep_search,get_info
+22:32:21 ps5lm-app: arg --allow-unauthenticated-tools
+0.00.005.362 W server tools, MCP servers or MCP proxy are enabled, using localhost as default CORS origin (change via --cors-origins)
+0.00.005.459 I srv  llama_server: initializing ...
+0.00.005.464 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.006.390 W srv  server_setup: security: server tools (experimental) enabled - do not expose to untrusted environments
+0.00.009.179 I srv    load_model: loading model '/data/PS5LM/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf'
+[HUI] pad open user=0x1ce9faf0 handle=58984192 attempts=1 vibration_mode=0x0
+22:32:21 ps5lm-app: usb-input: keyboard ready via linked (prx=0x000000e4 sysmod=0x00000000 handle=228 init=0x00000000)
+0.00.021.659 I srv    load_model: introspection: disabled (LLAMA_INTROSPECT=0) (activation budget 256 MiB)
+22:32:21 ps5lm-app: usb-input: mouse ready via linked (prx=0x000000e7 sysmod=0x00000000 handle=231 init=0x00000000)
+22:32:21 ps5lm-app: usb-input: hdmi-cec remote opened handle=59049729
+22:32:21 ps5lm-app: usb-input: keyboard opened user=0x1ce9faf0 idx=0 port=0 handle=25560832 conn_rc=0x00000000 conn=1
+22:32:21 ps5lm-app: usb-input: keyboard opened user=0x1ce9faf0 idx=1 port=1 handle=25626369 conn_rc=0x00000000 conn=1
+22:32:21 ps5lm-app: usb-input: mouse opened user=0x1ce9faf0 handle=8980224
+[HUI] audio open handle=536870912 grain=256 rate=48000
+22:32:21 ps5lm-app: keeping the console out of rest mode while there is work (power tick: 0)
+[ps5-output] stage=warmup render_width=1920 render_height=1080 buffer_bytes=33554432 resolution_rc=00000000 full_width=3840 full_height=2160 pane_width=3840 pane_height=2160 refresh_id=3 output_rc=00000000 output_refresh_id=3
+0.00.415.286 W model has unused tensor blk.40.hc_attn_norm.weight (size = 32768 bytes) -- ignoring
+0.00.415.303 W model has unused tensor blk.40.hc_attn_up.weight (size = 1179648 bytes) -- ignoring
+0.00.415.313 W model has unused tensor blk.40.hc_attn_down_inject.weight (size = 1198080 bytes) -- ignoring
+0.00.415.340 W model has unused tensor blk.40.hc_ffn_norm.weight (size = 32768 bytes) -- ignoring
+0.00.415.350 W model has unused tensor blk.40.hc_ffn_up.weight (size = 1179648 bytes) -- ignoring
+0.00.415.360 W model has unused tensor blk.40.hc_ffn_down_inject.weight (size = 1198080 bytes) -- ignoring
+0.00.415.401 W model has unused tensor blk.40.attn_q.weight (size = 9437184 bytes) -- ignoring
+0.00.415.420 W model has unused tensor blk.40.attn_k.weight (size = 589824 bytes) -- ignoring
+0.00.415.430 W model has unused tensor blk.40.attn_v.weight (size = 589824 bytes) -- ignoring
+0.00.415.463 W model has unused tensor blk.40.attn_output.weight (size = 4718592 bytes) -- ignoring
+0.00.415.473 W model has unused tensor blk.40.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+0.00.415.483 W model has unused tensor blk.40.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+0.00.415.495 W model has unused tensor blk.40.indexer.q_proj.weight (size = 2097152 bytes) -- ignoring
+0.00.415.506 W model has unused tensor blk.40.indexer.k_proj.weight (size = 524288 bytes) -- ignoring
+0.00.415.517 W model has unused tensor blk.40.indexer.q_norm.weight (size = 512 bytes) -- ignoring
+0.00.415.527 W model has unused tensor blk.40.indexer.k_norm.weight (size = 512 bytes) -- ignoring
+0.00.415.537 W model has unused tensor blk.40.ffn_gate_inp.weight (size = 2097152 bytes) -- ignoring
+0.00.415.548 W model has unused tensor blk.40.ffn_gate_inp_shexp.weight (size = 8192 bytes) -- ignoring
+0.00.415.558 W model has unused tensor blk.40.ffn_down_exps.weight (size = 150994944 bytes) -- ignoring
+0.00.415.576 W model has unused tensor blk.40.ffn_gate_exps.weight (size = 150994944 bytes) -- ignoring
+0.00.415.587 W model has unused tensor blk.40.ffn_up_exps.weight (size = 150994944 bytes) -- ignoring
+0.00.415.597 W model has unused tensor blk.40.ffn_gate_shexp.weight (size = 589824 bytes) -- ignoring
+0.00.415.608 W model has unused tensor blk.40.ffn_up_shexp.weight (size = 589824 bytes) -- ignoring
+0.00.415.618 W model has unused tensor blk.40.ffn_down_shexp.weight (size = 589824 bytes) -- ignoring
+0.00.415.628 W model has unused tensor blk.40.nextn.eh_proj.weight (size = 4718592 bytes) -- ignoring
+0.00.415.639 W model has unused tensor blk.40.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+0.00.415.651 W model has unused tensor blk.40.nextn.hnorm.weight (size = 32768 bytes) -- ignoring
+0.00.415.662 W model has unused tensor blk.40.nextn.hc_head_norm.weight (size = 32768 bytes) -- ignoring
+0.00.415.672 W model has unused tensor blk.40.nextn.hc_head_down.weight (size = 1179648 bytes) -- ignoring
+0.00.415.693 W model has unused tensor blk.40.nextn.hc_head_up.weight (size = 1179648 bytes) -- ignoring
+22:32:22 ps5lm-app: sensors: soc rc 0x80020002 t -1000, cpu rc 0x80020002 t -1000, power raw 0, cpu hz 0
+0.19.380.716 I cmn          init: llama threadpool init, n_threads = 11
+0.20.142.045 W load_hparams: Qwen-VL models require at minimum 1024 image tokens to function correctly on grounding tasks
+0.20.142.051 W load_hparams: if you encounter problems with accuracy, try adding --image-min-tokens 1024
+0.20.142.052 W load_hparams: more info: https://github.com/ggml-org/llama.cpp/issues/16842
+
+0.29.843.891 I srv    load_model: loaded multimodal model, '/data/PS5LM/models/mmproj-F16.gguf'
+0.30.573.975 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 69632, kv_unified = 'false'
+0.30.574.917 W srv          init: --cache-idle-slots requires --cache-ram or --cache-disk, disabling
+0.30.579.823 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.30.579.852 I srv  server_run_i: model loaded
+0.30.579.968 I srv  server_on_li: listening on http://0.0.0.0:8081
+22:32:52 ps5lm-app: memory when ready: pool 12.1875 GiB, pool free 0.98 GiB, flexible 256 MiB (64 free), cpu heap 0.26 GiB (in use 0.22, peak 0.26), log 15 KiB written, 0 KiB dropped, slowest write 5 ms [MiB: largest 1004, heap 264 in 45 segments, in use 227, walk 5.9 ms, requests 0, in flight 0], Vulkan0 free 0 total 13086228480, CPU free 2291924992 total 2291924992
+0.38.216.277 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.38.216.319 I slot launch_slot_: id  0 | task 16 | processing task, is_child = 0
+[ps5-driver-cycles] phase=0 calls=9999 cycles=64937529304
+[ps5-driver-cycles] phase=1 calls=10000 cycles=10906347
+[ps5-driver-cycles] phase=2 calls=9999 cycles=64960299264
+[ps5-driver-cycles] phase=3 calls=2519 cycles=4124831
+[ps5-driver-cycles] phase=4 calls=2498 cycles=64673346921
+[ps5-driver-cycles] phase=5 calls=2509 cycles=28406769
+[ps5-driver-cycles] phase=6 calls=6 cycles=870199
+[ps5-driver-cycles] phase=7 calls=5 cycles=99944756
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=1 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-cpu-flush-summary] calls=27539 bytes=339511616
+[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=10000 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1
+[ps5-driver-elapsed] calls=10000 cycles=66724703550
+[ps5-driver-cycles] phase=0 calls=10000 cycles=64937607364
+[ps5-driver-cycles] phase=1 calls=10000 cycles=10906347
+[ps5-driver-cycles] phase=2 calls=9999 cycles=64960299264
+[ps5-driver-cycles] phase=3 calls=2519 cycles=4124831
+[ps5-driver-cycles] phase=4 calls=2498 cycles=64673346921
+[ps5-driver-cycles] phase=5 calls=2509 cycles=28406769
+[ps5-driver-cycles] phase=6 calls=6 cycles=870199
+[ps5-driver-cycles] phase=7 calls=5 cycles=99944756
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=1 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-present-perf] calls=2499 failures=0 warmup_frames=30 idle_ms=0.000903 flip_ms=0.000896 vblank_ms=0.000913 total_ms=0.002711
+[ps5-batch-perf] calls=4998 failures=0 warmup_frames=30 sleeps=0 submit_ms=0.006900 suspend_ms=0.000908 poll_ms=0.001425 cleanup_ms=0.001097 total_ms=0.010330
+[ps5-prepare-perf] calls=10000 failures=0 warmup_frames=30 setup_ms=0.005583 scanout_flush_ms=0.000949 video_ms=4.040374 command_ms=0.016173 command_flush_ms=0.002528 total_ms=4.065606
+0.45.116.486 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =    512, progress = 0.13, t =   6.90 s / 74.20 tokens per second
+[ps5-inflight] peak=2 capacity=8
+0.46.361.488 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   1024, progress = 0.25, t =   8.15 s / 125.72 tokens per second
+0.47.715.100 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   1536, progress = 0.38, t =   9.50 s / 161.71 tokens per second
+0.49.042.951 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   2048, progress = 0.51, t =  10.83 s / 189.16 tokens per second
+0.50.310.072 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   2560, progress = 0.63, t =  12.09 s / 211.68 tokens per second
+0.51.556.097 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   3072, progress = 0.76, t =  13.34 s / 230.29 tokens per second
+0.52.792.434 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   3531, progress = 0.87, t =  14.58 s / 242.25 tokens per second
+0.54.023.075 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   4025, progress = 1.00, t =  15.81 s / 254.64 tokens per second
+0.54.916.055 I slot print_timing: id  0 | task 16 | prompt processing, n_tokens =   4039, progress = 1.00, t =  16.70 s / 241.86 tokens per second
+0.55.417.516 I slot print_timing: id  0 | task 16 | prompt eval time =   17091.52 ms /  4043 tokens (    4.23 ms per token,   236.55 tokens per second)
+0.55.417.526 I slot print_timing: id  0 | task 16 |        eval time =     109.64 ms /     2 tokens (  109.64 ms per token,     9.12 tokens per second)
+0.55.417.528 I slot print_timing: id  0 | task 16 |       total time =   17201.16 ms /  4045 tokens
+0.55.417.542 I slot print_timing: id  0 | task 16 |    graphs reused =          1
+0.55.417.543 I slot print_timing: id  0 | task 16 |   graph reallocs =          7    /     0        (same size) / (changed size)
+0.55.417.721 I slot      release: id  0 | task 16 | stop processing: n_tokens = 4044, truncated = 0
+0.57.435.751 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 1.000
+0.57.435.804 I slot launch_slot_: id  0 | task 66 | processing task, is_child = 0
+0.57.532.354 I slot print_timing: id  0 | task 66 | prompt eval time =      66.67 ms /     4 tokens (   16.67 ms per token,    60.00 tokens per second)
+0.57.532.364 I slot print_timing: id  0 | task 66 |        eval time =      29.86 ms /     2 tokens (   29.86 ms per token,    33.49 tokens per second)
+0.57.532.380 I slot print_timing: id  0 | task 66 |       total time =      96.52 ms /     6 tokens
+0.57.532.382 I slot print_timing: id  0 | task 66 |    graphs reused =          1
+0.57.532.383 I slot print_timing: id  0 | task 66 |   graph reallocs =          7    /     0        (same size) / (changed size)
+0.57.532.550 I slot      release: id  0 | task 66 | stop processing: n_tokens = 4044, truncated = 0
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1107 calls=19062 bytes=312311808 cycles=33974887
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1108 calls=19061 bytes=6633640 cycles=10198552
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1109 calls=19061 bytes=128 cycles=593961
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1194 calls=4 bytes=147456 cycles=14146
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1715 calls=4762 bytes=4915884 cycles=2664667
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1823 calls=195432 bytes=1563456 cycles=88688136
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=2099 calls=4761 bytes=3446964 cycles=2593388
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=4223 calls=1 bytes=67108864 cycles=1826501
+[ps5-driver-cycles] phase=0 calls=19999 cycles=125107101219
+[ps5-driver-cycles] phase=1 calls=20000 cycles=20342875
+[ps5-driver-cycles] phase=2 calls=19999 cycles=125150879922
+[ps5-driver-cycles] phase=3 calls=5019 cycles=7661308
+[ps5-driver-cycles] phase=4 calls=4998 cycles=125131506739
+[ps5-driver-cycles] phase=5 calls=5009 cycles=52020542
+[ps5-driver-cycles] phase=6 calls=7 cycles=870797
+[ps5-driver-cycles] phase=7 calls=6 cycles=99973853
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=2 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-cpu-flush-summary] calls=55040 bytes=620565120
+[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=20000 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1
+[ps5-driver-elapsed] calls=20000 cycles=133383465830
+[ps5-driver-cycles] phase=0 calls=20000 cycles=125107174421
+[ps5-driver-cycles] phase=1 calls=20000 cycles=20342875
+[ps5-driver-cycles] phase=2 calls=19999 cycles=125150879922
+[ps5-driver-cycles] phase=3 calls=5019 cycles=7661308
+[ps5-driver-cycles] phase=4 calls=4998 cycles=125131506739
+[ps5-driver-cycles] phase=5 calls=5009 cycles=52020542
+[ps5-driver-cycles] phase=6 calls=7 cycles=870797
+[ps5-driver-cycles] phase=7 calls=6 cycles=99973853
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=2 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-present-perf] calls=2500 failures=0 warmup_frames=30 idle_ms=0.000920 flip_ms=0.000909 vblank_ms=0.000923 total_ms=0.002752
+[ps5-batch-perf] calls=5000 failures=0 warmup_frames=30 sleeps=0 submit_ms=0.161870 suspend_ms=0.000903 poll_ms=0.001394 cleanup_ms=0.001205 total_ms=0.165371
+[ps5-prepare-perf] calls=10000 failures=0 warmup_frames=30 setup_ms=0.005252 scanout_flush_ms=0.000951 video_ms=3.736860 command_ms=0.015945 command_flush_ms=0.002540 total_ms=3.761548
+[ps5-driver-cycles] phase=0 calls=29999 cycles=190197502730
+[ps5-driver-cycles] phase=1 calls=30000 cycles=27047502
+[ps5-driver-cycles] phase=2 calls=29999 cycles=190255958693
+[ps5-driver-cycles] phase=3 calls=7519 cycles=9726848
+[ps5-driver-cycles] phase=4 calls=7498 cycles=190043579939
+[ps5-driver-cycles] phase=5 calls=7509 cycles=74549392
+[ps5-driver-cycles] phase=6 calls=7 cycles=870797
+[ps5-driver-cycles] phase=7 calls=6 cycles=99973853
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=2 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-cpu-flush-summary] calls=82540 bytes=935371776
+[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=30000 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1
+[ps5-driver-elapsed] calls=30000 cycles=199962625974
+[ps5-driver-cycles] phase=0 calls=30000 cycles=190197572433
+[ps5-driver-cycles] phase=1 calls=30000 cycles=27047502
+[ps5-driver-cycles] phase=2 calls=29999 cycles=190255958693
+[ps5-driver-cycles] phase=3 calls=7519 cycles=9726848
+[ps5-driver-cycles] phase=4 calls=7498 cycles=190043579939
+[ps5-driver-cycles] phase=5 calls=7509 cycles=74549392
+[ps5-driver-cycles] phase=6 calls=7 cycles=870797
+[ps5-driver-cycles] phase=7 calls=6 cycles=99973853
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=2 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-present-perf] calls=2500 failures=0 warmup_frames=30 idle_ms=0.000906 flip_ms=0.000900 vblank_ms=0.000905 total_ms=0.002711
+[ps5-batch-perf] calls=5000 failures=0 warmup_frames=30 sleeps=0 submit_ms=0.005736 suspend_ms=0.000889 poll_ms=0.001313 cleanup_ms=0.001115 total_ms=0.009053
+[ps5-prepare-perf] calls=10000 failures=0 warmup_frames=30 setup_ms=0.004470 scanout_flush_ms=0.000921 video_ms=4.048463 command_ms=0.014379 command_flush_ms=0.002474 total_ms=4.070708
+2.34.772.243 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 4044, t_last = 345282238403
+2.34.772.296 I slot launch_slot_: id  0 | task 263 | processing task, is_child = 0
+2.38.585.526 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   1536, progress = 0.38, t =   3.81 s / 402.81 tokens per second
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1107 calls=38231 bytes=626376704 cycles=67653734
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1108 calls=38231 bytes=13304820 cycles=20174673
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1109 calls=38231 bytes=128 cycles=1185301
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1194 calls=4 bytes=147456 cycles=14146
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1715 calls=9555 bytes=9862260 cycles=5343270
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1823 calls=390481 bytes=3123848 cycles=176692436
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=2099 calls=9554 bytes=6917096 cycles=5173123
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=4223 calls=1 bytes=67108864 cycles=1826501
+2.39.568.387 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   2048, progress = 0.51, t =   4.80 s / 427.02 tokens per second
+2.40.513.490 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   2560, progress = 0.63, t =   5.74 s / 445.91 tokens per second
+2.41.348.814 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   3072, progress = 0.76, t =   6.58 s / 467.12 tokens per second
+2.42.231.838 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   3533, progress = 0.87, t =   7.46 s / 473.62 tokens per second
+2.43.180.822 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   4027, progress = 1.00, t =   8.41 s / 478.92 tokens per second
+2.43.358.066 I slot print_timing: id  0 | task 263 | prompt processing, n_tokens =   4041, progress = 1.00, t =   8.59 s / 470.67 tokens per second
+2.43.484.796 I slot print_timing: id  0 | task 263 | prompt eval time =    8664.31 ms /  4045 tokens (    2.14 ms per token,   466.86 tokens per second)
+2.43.484.807 I slot print_timing: id  0 | task 263 |        eval time =      48.16 ms /     2 tokens (   48.16 ms per token,    20.76 tokens per second)
+2.43.484.821 I slot print_timing: id  0 | task 263 |       total time =    8712.48 ms /  4047 tokens
+2.43.484.823 I slot print_timing: id  0 | task 263 |    graphs reused =          1
+2.43.484.825 I slot print_timing: id  0 | task 263 |   graph reallocs =         14    /     0        (same size) / (changed size)
+2.43.484.996 I slot      release: id  0 | task 263 | stop processing: n_tokens = 4046, truncated = 0
+[ps5-driver-cycles] phase=0 calls=39999 cycles=249320115165
+[ps5-driver-cycles] phase=1 calls=40000 cycles=35107137
+[ps5-driver-cycles] phase=2 calls=39999 cycles=249395982108
+[ps5-driver-cycles] phase=3 calls=10019 cycles=12320055
+[ps5-driver-cycles] phase=4 calls=9998 cycles=249905835776
+[ps5-driver-cycles] phase=5 calls=10009 cycles=99853875
+[ps5-driver-cycles] phase=6 calls=8 cycles=871467
+[ps5-driver-cycles] phase=7 calls=7 cycles=100003813
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=3 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-cpu-flush-summary] calls=110041 bytes=1270179520
+[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=40000 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1
+[ps5-driver-elapsed] calls=40000 cycles=266675082650
+[ps5-driver-cycles] phase=0 calls=40000 cycles=249320188038
+[ps5-driver-cycles] phase=1 calls=40000 cycles=35107137
+[ps5-driver-cycles] phase=2 calls=39999 cycles=249395982108
+[ps5-driver-cycles] phase=3 calls=10019 cycles=12320055
+[ps5-driver-cycles] phase=4 calls=9998 cycles=249905835776
+[ps5-driver-cycles] phase=5 calls=10009 cycles=99853875
+[ps5-driver-cycles] phase=6 calls=8 cycles=871467
+[ps5-driver-cycles] phase=7 calls=7 cycles=100003813
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=3 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-present-perf] calls=2500 failures=0 warmup_frames=30 idle_ms=0.000909 flip_ms=0.000902 vblank_ms=0.000917 total_ms=0.002728
+[ps5-batch-perf] calls=5000 failures=0 warmup_frames=30 sleeps=0 submit_ms=0.239370 suspend_ms=0.000906 poll_ms=0.001347 cleanup_ms=0.001190 total_ms=0.242812
+[ps5-prepare-perf] calls=10000 failures=0 warmup_frames=30 setup_ms=0.004836 scanout_flush_ms=0.000934 video_ms=3.673301 command_ms=0.014993 command_flush_ms=0.002492 total_ms=3.696556
+[ps5-driver-cycles] phase=0 calls=49999 cycles=314271212402
+[ps5-driver-cycles] phase=1 calls=50000 cycles=41964537
+[ps5-driver-cycles] phase=2 calls=49999 cycles=314362001269
+[ps5-driver-cycles] phase=3 calls=12519 cycles=14339866
+[ps5-driver-cycles] phase=4 calls=12498 cycles=314678446776
+[ps5-driver-cycles] phase=5 calls=12509 cycles=124761170
+[ps5-driver-cycles] phase=6 calls=9 cycles=872066
+[ps5-driver-cycles] phase=7 calls=8 cycles=100032885
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=4 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-cpu-flush-summary] calls=137542 bytes=1624605632
+[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=50000 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1
+[ps5-driver-elapsed] calls=50000 cycles=333254442419
+[ps5-driver-cycles] phase=0 calls=50000 cycles=314271299751
+[ps5-driver-cycles] phase=1 calls=50000 cycles=41964537
+[ps5-driver-cycles] phase=2 calls=49999 cycles=314362001269
+[ps5-driver-cycles] phase=3 calls=12519 cycles=14339866
+[ps5-driver-cycles] phase=4 calls=12498 cycles=314678446776
+[ps5-driver-cycles] phase=5 calls=12509 cycles=124761170
+[ps5-driver-cycles] phase=6 calls=9 cycles=872066
+[ps5-driver-cycles] phase=7 calls=8 cycles=100032885
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=4 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-present-perf] calls=2500 failures=0 warmup_frames=30 idle_ms=0.000904 flip_ms=0.000895 vblank_ms=0.000906 total_ms=0.002704
+[ps5-batch-perf] calls=5000 failures=0 warmup_frames=30 sleeps=0 submit_ms=0.005847 suspend_ms=0.000898 poll_ms=0.001322 cleanup_ms=0.001146 total_ms=0.009212
+[ps5-prepare-perf] calls=10000 failures=0 warmup_frames=30 setup_ms=0.004576 scanout_flush_ms=0.000936 video_ms=4.039190 command_ms=0.014381 command_flush_ms=0.002495 total_ms=4.061577
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1107 calls=56627 bytes=927776768 cycles=100419965
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1108 calls=56627 bytes=19706628 cycles=29898522
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1109 calls=56627 bytes=128 cycles=1753777
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1194 calls=4 bytes=147456 cycles=14146
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1715 calls=14154 bytes=14608428 cycles=7945572
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=1823 calls=588239 bytes=4705912 cycles=266135556
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=2099 calls=14153 bytes=10246772 cycles=7731660
+[ps5-cache-site] file=/home/runner/work/ps5-opengl/ps5-opengl/src/platform/ps5_agc_runtime_backend.c line=4223 calls=1 bytes=67108864 cycles=1826501
+[ps5-driver-cycles] phase=0 calls=59999 cycles=379222108812
+[ps5-driver-cycles] phase=1 calls=60000 cycles=48764943
+[ps5-driver-cycles] phase=2 calls=59999 cycles=379327704523
+[ps5-driver-cycles] phase=3 calls=15019 cycles=16382979
+[ps5-driver-cycles] phase=4 calls=14998 cycles=379449759868
+[ps5-driver-cycles] phase=5 calls=15009 cycles=149976973
+[ps5-driver-cycles] phase=6 calls=9 cycles=872066
+[ps5-driver-cycles] phase=7 calls=8 cycles=100032885
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=4 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-cpu-flush-summary] calls=165042 bytes=1976445632
+[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=60000 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1
+[ps5-driver-elapsed] calls=60000 cycles=399832929347
+[ps5-driver-cycles] phase=0 calls=60000 cycles=379222198266
+[ps5-driver-cycles] phase=1 calls=60000 cycles=48764943
+[ps5-driver-cycles] phase=2 calls=59999 cycles=379327704523
+[ps5-driver-cycles] phase=3 calls=15019 cycles=16382979
+[ps5-driver-cycles] phase=4 calls=14998 cycles=379449759868
+[ps5-driver-cycles] phase=5 calls=15009 cycles=149976973
+[ps5-driver-cycles] phase=6 calls=9 cycles=872066
+[ps5-driver-cycles] phase=7 calls=8 cycles=100032885
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=4 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-present-perf] calls=2500 failures=0 warmup_frames=30 idle_ms=0.000911 flip_ms=0.000897 vblank_ms=0.000914 total_ms=0.002722
+[ps5-batch-perf] calls=5000 failures=0 warmup_frames=30 sleeps=0 submit_ms=0.005798 suspend_ms=0.000902 poll_ms=0.001328 cleanup_ms=0.001140 total_ms=0.009169
+[ps5-prepare-perf] calls=10000 failures=0 warmup_frames=30 setup_ms=0.004549 scanout_flush_ms=0.000934 video_ms=4.039348 command_ms=0.014438 command_flush_ms=0.002494 total_ms=4.061763
+[ps5-map-layout] target=0 format=81 bind=70 usage=322 level=0 image=1048576x1 layers=1 box=0,0,0/1048576x1x1 bytes=1048576
+[ps5-driver-cycles] phase=0 calls=69999 cycles=444167343311
+[ps5-driver-cycles] phase=1 calls=70000 cycles=55628771
+[ps5-driver-cycles] phase=2 calls=69999 cycles=444287929620
+[ps5-driver-cycles] phase=3 calls=17519 cycles=18474091
+[ps5-driver-cycles] phase=4 calls=17498 cycles=444215883402
+[ps5-driver-cycles] phase=5 calls=17509 cycles=175036267
+[ps5-driver-cycles] phase=6 calls=10 cycles=885704
+[ps5-driver-cycles] phase=7 calls=9 cycles=100062151
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=5 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-cpu-flush-summary] calls=192543 bytes=2329334208
+[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=70000 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1
+[ps5-driver-elapsed] calls=70000 cycles=466412277081
+[ps5-driver-cycles] phase=0 calls=70000 cycles=444167412923
+[ps5-driver-cycles] phase=1 calls=70000 cycles=55628771
+[ps5-driver-cycles] phase=2 calls=69999 cycles=444287929620
+[ps5-driver-cycles] phase=3 calls=17519 cycles=18474091
+[ps5-driver-cycles] phase=4 calls=17498 cycles=444215883402
+[ps5-driver-cycles] phase=5 calls=17509 cycles=175036267
+[ps5-driver-cycles] phase=6 calls=10 cycles=885704
+[ps5-driver-cycles] phase=7 calls=9 cycles=100062151
+[ps5-driver-cycles] phase=8 calls=0 cycles=0
+[ps5-map-caller-anchor] report=11f68d0 overflow=0
+[ps5-map-caller] pc=1a1acde calls=5 reads=0 textures=0
+[ps5-map-caller] pc=12009ae calls=5 reads=0 textures=5
+[ps5-present-perf] calls=2500 failures=0 warmup_frames=30 idle_ms=0.000913 flip_ms=0.000900 vblank_ms=0.000907 total_ms=0.002719
+[ps5-batch-perf] calls=5000 failures=0 warmup_frames=30 sleeps=0 submit_ms=0.005828 suspend_ms=0.000901 poll_ms=0.001325 cleanup_ms=0.001142 total_ms=0.009195
+[ps5-prepare-perf] calls=10000 failures=0 warmup_frames=30 setup_ms=0.004572 scanout_flush_ms=0.000947 video_ms=4.039338 command_ms=0.014436 command_flush_ms=0.002496 total_ms=4.061789
+22:37:35 ps5lm-app: quit requested

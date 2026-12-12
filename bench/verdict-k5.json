@@ -1,0 +1,48 @@
+{
+ "ts": "2026-12-12T06:03:01.881Z",
+ "reg": {
+  "c391": "391",
+  "tools": "get_weather",
+  "vision": "red, green",
+  "status": "passed",
+  "computed_pass": true
+ },
+ "prefill": {
+  "prefill_tok_s": 81.8,
+  "prefill_n": 2533,
+  "small_decode_tok_s": 31.9
+ },
+ "fresh": {
+  "cold": 25.3,
+  "hot": 30,
+  "cold_cache_n": 0,
+  "hot_cache_n": 7941,
+  "avg": 27.6
+ },
+ "warm": {
+  "avg": 38.8,
+  "samples": [
+   {
+    "sample": "cold",
+    "decode": 37.4,
+    "cache_n": 7941
+   },
+   {
+    "sample": "hot",
+    "decode": 40.1,
+    "cache_n": 7941
+   }
+  ]
+ },
+ "checks": {
+  "reg_pass": true,
+  "prefill_ge_82": false,
+  "fresh_hot_ge_31_5": false,
+  "fresh_hot_ge_32_7_ideal": false,
+  "warm_ge_38_5": true,
+  "no_regress_prefill": false,
+  "no_regress_cold": true
+ },
+ "verdict": "REJECT",
+ "missing": []
+}

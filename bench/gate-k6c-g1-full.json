@@ -1,0 +1,179 @@
+{
+ "ts": "2026-12-12T07:18:02.535Z",
+ "change": "k6c G1 full gate (SPAN_GAP=1 on k6c eboot, N=4 stack)",
+ "config": {
+  "env": "LLAMA_COMPACT_KPOOL=1\nLLAMA_PREAD_THREADS=4\nLLAMA_MOE_SPAN_GAP=1\n\n",
+  "k6c_eboot": "\\\\wsl.localhost\\Ubuntu\\home\\skylar\\PS5LM\\build\\app-ps5\\title\\PPSA99575/eboot.bin",
+  "baseline_name": "N=4 (k6a gate + sweep)",
+  "baseline": {
+   "prefill": 89.7,
+   "cold": 26.8,
+   "hot": 31.4,
+   "warm": 35.5,
+   "ttft_ms": 15942
+  },
+  "ttft_crit": 15849,
+  "ttft_crit_label": "<=15849 (N=4 band floor; mini-gate G1 = 15643/15726)",
+  "hot_crit": 31,
+  "warm_crit": 35,
+  "rollback_eboot": "D:/AIProjects/PS5LM/deploy-162/eboot-k1.bin",
+  "rollback_env": "LLAMA_COMPACT_KPOOL=1\nLLAMA_PREAD_THREADS=4\n\n",
+  "rollback_note": "k1 eboot f308a502... + env COMPACT_KPOOL+PREAD_THREADS=4 (the N=4 adopted shape)"
+ },
+ "phases": {
+  "pre": {
+   "healthy": true,
+   "env_before": "LLAMA_COMPACT_KPOOL=1\nLLAMA_PREAD_THREADS=4\n\n",
+   "artifacts": {
+    "k6c_eboot": "\\\\wsl.localhost\\Ubuntu\\home\\skylar\\PS5LM\\build\\app-ps5\\title\\PPSA99575/eboot.bin",
+    "k6c_sha256": "5cd87cfd8610ae454a46d140f27dc782ed500405e16815a9cd37a8fcc7c4798d",
+    "k6c_size": 105484528
+   }
+  },
+  "stage": {
+   "boot_to_ready_s": 31.6,
+   "eboot_uploaded_bytes": 105484528,
+   "remote_eboot_size": 105484528,
+   "env_lines": [
+    "00:19:11 ps5lm-app: env LLAMA_COMPACT_KPOOL=1",
+    "00:19:11 ps5lm-app: env LLAMA_PREAD_THREADS=4",
+    "00:19:11 ps5lm-app: env LLAMA_MOE_SPAN_GAP=1"
+   ],
+   "env_ok": true,
+   "eboot_ok": true
+  },
+  "pool": {
+   "free_gib": 0.92
+  },
+  "cold_ttft": {
+   "label": "gate-cold",
+   "wall_s": 15.96,
+   "ttft_ms": 15876,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 4043,
+    "prompt_ms": 15867.301,
+    "prompt_per_token_ms": 3.924635419243136,
+    "prompt_per_second": 254.80073769319685,
+    "predicted_n": 2,
+    "predicted_ms": 86.367,
+    "predicted_per_token_ms": 86.367,
+    "predicted_per_second": 11.578496416455359
+   }
+  },
+  "battery": {
+   "status": 0,
+   "seconds": 40,
+   "tail": "[    0s] === PHASE reg: regression battery (391 / toolcall / vision) ===\n[   10s]   reg: 391=391 tools=get_weather vision=\"red, green\" -> passed\n[   10s] === PHASE prefill: 2.5k cache-busted probe ===\n[   40s]   prefill: n=2532 @ 89.2 tok/s | small-decode 30 tok/s\n[   40s] battery done -> bench/battery-159-k6c-g1.json\n"
+  },
+  "screen_fresh": {
+   "status": 0,
+   "seconds": 105,
+   "tail": "[    0s] filler loaded from disk (227365 chars)\n[    0s] sending fill+essay request (45000 filler chars)...\n[   88s]   cold: prompt_n=7945 decoded=512 decode=26.8 tok/s | \"# How NVMe Solid-State Drives Work: From\"\n[  104s]   hot: prompt_n=4 decoded=512 decode=31.5 tok/s | \"# How NVMe Solid-State Drives Work: From\"\n[  104s] [k6c-g1] avg 29.1 tok/s (cold 26.8 / hot 31.5) -> bench-depth-screen-k6c-g1.json\n"
+  },
+  "screen_warm": {
+   "status": 0,
+   "seconds": 29,
+   "tail": "[    0s] filler loaded from disk (227365 chars)\n[    0s] sending fill+essay request (45000 filler chars)...\n[   14s]   cold: prompt_n=4 decoded=512 decode=35.5 tok/s | \"# How NVMe Solid-State Drives Work: From\"\n[   29s]   hot: prompt_n=4 decoded=512 decode=35.4 tok/s | \"# How NVMe Solid-State Drives Work: From\"\n[   29s] [k6c-g1-warm] avg 35.5 tok/s (cold 35.5 / hot 35.4) -> bench-depth-screen-k6c-g1-warm.json\n"
+  }
+ },
+ "battery": {
+  "label": "k6c-g1",
+  "started_utc": "2026-12-12T07:19:05.932Z",
+  "phases": [
+   "reg",
+   "prefill"
+  ],
+  "n_ctx": 69632,
+  "build_info": "b12641-d2bceda3d",
+  "reg": {
+   "c391": "391",
+   "tools": "get_weather",
+   "vision": "red, green",
+   "status": "passed"
+  },
+  "prefill": {
+   "prefill_tok_s": 89.2,
+   "prefill_n": 2532,
+   "small_decode_tok_s": 30
+  },
+  "metrics": {
+   "prompt_tokens_total": 6855,
+   "prompt_tokens_cached_total": 0,
+   "prompt_seconds_total": 49.7069,
+   "tokens_predicted_total": 102,
+   "tokens_predicted_seconds_total": 4.61017,
+   "n_decode_total": 124,
+   "n_tokens_max": 4044,
+   "spec_decode_num_draft_tokens_total": 0,
+   "spec_decode_num_accepted_tokens_total": 0,
+   "spec_decode_num_drafts_total": 0,
+   "prompt_tokens_seconds": 89.2509,
+   "predicted_tokens_seconds": 30.0084,
+   "requests_processing": 0,
+   "requests_deferred": 0,
+   "n_busy_slots_per_decode": 1
+  },
+  "finished_utc": "2026-12-12T07:19:45.855Z"
+ },
+ "screen_fresh": {
+  "label": "k6c-g1",
+  "avg": 29.1,
+  "samples": [
+   {
+    "sample": "cold",
+    "prompt_n": 7945,
+    "cached_n": 0,
+    "prefill_tok_s": 115.1,
+    "decode_tok_s": 26.8,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   },
+   {
+    "sample": "hot",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 46.5,
+    "decode_tok_s": 31.5,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   }
+  ]
+ },
+ "screen_warm": {
+  "label": "k6c-g1-warm",
+  "avg": 35.5,
+  "samples": [
+   {
+    "sample": "cold",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 45.7,
+    "decode_tok_s": 35.5,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   },
+   {
+    "sample": "hot",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 47.7,
+    "decode_tok_s": 35.4,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   }
+  ]
+ },
+ "checks": {
+  "reg_pass": true,
+  "prefill_ge_82": true,
+  "fresh_hot_crit": true,
+  "warm_crit": true,
+  "no_regress_prefill": true,
+  "no_regress_cold": true,
+  "cold_ttft_crit": false,
+  "pool_free_ge_0_75": true
+ },
+ "verdict": "REJECT",
+ "restored": "k1 eboot f308a502... + env COMPACT_KPOOL+PREAD_THREADS=4 (the N=4 adopted shape)"
+}

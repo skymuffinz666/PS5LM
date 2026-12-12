@@ -1,0 +1,189 @@
+{
+ "ts": "2026-12-12T07:01:25.066Z",
+ "note": "sequence-matched k1 control (N=8 default)",
+ "phases": {
+  "boot": {
+   "boot_to_ready_s": 36.6,
+   "env_lines": [
+    "00:02:29 ps5lm-app: env LLAMA_COMPACT_KPOOL=1"
+   ],
+   "pread_absent": true
+  },
+  "cold_ttft": {
+   "label": "ctrl-cold",
+   "ttft_ms": 17058
+  },
+  "battery": {
+   "status": 0,
+   "seconds": 45
+  },
+  "screen_fresh": {
+   "status": 0,
+   "seconds": 110
+  },
+  "screen_warm": {
+   "status": 0,
+   "seconds": 29
+  },
+  "warm2": {
+   "status": 0,
+   "seconds": 22
+  },
+  "warm3": {
+   "status": 0,
+   "seconds": 22
+  }
+ },
+ "env_before": "LLAMA_COMPACT_KPOOL=1\n\n",
+ "battery": {
+  "label": "k1ctrl",
+  "started_utc": "2026-12-12T07:02:30.013Z",
+  "phases": [
+   "reg",
+   "prefill"
+  ],
+  "n_ctx": 69632,
+  "build_info": "b12641-d2bceda3d",
+  "reg": {
+   "c391": "391",
+   "tools": "get_weather",
+   "vision": "red, green",
+   "status": "passed"
+  },
+  "prefill": {
+   "prefill_tok_s": 83.8,
+   "prefill_n": 2532,
+   "small_decode_tok_s": 28.8
+  },
+  "metrics": {
+   "prompt_tokens_total": 6855,
+   "prompt_tokens_cached_total": 0,
+   "prompt_seconds_total": 54.0021,
+   "tokens_predicted_total": 102,
+   "tokens_predicted_seconds_total": 6.09926,
+   "n_decode_total": 124,
+   "n_tokens_max": 4044,
+   "spec_decode_num_draft_tokens_total": 0,
+   "spec_decode_num_accepted_tokens_total": 0,
+   "spec_decode_num_drafts_total": 0,
+   "prompt_tokens_seconds": 83.8444,
+   "predicted_tokens_seconds": 28.8376,
+   "requests_processing": 0,
+   "requests_deferred": 0,
+   "n_busy_slots_per_decode": 1
+  },
+  "finished_utc": "2026-12-12T07:03:14.523Z"
+ },
+ "screen_fresh": {
+  "label": "k1ctrl",
+  "avg": 27.7,
+  "samples": [
+   {
+    "sample": "cold",
+    "prompt_n": 7945,
+    "cached_n": 0,
+    "prefill_tok_s": 109.9,
+    "decode_tok_s": 24.8,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   },
+   {
+    "sample": "hot",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 46.7,
+    "decode_tok_s": 30.6,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   }
+  ]
+ },
+ "screen_warm": {
+  "label": "k1ctrl-warm",
+  "avg": 35,
+  "samples": [
+   {
+    "sample": "cold",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 46.8,
+    "decode_tok_s": 35.1,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   },
+   {
+    "sample": "hot",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 47,
+    "decode_tok_s": 35,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   }
+  ]
+ },
+ "warm2": {
+  "label": "k1ctrl-warm2",
+  "avg": 46.8,
+  "samples": [
+   {
+    "sample": "cold",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 46.5,
+    "decode_tok_s": 47,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   },
+   {
+    "sample": "hot",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 47.9,
+    "decode_tok_s": 46.6,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   }
+  ]
+ },
+ "warm3": {
+  "label": "k1ctrl-warm3",
+  "avg": 47.1,
+  "samples": [
+   {
+    "sample": "cold",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 48.1,
+    "decode_tok_s": 47.4,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   },
+   {
+    "sample": "hot",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 48.4,
+    "decode_tok_s": 46.8,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   }
+  ]
+ },
+ "comparison": {
+  "k6a_N4": {
+   "ttft": 15858,
+   "hot": 31.4,
+   "cold": 26.8,
+   "warm": 35.5
+  },
+  "k1_ctrl": {
+   "ttft": 17058,
+   "hot": 30.6,
+   "cold": 24.8,
+   "warm": 35,
+   "warm2": 46.8,
+   "warm3": 47.1
+  }
+ }
+}

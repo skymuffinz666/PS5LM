@@ -1,0 +1,168 @@
+{
+ "ts": "2026-12-12T06:56:21.618Z",
+ "change": "LLAMA_PREAD_THREADS=4 (env-only)",
+ "phases": {
+  "pre": {
+   "healthy": true,
+   "env_before": "LLAMA_COMPACT_KPOOL=1\n\n",
+   "rollback": "env.txt -> \"LLAMA_COMPACT_KPOOL=1\\n\\n\" + restart (eboot unchanged: k1 f308a502...)"
+  },
+  "stage": {
+   "boot_to_ready_s": 36.6,
+   "env_lines": [
+    "23:57:26 ps5lm-app: env LLAMA_COMPACT_KPOOL=1",
+    "23:57:26 ps5lm-app: env LLAMA_PREAD_THREADS=4"
+   ],
+   "env_ok": true
+  },
+  "pool": {
+   "free_gib": 0.99
+  },
+  "cold_ttft": {
+   "label": "gate-cold",
+   "wall_s": 15.94,
+   "ttft_ms": 15858,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 4043,
+    "prompt_ms": 15850.1,
+    "prompt_per_token_ms": 3.9203809052683654,
+    "prompt_per_second": 255.07725503309126,
+    "predicted_n": 2,
+    "predicted_ms": 79.958,
+    "predicted_per_token_ms": 79.958,
+    "predicted_per_second": 12.506565947122239
+   }
+  },
+  "battery": {
+   "status": 0,
+   "seconds": 40,
+   "tail": "[    0s] === PHASE reg: regression battery (391 / toolcall / vision) ===\n[   10s]   reg: 391=391 tools=get_weather vision=\"red, green\" -> passed\n[   10s] === PHASE prefill: 2.5k cache-busted probe ===\n[   40s]   prefill: n=2532 @ 89.7 tok/s | small-decode 31.8 tok/s\n[   40s] battery done -> bench/battery-159-k6a.json\n"
+  },
+  "screen_fresh": {
+   "status": 0,
+   "seconds": 106,
+   "tail": "[    0s] filler loaded from disk (227365 chars)\n[    0s] sending fill+essay request (45000 filler chars)...\n[   89s]   cold: prompt_n=7945 decoded=512 decode=26.8 tok/s | \"# How NVMe Solid-State Drives Work: From\"\n[  106s]   hot: prompt_n=4 decoded=512 decode=31.4 tok/s | \"# How NVMe Solid-State Drives Work: From\"\n[  106s] [k6a] avg 29.1 tok/s (cold 26.8 / hot 31.4) -> bench-depth-screen-k6a.json\n"
+  },
+  "screen_warm": {
+   "status": 0,
+   "seconds": 29,
+   "tail": "[    0s] filler loaded from disk (227365 chars)\n[    0s] sending fill+essay request (45000 filler chars)...\n[   15s]   cold: prompt_n=4 decoded=512 decode=35.5 tok/s | \"# How NVMe Solid-State Drives Work: From\"\n[   29s]   hot: prompt_n=4 decoded=512 decode=35.4 tok/s | \"# How NVMe Solid-State Drives Work: From\"\n[   29s] [k6a-warm] avg 35.5 tok/s (cold 35.5 / hot 35.4) -> bench-depth-screen-k6a-warm.json\n"
+  }
+ },
+ "battery": {
+  "label": "k6a",
+  "started_utc": "2026-12-12T06:57:25.308Z",
+  "phases": [
+   "reg",
+   "prefill"
+  ],
+  "n_ctx": 69632,
+  "build_info": "b12641-d2bceda3d",
+  "reg": {
+   "c391": "391",
+   "tools": "get_weather",
+   "vision": "red, green",
+   "status": "passed"
+  },
+  "prefill": {
+   "prefill_tok_s": 89.7,
+   "prefill_n": 2532,
+   "small_decode_tok_s": 31.8
+  },
+  "metrics": {
+   "prompt_tokens_total": 6855,
+   "prompt_tokens_cached_total": 0,
+   "prompt_seconds_total": 49.7278,
+   "tokens_predicted_total": 102,
+   "tokens_predicted_seconds_total": 4.59559,
+   "n_decode_total": 124,
+   "n_tokens_max": 4044,
+   "spec_decode_num_draft_tokens_total": 0,
+   "spec_decode_num_accepted_tokens_total": 0,
+   "spec_decode_num_drafts_total": 0,
+   "prompt_tokens_seconds": 89.6989,
+   "predicted_tokens_seconds": 31.8218,
+   "requests_processing": 0,
+   "requests_deferred": 0,
+   "n_busy_slots_per_decode": 1
+  },
+  "finished_utc": "2026-12-12T06:58:05.269Z"
+ },
+ "screen_fresh": {
+  "label": "k6a",
+  "avg": 29.1,
+  "samples": [
+   {
+    "sample": "cold",
+    "prompt_n": 7945,
+    "cached_n": 0,
+    "prefill_tok_s": 112.9,
+    "decode_tok_s": 26.8,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   },
+   {
+    "sample": "hot",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 47.1,
+    "decode_tok_s": 31.4,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   }
+  ]
+ },
+ "screen_warm": {
+  "label": "k6a-warm",
+  "avg": 35.5,
+  "samples": [
+   {
+    "sample": "cold",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 42.9,
+    "decode_tok_s": 35.5,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   },
+   {
+    "sample": "hot",
+    "prompt_n": 4,
+    "cached_n": 7941,
+    "prefill_tok_s": 46.9,
+    "decode_tok_s": 35.4,
+    "decoded_n": 512,
+    "content_head": "# How NVMe Solid-State Drives Work: From"
+   }
+  ]
+ },
+ "checks": {
+  "reg_pass": true,
+  "prefill_ge_82": true,
+  "fresh_hot_ge_31_5": false,
+  "warm_ge_38_5": false,
+  "no_regress_prefill": true,
+  "no_regress_cold": true,
+  "cold_ttft_le_16400": true,
+  "pool_free_ge_0_75": true
+ },
+ "verdict": "REJECT",
+ "baselines_k1": {
+  "prefill": 82.4,
+  "cold": 25.3,
+  "hot": 29.8,
+  "warm": 38.8,
+  "ttft_ms": [
+   17608,
+   17095,
+   17359,
+   17234
+  ]
+ },
+ "sweep_n4_ttft_ms": [
+  16034,
+  15849
+ ],
+ "env_restored_to_k1": true
+}
