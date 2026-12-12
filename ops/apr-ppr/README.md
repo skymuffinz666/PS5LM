@@ -120,3 +120,24 @@ binds the receipt to its host and metadata. Only `gate` switches foreground titl
 Use a fresh `apr-...` label per test. The runner checks for active APR on both
 shards, pool headroom, cold 4043-token TTFT, a completed wave, correctness,
 prefill and two consecutive depth screens, then returns to G1.
+
+## Production (since 2026-12-12)
+
+PPSA99580 is the production title; see [`APR-DMA.md`](../../APR-DMA.md).
+Control it with `prod.mjs`:
+
+```powershell
+node ops/apr-ppr/prod.mjs status    # health, model, metrics, engine verdict, free GiB
+node ops/apr-ppr/prod.mjs start     # launch via launch-apr-production.elf, wait ready
+node ops/apr-ppr/prod.mjs stop      # normal apr-quit
+node ops/apr-ppr/prod.mjs rollback  # idle-check, stop APR, launch G1 (PPSA99575)
+node ops/apr-ppr/prod.mjs switch    # idle-check, stop G1, start APR
+```
+
+Operational deltas: logs are `apr-app.log`/`apr-llama.log`, the quit signal is
+`apr-quit`, and the arguments are packaged (read-only; a package rebuild is
+needed to change them). `env.txt` plus optional `apr-tune.txt` still apply.
+`settings.json` has `auto_load=false`, so start production with `prod.mjs
+start` after a console reboot. Never run both titles at once (port 8081).
+`console.mjs` still targets G1 as its restore anchor and is the harness for
+further candidate experiments; do not use it to "restore" after adoption.

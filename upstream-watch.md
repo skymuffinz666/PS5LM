@@ -1958,3 +1958,27 @@ bench/apr-ea5fa51d38cddee6-launch.json. No confirmed platform-specific cause.
 - Adoption is now an explicit decision, not a measurement question: ship
   the model packaged (candidate shape) or register /data files with the
   resolver. See APR-DMA.md for the record and constraints.
+
+**APR ADOPTION (2026-12-12) - PPSA99580 IS PRODUCTION:**
+- Switched via ops/apr-ppr/prod.mjs switch (quiet window, normal quit of
+  G1, launch-apr-production.elf = byte-identical stable copy of the run's
+  status.elf, SHA-256 06973677...981f07). Health ok, model /app0/models/...,
+  engine report rewritten fresh: ACTIVE 2/2. Regression battery passed
+  (bench/battery-159-apr-prod-adopt.json), build b12641-d2bceda3d.
+- Staged source pkg (23,471,081,142 B) deleted; app.json pieces url is
+  provenance only. Relaunch WITHOUT the pkg: healthy, ACTIVE 2/2, battery
+  passed again (bench/battery-159-apr-prod-nopkg.json). Installed image
+  self-contained; local pkg kept as rebuild artifact only.
+- Console cleanup (old PS5LM artifacts only, nothing else touched): four
+  diagnostic run pkg/elf/launch/report sets, apr-probe.txt, rename-probe2,
+  .probe-test*, qsa_kv_cold_518/520 (680 MB), moe-stats2, scratch/moe-trace
+  *. Free space now about 219 GiB. Kept: G1 rollback set (launcher, eboot
+  backup in deploy-162/apr-rollback-1797112563383, /data/PS5LM/models GGUF
+  shards until soak), mmproj-F16.gguf (used by both paths), config files,
+  current logs and telemetry. Borderline kept: ps5lm-app-v0.11.1.zip (old
+  release), mtp + abliterated LoRA model files (user content).
+- G1 rollback path: prod.mjs rollback (or launch-PPSA99575.elf). Do not
+  run both titles at once. auto_load=false: after a console reboot start
+  production with prod.mjs start.
+- Local: deploy-k5 removed (rejected experiment). Repo has no git remote;
+  commits are local.

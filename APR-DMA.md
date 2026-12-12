@@ -1,12 +1,13 @@
 # APR hardware DMA on PS5LM - discovery record
 
-Status: PROVEN AND CONFIRMED on the lab console (firmware 13.00, kstuff-ng
-1.04, 192.168.1.44) on 2026-12-12. Full inference gate passed AND the
-pre-registered paired confirmation confirmed the win: G1 15630.5 ms vs APR
-9880.5 ms cold-TTFT averages, delta -5750 ms (criterion -100 ms), drift
-ruled out (`bench/paired-apr-model.json`). Production stays G1 (PPSA99575);
-adoption is an explicit pending decision. Session history:
-`upstream-watch.md` (ASCII). Workflow commands: `ops/apr-ppr/README.md`.
+Status: PROVEN, CONFIRMED AND ADOPTED as production on the lab console
+(firmware 13.00, kstuff-ng 1.04, 192.168.1.44) on 2026-12-12. Full
+inference gate passed; the pre-registered paired confirmation confirmed the
+win: G1 15630.5 ms vs APR 9880.5 ms cold-TTFT averages, delta -5750 ms
+(criterion -100 ms), drift ruled out (`bench/paired-apr-model.json`).
+Production is now PPSA99580 (APR-served, packaged model); G1 (PPSA99575)
+is the verified rollback. Session history: `upstream-watch.md` (ASCII).
+Workflow commands: `ops/apr-ppr/README.md`.
 
 ## What was unlocked
 
@@ -130,8 +131,11 @@ The engine keeps a POSIX pread fallback when resolution yields 0 files.
    PlayGo staging under /user/playgo/app/<contentId>/00/ (~5.2 min for
    23.4 GB), then finalization into /user/app/<titleId>/. Verify the
    installed image by SHA-256 readback, never by task state. The installed
-   app.json (fake=true) references the source pkg path - keep the staged pkg
-   on disk until the experiment closes.
+   app.json (fake=true) carries a pieces[0].url referencing the staged pkg,
+   but that is provenance only: the 2026-12-12 adoption deleted the staged
+   pkg and the title relaunched, served the model and passed the regression
+   battery. The installed image is self-contained; the local pkg stays only
+   as a rebuild artifact.
 6. ONE TITLE AT A TIME. PPSA99575 (production), PPSA99579 (diagnostic),
    PPSA99580 (model candidate) cannot run simultaneously. FPKG launch needs
    the kstuff FPKG patch active. Never force-close production; wait for a
@@ -174,13 +178,31 @@ The engine keeps a POSIX pread fallback when resolution yields 0 files.
 5. Gate any adoption: correctness battery first, then matched rate
    measurements against a same-session baseline, then paired confirmation.
 
-## Adoption status
+## Adoption status: ADOPTED 2026-12-12
 
-- Production: G1 (PPSA99575), unchanged, health-verified after every
-  experiment.
-- Candidate: PPSA99580 installed, gate-passed and paired-confirmed; NOT in
-  the production path. Adoption decision (ship the model packaged as the
-  production model path, or register /data files with the resolver) is an
-  explicit pending decision - the measurement question is settled.
+- Production: PPSA99580, launched via /data/PS5LM/launch-apr-production.elf
+  (byte-identical copy of the run's status.elf, SHA-256 06973677...981f07).
+  Model served from /app0/models via APR. Control surface:
+  `node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch`.
+- Adoption verification: quiet-window switch, health + model-path check,
+  fresh engine report ACTIVE 2/2, regression battery passed twice - once
+  after the switch (bench/battery-159-apr-prod-adopt.json) and once after
+  deleting the staged source pkg and relaunching
+  (bench/battery-159-apr-prod-nopkg.json). Build b12641-d2bceda3d.
+- Rollback: PPSA99575 (G1) untouched; `prod.mjs rollback` restores it via
+  launch-PPSA99575.elf. G1 backup set:
+  deploy-162/apr-rollback-1797112563383/. The /data/PS5LM/models GGUF
+  shards are KEPT until APR production has soaked (G1 rollback dependency);
+  mmproj-F16.gguf is used by BOTH paths - never delete it.
+- Operational deltas vs the G1 era: logs are apr-app.log / apr-llama.log,
+  quit signal is apr-quit, args are packaged (read-only; changing them
+  needs a package rebuild), env.txt + optional apr-tune.txt still apply,
+  settings auto_load=false so nothing autostarts at boot - start production
+  with `prod.mjs start` after a console reboot. Do not launch PPSA99575
+  while APR production runs (port 8081 conflict); use `prod.mjs rollback`.
+- Console cleanup (2026-12-12): staged source pkg (23.47 GB, delete tested
+  safe), four diagnostic run pkgs/elfs/reports, old probe files, qsa_kv
+  captures (680 MB) and MoE trace scratch removed; ~219 GiB free. Old
+  PS5LM artifacts only - no other console content touched.
 - This repo has no git remote configured; all commits are local until a
   push target is provided.
