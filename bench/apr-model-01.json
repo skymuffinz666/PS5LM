@@ -1,0 +1,147 @@
+{
+  "title": "PPSA99580",
+  "run": "caa3138ab1271e18",
+  "pkgHash": "3c695a9c16bc89b38b3c45d46fbc3f8786496e4972a75e3e8da78836eaccd9f7",
+  "prodHash": "5cd87cfd8610ae454a46d140f27dc782ed500405e16815a9cd37a8fcc7c4798d",
+  "started": "2026-12-12T23:29:08.384Z",
+  "launch": "{\"ok\":true}",
+  "slot": "PPSA99580_000",
+  "launchStatus": "start=0 (0x00000000)\ninit=0 (0x00000000)\nforeground=0 (0x00000000)\nlaunch=16408 (0x00004018)\n",
+  "modelBootSeconds": 18.253,
+  "modelId": "/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+  "engine": "dmem: sceKernelGetDirectMemorySize() = 13086228480 bytes\nfile 0 RESOLVED '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf': rc=0 id=0 size=11876524128\nfile 1 RESOLVED '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf': rc=0 id=0x1 size=11520258240\nn_resolved=2 of 2\nalloc: cmd=1 sync=1 pf=1 (cmd 2 MiB type3, sync 24 MiB wb, pf 36 MiB wb)\nVERDICT: ACTIVE (2/2 files, sync=24 MiB, pf=36 MiB x4 banks, copy_threads=4)\nwave rc=0 wait_us=2442\n",
+  "poolFreeGiB": 0.86,
+  "env": [
+    "16:30:11 ps5lm-app: env LLAMA_COMPACT_KPOOL=1",
+    "16:30:11 ps5lm-app: env LLAMA_PREAD_THREADS=4",
+    "16:30:11 ps5lm-app: env LLAMA_MOE_SPAN_GAP=1"
+  ],
+  "firstWaveDuringWarmup": true,
+  "cold": {
+    "ttft": 9843,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 4043,
+      "prompt_ms": 9835.957,
+      "prompt_per_token_ms": 2.4328362602028197,
+      "prompt_per_second": 411.0428705615529,
+      "predicted_n": 2,
+      "predicted_ms": 190.439,
+      "predicted_per_token_ms": 190.439,
+      "predicted_per_second": 5.251025262682539
+    },
+    "reply": "ready"
+  },
+  "battery": {
+    "label": "apr-model-01",
+    "started_utc": "2026-12-12T23:29:42.258Z",
+    "phases": [
+      "reg",
+      "prefill"
+    ],
+    "n_ctx": 69632,
+    "build_info": "b12641-d2bceda3d",
+    "reg": {
+      "c391": "391",
+      "tools": "get_weather",
+      "vision": "red, green",
+      "status": "passed"
+    },
+    "prefill": {
+      "prefill_tok_s": 456.5,
+      "prefill_n": 2533,
+      "small_decode_tok_s": 28.7
+    },
+    "metrics": {
+      "prompt_tokens_total": 6856,
+      "prompt_tokens_cached_total": 0,
+      "prompt_seconds_total": 19.9016,
+      "tokens_predicted_total": 102,
+      "tokens_predicted_seconds_total": 2.66133,
+      "n_decode_total": 124,
+      "n_tokens_max": 4044,
+      "spec_decode_num_draft_tokens_total": 0,
+      "spec_decode_num_accepted_tokens_total": 0,
+      "spec_decode_num_drafts_total": 0,
+      "prompt_tokens_seconds": 456.631,
+      "predicted_tokens_seconds": 28.7117,
+      "requests_processing": 0,
+      "requests_deferred": 0,
+      "n_busy_slots_per_decode": 1
+    },
+    "finished_utc": "2026-12-12T23:29:56.350Z"
+  },
+  "fresh": {
+    "label": "apr-model-01",
+    "avg": 38.8,
+    "samples": [
+      {
+        "sample": "cold",
+        "prompt_n": 7945,
+        "cached_n": 0,
+        "prefill_tok_s": 402.2,
+        "decode_tok_s": 41,
+        "decoded_n": 512,
+        "content_head": "# How NVMe Solid-State Drives Work: From"
+      },
+      {
+        "sample": "hot",
+        "prompt_n": 4,
+        "cached_n": 7941,
+        "prefill_tok_s": 45.8,
+        "decode_tok_s": 36.6,
+        "decoded_n": 512,
+        "content_head": "# How NVMe Solid-State Drives Work: From"
+      }
+    ]
+  },
+  "warm": {
+    "label": "apr-model-01-warm",
+    "avg": 41.5,
+    "samples": [
+      {
+        "sample": "cold",
+        "prompt_n": 4,
+        "cached_n": 7941,
+        "prefill_tok_s": 46.1,
+        "decode_tok_s": 41.3,
+        "decoded_n": 512,
+        "content_head": "# How NVMe Solid-State Drives Work: From"
+      },
+      {
+        "sample": "hot",
+        "prompt_n": 4,
+        "cached_n": 7941,
+        "prefill_tok_s": 46.4,
+        "decode_tok_s": 41.6,
+        "decoded_n": 512,
+        "content_head": "# How NVMe Solid-State Drives Work: From"
+      }
+    ]
+  },
+  "baseline": {
+    "prefill": 89.2,
+    "cold": 26.8,
+    "hot": 31.5,
+    "warm": 35.5,
+    "ttft": 15685
+  },
+  "results": {
+    "prefill": 456.5,
+    "cold": 41,
+    "hot": 36.6,
+    "warm": 41.5,
+    "ttft": 9843
+  },
+  "aprStats": [
+    "1.45.206.480 W llama_moe_cache: apr-cumul: pf_hit 15400/216786 (7.1%, 4416.0/19046.4 MiB), pf_sub 13511, pf_skip 4750, pf_wait 429.0 ms, pf_drain 38.3 ms, apr_sync 13300.9 ms (1100 MiB/s), copier 712.5 ms",
+    "1.46.543.393 W llama_moe_cache: apr-cumul: pf_hit 15406/217122 (7.1%, 4417.8/19056.5 MiB), pf_sub 13863, pf_skip 4859, pf_wait 430.4 ms, pf_drain 39.5 ms, apr_sync 13368.8 ms (1095 MiB/s), copier 713.3 ms",
+    "1.47.853.952 W llama_moe_cache: apr-cumul: pf_hit 15427/217474 (7.1%, 4424.2/19068.9 MiB), pf_sub 14263, pf_skip 4958, pf_wait 432.7 ms, pf_drain 40.8 ms, apr_sync 13430.0 ms (1090 MiB/s), copier 714.2 ms",
+    "1.49.197.251 W llama_moe_cache: apr-cumul: pf_hit 15445/218137 (7.1%, 4429.3/19081.4 MiB), pf_sub 14682, pf_skip 5073, pf_wait 434.5 ms, pf_drain 42.1 ms, apr_sync 13518.0 ms (1084 MiB/s), copier 715.1 ms",
+    "1.50.546.833 W llama_moe_cache: apr-cumul: pf_hit 15493/218779 (7.1%, 4442.6/19110.4 MiB), pf_sub 15061, pf_skip 5192, pf_wait 441.2 ms, pf_drain 43.3 ms, apr_sync 13606.5 ms (1078 MiB/s), copier 716.7 ms"
+  ],
+  "verdict": "candidate passed; confirm in paired run",
+  "bootSeconds": 31.9,
+  "healthy": true,
+  "restoredModel": "/data/PS5LM/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+}

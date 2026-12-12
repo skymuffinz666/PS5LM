@@ -1922,3 +1922,23 @@ bench/apr-ea5fa51d38cddee6-launch.json. No confirmed platform-specific cause.
   installed image up to 30 min instead of trusting the dispatch response.
 - Installed-image SHA-256 readback running before any launch. G1 healthy and
   untouched throughout; /data free about 207.5 GB after install.
+
+**APR model stage 4 (2026-12-12) - INFERENCE GATE: PASS (confirm pending):**
+- Installed image verified before launch: app.pkg 23,446,552,576 bytes,
+  SHA-256 5a09283a02ec59e481174a6dea90b8708f1eeb70a0e1fc4715adbc00cc313a78,
+  matching the pre-install digest. app.json fake=true (FPKG).
+- Gate apr-model-01, attempt fresh; every metric beats the G1 full-gate
+  baseline (89.2 / 26.8 / 31.5 / 35.5 tok/s, 15685 ms):
+  prefill 456.5 tok/s (5.1x), cold screen 41, hot 36.6, warm avg 41.5,
+  cold TTFT 9843 ms (1.59x). Regression battery passed (391/391, tools,
+  vision). Verdict line: "candidate passed; confirm in paired run".
+- APR ACTIVE 2/2 from /app0 (ids 0 and 0x1, exact sizes), boot 18.25 s,
+  first wave rc=0 wait 2442 us, no fallback recorded, pool free 0.86 GiB,
+  baseline env flags confirmed (KPOOL/PREAD4/SPAN_GAP).
+- G1 restored automatically by the gate; independently re-verified healthy,
+  idle, model/args/env match the saved rollback. Production stays G1.
+- Caveat: baselines come from an earlier session; drift is a confounder.
+  Next step is the pre-registered paired confirmation: n=2 cold TTFT per
+  arm, reboot between samples, order A1 A2 B1 B2, adopt iff mean(candidate)
+  < mean(G1) - 100 ms. Candidate is a separate title (PPSA99580); adopting
+  it into production is a separate decision afterwards.

@@ -1,0 +1,39 @@
+{
+ "label": "apr-model-01",
+ "started_utc": "2026-12-12T23:29:42.258Z",
+ "phases": [
+  "reg",
+  "prefill"
+ ],
+ "n_ctx": 69632,
+ "build_info": "b12641-d2bceda3d",
+ "reg": {
+  "c391": "391",
+  "tools": "get_weather",
+  "vision": "red, green",
+  "status": "passed"
+ },
+ "prefill": {
+  "prefill_tok_s": 456.5,
+  "prefill_n": 2533,
+  "small_decode_tok_s": 28.7
+ },
+ "metrics": {
+  "prompt_tokens_total": 6856,
+  "prompt_tokens_cached_total": 0,
+  "prompt_seconds_total": 19.9016,
+  "tokens_predicted_total": 102,
+  "tokens_predicted_seconds_total": 2.66133,
+  "n_decode_total": 124,
+  "n_tokens_max": 4044,
+  "spec_decode_num_draft_tokens_total": 0,
+  "spec_decode_num_accepted_tokens_total": 0,
+  "spec_decode_num_drafts_total": 0,
+  "prompt_tokens_seconds": 456.631,
+  "predicted_tokens_seconds": 28.7117,
+  "requests_processing": 0,
+  "requests_deferred": 0,
+  "n_busy_slots_per_decode": 1
+ },
+ "finished_utc": "2026-12-12T23:29:56.350Z"
+}
