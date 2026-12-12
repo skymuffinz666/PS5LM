@@ -1003,3 +1003,37 @@ Future decode gates compare against ISO's 23.1/26.7, not the old 28/30.5.
 the early-exit (ruled out). The prefill win is the separate **readback-registration** mechanism
 (`ggml_backend_graph_register_readback`/`clear_readbacks` in ggml-backend.cpp + moe-cache shadow_logits).
 Next: revert the fence rework while keeping readback → if decode recovers + prefill holds, pure win.
+
+## MTP decode lever — 2026-12-12 (exploring; strays from ngram-mod reference)
+
+Fence-revert is tangled (0049 introduced the `in_memcpys` deferral AND flushes it in `event_record`;
+reverting just the fence risks correctness). Pivoted to the biggest untapped DECODE lever: **MTP**.
+A draft model exists on the PS5: `mtp-Qwen4-35B-A3B-Q4_K.gguf`. 0048 (in full #162) is the MTP perf
+patch; `n_mtp_layers` comes from the draft's nextn heads. Flags: `--spec-type draft-mtp`,
+`--spec-draft-model <file>`, `--draft-max 3` (default n_max=3, greedy).
+
+**Experiment:** args `qwen4-app-args.mtp.txt` (ub512 base, ngram-mod → draft-mtp + draft model),
+deployed on **full #162** eboot `0ffc0d8e…` (has 0047 draft-KV + 0048 MTP perf). Goal: MTP multi-token
+decode lifts tok/s above prod's 28 while prefill holds ~82 → the original "more decode AND more prefill".
+Risk: VRAM (target+draft+KV+moe-cache), draft load, acceptance rate. If launch fails → roll back to
+ISO/prod (push ub512 args + redeploy). Gate if it boots: depth-proper (decode) + prefill.
+
+**Arg fix:** `--draft-max` is REMOVED in this build ("use --spec-draft-n-max"); first launch died on it.
+Corrected args to `--spec-draft-n-max 3`, re-pushed (version ba6b4347), relaunched (eboot already up).
+
+**moe-stream fix:** draft load then failed: `--moe-stream found no routed expert tensor in host memory`
+(llama-model.cpp:3149 — draft's experts landed on GPU under ngl 999, so n_stream_experts=0). Documented
+fix is `--cpu-moe`; draft-scoped flag `--cpu-moe-draft` pushes `llm_ffn_exps_cpu_override()` into the
+draft's tensor_buft_overrides (speculative.cpp inherits them). Added `--cpu-moe-draft`, re-pushed
+(version 41a9e6b0), relaunched. If the draft still lacks routed experts entirely, MTP is not viable on
+this draft -> roll back to ISO/prod.
+
+**Rejected under the no-regression rule.** `--cpu-moe-draft` enabled drafting. At 7168 MiB
+the server passed smoke but Vulkan failed a 260149504-byte allocation and ready free was
+0.15 GiB. At 6144 MiB ready free was 0.86 GiB and arithmetic/tools/vision passed, but
+2532-token prefill was 73.4 vs 82.6 tok/s (-11.1%). No sustained decode measurement;
+the 2-token smoke cannot establish acceptance or throughput. See `bench/battery-159-mtp6144.json`.
+
+Going forward require an improvement in prefill or sustained decode with no regression
+in either, plus memory and correctness gates. The prior -1 tok/s allowance is retired.
+Fence overhead and readback benefits remain hypotheses pending independent A/Bs.
