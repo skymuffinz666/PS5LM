@@ -1,10 +1,12 @@
 # APR hardware DMA on PS5LM - discovery record
 
-Status: PROVEN on the lab console (firmware 13.00, kstuff-ng 1.04,
-192.168.1.44) on 2026-12-12. Full inference gate passed; paired
-confirmation in flight (`bench/paired-apr-model.json`). Production stays G1
-(PPSA99575) until adoption is decided. Session history: `upstream-watch.md`
-(ASCII). Workflow commands: `ops/apr-ppr/README.md`.
+Status: PROVEN AND CONFIRMED on the lab console (firmware 13.00, kstuff-ng
+1.04, 192.168.1.44) on 2026-12-12. Full inference gate passed AND the
+pre-registered paired confirmation confirmed the win: G1 15630.5 ms vs APR
+9880.5 ms cold-TTFT averages, delta -5750 ms (criterion -100 ms), drift
+ruled out (`bench/paired-apr-model.json`). Production stays G1 (PPSA99575);
+adoption is an explicit pending decision. Session history:
+`upstream-watch.md` (ASCII). Workflow commands: `ops/apr-ppr/README.md`.
 
 ## What was unlocked
 
@@ -48,7 +50,10 @@ single-read improvement. The win is a scattered-batch-read win.
    battery passed. Verdict: "candidate passed; confirm in paired run".
 4. Paired confirmation - `paired-apr-model.js`, n=2 cold TTFT per arm,
    reboot between samples, order A1 A2 B1 B2; confirm iff mean(candidate) <
-   mean(G1) - 100 ms. Pre-registered to rule out session drift.
+   mean(G1) - 100 ms. Pre-registered to rule out session drift. RESULT:
+   G1 15515/15746 (avg 15630.5) vs APR 9869/9892 (avg 9880.5), delta
+   -5750.0 ms - CONFIRMED. Today's G1 matches the stored 15685 ms baseline
+   within 55 ms, so the edge is not drift.
 
 ## ABI reference (sources: ops/apr-ppr/probe.c, dma.c)
 
@@ -173,9 +178,9 @@ The engine keeps a POSIX pread fallback when resolution yields 0 files.
 
 - Production: G1 (PPSA99575), unchanged, health-verified after every
   experiment.
-- Candidate: PPSA99580 installed and gate-passed; NOT in the production
-  path. Adoption decision (ship the model packaged as the production model
-  path, or register /data files with the resolver) is separate and pending
-  the paired verdict plus an explicit decision.
+- Candidate: PPSA99580 installed, gate-passed and paired-confirmed; NOT in
+  the production path. Adoption decision (ship the model packaged as the
+  production model path, or register /data files with the resolver) is an
+  explicit pending decision - the measurement question is settled.
 - This repo has no git remote configured; all commits are local until a
   push target is provided.

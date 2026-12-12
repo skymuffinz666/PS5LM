@@ -1,0 +1,42 @@
+{
+ "ts": "2026-12-12T23:33:46.708Z",
+ "change": "paired G1-vs-APR confirmation",
+ "criterion": "CONFIRM APR iff mean(B) < mean(A) - 100 ms",
+ "phases": {
+  "A1": {
+   "label": "A1 (G1, running)",
+   "ttft_ms": 15515
+  },
+  "A_reboot_s": 34.6,
+  "A2": {
+   "label": "A2 (G1, rebooted)",
+   "ttft_ms": 15746
+  },
+  "B_reboot1_s": 25.1,
+  "B1": {
+   "label": "B1 (APR, fresh boot)",
+   "ttft_ms": 9869
+  },
+  "B_reboot2_s": 15.1,
+  "B2": {
+   "label": "B2 (APR, rebooted)",
+   "ttft_ms": 9892
+  }
+ },
+ "comparison": {
+  "A_samples": [
+   15515,
+   15746
+  ],
+  "B_samples": [
+   9869,
+   9892
+  ],
+  "A_avg": 15630.5,
+  "B_avg": 9880.5,
+  "delta_ms": -5750
+ },
+ "verdict": "CONFIRM: APR candidate faster under paired conditions",
+ "final_g1_boot_s": 34.6,
+ "final_state": "G1"
+}

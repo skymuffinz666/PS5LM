@@ -1942,3 +1942,19 @@ bench/apr-ea5fa51d38cddee6-launch.json. No confirmed platform-specific cause.
   arm, reboot between samples, order A1 A2 B1 B2, adopt iff mean(candidate)
   < mean(G1) - 100 ms. Candidate is a separate title (PPSA99580); adopting
   it into production is a separate decision afterwards.
+
+**APR model stage 4 (2026-12-12) - PAIRED CONFIRMATION: CONFIRMED:**
+- paired-apr-model.js, one session, n=2 cold TTFT per arm, reboot between
+  samples, order A1 A2 B1 B2 (4043-token fixed prompt, stream first-delta):
+  arm A G1 today 15515 / 15746 ms, avg 15630.5; arm B APR candidate
+  9869 / 9892 ms, avg 9880.5. Delta B-A = -5750.0 ms vs the -100 ms
+  criterion. VERDICT: CONFIRM: APR candidate faster under paired conditions.
+- Drift ruled out: today's G1 avg (15630.5) matches the stored full-gate
+  baseline (15685) within 55 ms. Candidate within-arm spread is 23 ms.
+  Evidence: bench/paired-apr-model.json (+ .log).
+- Final state verified: G1 healthy, idle, correct model/args, no leftover
+  quit files. Production unchanged; PPSA99580 stays installed but out of
+  the production path.
+- Adoption is now an explicit decision, not a measurement question: ship
+  the model packaged (candidate shape) or register /data files with the
+  resolver. See APR-DMA.md for the record and constraints.
