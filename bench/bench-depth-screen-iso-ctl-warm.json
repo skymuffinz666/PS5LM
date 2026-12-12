@@ -1,0 +1,24 @@
+{
+ "label": "iso-ctl-warm",
+ "avg": 33.1,
+ "samples": [
+  {
+   "sample": "cold",
+   "prompt_n": 4,
+   "cached_n": 7941,
+   "prefill_tok_s": 46.3,
+   "decode_tok_s": 32.4,
+   "decoded_n": 512,
+   "content_head": "# How NVMe Solid-State Drives Work: From"
+  },
+  {
+   "sample": "hot",
+   "prompt_n": 4,
+   "cached_n": 7941,
+   "prefill_tok_s": 47.1,
+   "decode_tok_s": 33.8,
+   "decoded_n": 512,
+   "content_head": "# How NVMe Solid-State Drives Work: From"
+  }
+ ]
+}

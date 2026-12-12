@@ -1106,3 +1106,61 @@ sustained neutral. Does not meet the no-regression bar (no prefill/sustained imp
 upstream kernel rebase. Build tooling added: build-rw.sh, fix-stamp.sh (apply-patches
 state stamp goes stale after any tree edit — refresh line 1 to current state, keep patch
 list), cmp-patches.sh, diag-stamp.sh.
+
+## Upstream kernel rebase — lever #4: k1 ADOPTED (sustained decode +17.5%), fresh-hot follow-up open — 2026-12-12
+
+**Lever #4 = upstream kernel rebase.** A full rebase to origin/master `8b8023908` (567 commits
+ahead of base `d2bceda3d`) is too heavy for a first pass: 30 patch conflicts / 2,966 rejected
+lines across 35 files, clustered in server-context (sys-cache 0095–0108), ggml-rpc (fleet), and
+Vulkan shaders. Pivoted to **targeted cherry-picks** of 3 upstream kernel commits onto our stack
+(base `d2bceda3d` + 56 patches):
+
+- **k1 `04586184c`** — IQ1/IQ2/IQ3 grid tables → storage buffer (iq2_xxs decode). **Applied clean, kept.**
+- **k2 `ae81d7f09`** — hoist K-quant dequant in mul_mat_vecq. **Skipped:** its refactor collides with
+  our 0033's type-specific `mmvq_dot_product` blocks (base 9 → tree 4 after partial apply); generic-
+  fallback placement/guard ambiguous.
+- **k3 `b11253a1d`** — FA split_k + MLA (prefill). **Skipped:** main GQA-dispatch hunk (`gqa_group`)
+  conflicts with our heavily-modified FA dispatch; only 2 small hunks landed, reversed.
+
+Tree for the test = base + 56 patches + **k1 only** (scoped-wait dropped for a clean kernel test;
+backup `~/submodule-backup-20261211.diff`). Build clean (rc=0, 0 errors); eboot **6.4 MB smaller**
+than ISO (grid tables moved out of shader constants into a runtime storage buffer).
+
+**Gate — controlled A/B (two k1 runs vs one ISO run, identical protocol; screen = ~8k filler,
+512-tok essay, cold+hot; warm = immediate second screen, KV reused, GPU hot):**
+
+| metric | k1 (run1 / run2) | ISO | Δ |
+|---|---|---|---|
+| reg (391/tool/vision) | PASS / PASS | PASS | ✓ |
+| prefill-2.5k | 82.4 / 82.4 | 82.9 | −0.5 (below 82.6 band) |
+| pool free @ready | 0.97 GiB | 0.95 | ✓ |
+| fresh cold | 25.3 / 25.4 | 23.9 | **+1.45 (+6%)** |
+| fresh hot | 29.6 / 30.0 | 31.2 | **−1.4 (−4.5%)** |
+| warm cold | 37.6 / 37.5 | 32.4 | **+5.2 (+16%)** |
+| warm hot | 40.1 / 40.0 | 33.8 | **+6.3 (+19%)** |
+| warm avg | 38.9 / 38.8 | 33.1 | **+5.8 (+17.5%)** |
+
+**Verdict: ADOPTED** (user: "Adopt + chase fresh-hot"). k1 is a large, reproduced **sustained-decode
+win** (+17.5% warm, full KV + hot GPU) and a cold-decode win (+6%), at the cost of a moderate-clock
+**fresh-hot regression (−4.5%)** and a marginal prefill dip (−0.5, below band). The pattern is
+clock-scaling: k1's decode is more compute-bound (far faster once the GPU is under sustained load);
+ISO's is more memory-bound (flat across clock). The fresh-hot dip is confined to a brief moderate-clock
+window right after an 8k prefill; the sustained (high-clock, full-KV) regime that represents real decode
+sessions is decisively faster.
+
+**New pinned shape:** eboot `f308a5028814112d1474f0c7acd1fbe38cb9c31c52d3574623250da07f3af816`
+(105,480,112 B); args unchanged (ub512); env `LLAMA_COMPACT_KPOOL=1` (unchanged). Rollback artifact:
+`deploy-162/eboot-iso.bin` (sha `d341dcea…`). k1 eboot kept `deploy-162/eboot-k1.bin`.
+
+**New baseline (screen / battery):** fresh cold **25.3** / fresh hot **29.8**; warm cold **37.5** /
+warm hot **40.0** (avg 38.8); prefill-2.5k **82.4**. Future gates compare against these.
+
+**Follow-up lever (open): chase fresh-hot.** Recover the moderate-clock fresh-hot number without
+losing the warm win — candidate: hybrid grid-table placement (constants for the hot path, storage for
+cold), or investigate why storage-buffer grid tables are slower at moderate clock. Re-gate fresh hot +
+prefill + warm on any change.
+
+**Artifacts:** gate JSONs `bench/battery-159-{k1,k1b,iso-ctl}.json`,
+`bench/bench-depth-screen-{k1,k1b,k1r,k1b-warm,iso-ctl,iso-ctl-warm}.json`; cherry-pick patches
+`~/kernel/k{1,2,3}-*.patch`; tree backup `~/submodule-backup-20261211.diff`; apply-patches stamp
+refreshed to state `8489e275…` (56-patch list preserved).
