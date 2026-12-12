@@ -1982,3 +1982,17 @@ bench/apr-ea5fa51d38cddee6-launch.json. No confirmed platform-specific cause.
   production with prod.mjs start.
 - Local: deploy-k5 removed (rejected experiment). Repo has no git remote;
   commits are local.
+
+**Posted upstream (2026-12-12): cobanov/PS5LM#164 - the APR findings are public.**
+- Issue #164 "APR DMA in the wild: activation recipe + measured results for
+  0041/0042 (5.1x prefill, 1.59x cold TTFT on a 23.5 GB model)" posted by
+  skymuffinz666, state open: https://github.com/cobanov/PS5LM/issues/164
+- Content: the resolver-only-packages finding (errno 25 on /data, engine
+  falls back to pread silently), the paired numbers (G1 15630.5 vs APR
+  9880.5 ms, delta -5750, drift ruled out), the 7 hard constraints, the ABI
+  essentials, and the k-stage verdicts (N=4 adopted, k5/k6c rejected, k1
+  promoted from upstream 04586184c). Draft + posted record: APR-UPSTREAM-ISSUE.md.
+- Channel: GitHub REST API via the stored PAT (skymuffinz666, full push
+  perms); no gh CLI on either host. Upstream main already carries the engine
+  patches 0041/0042; their patch stack ends at 0042, so 0043-0109 + tooling
+  stay fork-only until a PR is opened.
