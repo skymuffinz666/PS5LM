@@ -11,6 +11,10 @@ deploy-159/
 deploy-159-retest/
 deploy-cd/
 deploy-v0.11.1/
+deploy-159-r2/
+deploy-161/
+deploy-162/
+deploy-lever6/
 
 # model weights (~26 GB, re-pullable from HF)
 models/

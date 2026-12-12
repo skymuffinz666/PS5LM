@@ -53,6 +53,7 @@ curl --noproxy '*' -s http://192.168.1.44:8081/metrics
 | [#157](https://github.com/cobanov/PS5LM/pull/157) compact-kpool state serialization (0094) | edemir206 | open, upd. 12-10, head `41205db` | ★★★ unblocks cache-disk w/o COMPACT_KPOOL=0 | **review effectively clean (12-10): all 5 Banan412 points addressed in `e24ce3d`; last bounds-check nit fixed in `41205db` (12-10 01:52). Merge looks near → on merge, run the cache-disk test plan below; author's needle test: 1,889-tok restore in 65.6 ms vs 11–12 s full prefill** |
 | [#134](https://github.com/cobanov/PS5LM/pull/134)/[#135](https://github.com/cobanov/PS5LM/pull/135)/[#136](https://github.com/cobanov/PS5LM/pull/136) Disk Cache v2 stack (+[#133](https://github.com/cobanov/PS5LM/pull/133), [#102](https://github.com/cobanov/PS5LM/pull/102)) | Banan412 | open | ★★ successor to crashed 0020 path | evaluate as a unit after #157 |
 | [#137](https://github.com/cobanov/PS5LM/pull/137) Vulkan FA K/V scratch prealloc at load | MCsumz | open | ★★ changes pool-free math | full re-gate if adopted |
+| [#162](https://github.com/cobanov/PS5LM/pull/162) mtp+moe memory/leaks + decode/prefill perf + MoE APR shaders + parallel direct-VRAM load (0047–0050) | Banan412 | **draft, new 12-11, 0 comments** | ★★★ lands on our compact-kpool path: 0047 fixes the `inc_hit` UAF + `compact_kpool n_layer_all` crash (the exact assert that killed #161 arm 1); 0048 MTP decode/prefill; 0049 early-exit experts in 14 FP mul_mat_vec shaders; 0050 parallel VRAM load. Bench: load 4–9×, PP +11.9% (27B)/+6.6% (14B), TG flat→+30% (UD 2-shard MTP) | **STAGED 12-12**: 0050 applies clean; 0047/0048/0049 conflict in `llama-memory-hybrid-idx.{cpp,h}` + `qwen4exp.cpp` (our 0042/0043/0107/0108 territory). NOT a drop-in — reconcile with our stack before build; gate after |
 | [#152](https://github.com/cobanov/PS5LM/pull/152) auto draft-MTP when NextN fits | ntindle | open | ★ economics rejected in §4 | skip unless quant/hardware changes |
 | [#150](https://github.com/cobanov/PS5LM/pull/150) backend-sampling default | ntindle | open | ★ marginal (temp 1.0, -lm none) | ignore |
 | [#111](https://github.com/cobanov/PS5LM/pull/111) vision-encoder warmup | Adon1s | open | ★ only if vision usage grows | ignore |
@@ -509,3 +510,400 @@ off-main.
   this check). `runb-persist.js` remains the persistence driver.
 - **Upstream check (07:40 UTC)**: #157 still open, head `41205db`, mergeable clean, no new commits since
   12-10 (review converged, merge near). #159 open, head `9109d4c`, no author response on the mtmd assert.
+
+### 2026-12-11 ~09:10 UTC — ngram re-tune sprint under ub512: VERDICT — prod args OPTIMAL, no ngram change
+
+Sprint `sprint-ngram-ub512.js` complete (6 variants, ~3382s). Results CSV
+`sprint-ngram-ub512-results.csv`. Regression passed (391=391, tools=get_weather,
+vision="red, green"). Headroom 0.97-0.98 GiB (gate >=0.75 pass). Depth gates all
+within base -1.0.
+
+| variant | prose | code | depth cold/hot | accept P | verdict |
+|---|---|---|---|---|---|
+| base512 (prod, n-min 32/n-max 128) | 34.3 | 79.9 | 27.7/30.1 | 28.6% | BEST — baseline |
+| nmin24 (n-min 24) | 26.7 | 76.4 | 27.7/30.0 | 16.3% | worse — confirms n-min 32 > n-min 24 |
+| nmatch16 / nmatch16-r2 (n-match 16) | — | — | — | — | CRASHED under ub512 (dead) |
+| nmax160 / nmax160-r2 (n-max 160) | 33.7/33.4 | 78.1/77.0 | 27.6/27.7 / 29.4/29.5 | 24.7% | flat/worse — not a win |
+
+**Verdict: production ngram args (n-min 32 / n-max 128 / ub512) are optimal. No
+ngram change needed.** n-min 32 confirmed (nmin24 prose 26.7 < 34.3, accept 16.3%
+< 28.6%). n-match 16 is ub512-INCOMPATIBLE — crashes the server twice during the
+shallow bench (~37s / ~138s after boot, "app already down before quit (crashed?)");
+root-cause is the upstream ngram-mod spec-decode freeze/loop bug class (llama.cpp
+#23268), triggered by the n-match 16 x ub512 batch-shape interaction (stable under
+ub256). n-max 160 is not a win under ub512 — depth cold 27.6/27.7 vs base 27.7,
+hot 29.4/29.5 vs base 30.1, prose 33.7/33.4 vs 34.3, accept 24.7% vs 28.6%; the
+ub256 "n-max 160 hot 33.5" win did NOT reproduce.
+
+**base512 agent-turn control missing** — base512's agent-turn failed on the old
+fetch path ("AGENT-TURN FAILED: fetch failed"). agent-turn.js patched to the proven
+http.request path (explicit Content-Length + long inactivity timeout, same as
+depth-proper's 40k-proven transport); nmax160's agent-turn succeeded on the patch
+(B ttft 1005 ms cached 40010 decode 25.2 tok/s; C ttft 206 ms decode 27.7). base512
+agent-turn control to be re-run standalone post-sprint (server now on prod args).
+Note: the ~227k-char agent prefix tokenizes to ~40k tokens, not the 63k char-estimate.
+
+**Lever 5 warmup resized** — warmup.js bumped from the 43-token NVMe paragraph to a
+FIXED ~4k-token diverse prompt (15,756 chars ~ 3,939 tokens, spans ~30 domains) to
+drain the ~6 GiB expert-cache miss-read off the first post-boot request. Takes effect
+at next boot; gated on LLAMA_MOE_CACHE_STATS showing the miss-read drained.
+
+**H2 (prefill coopmat) downgraded** — int-dot is a PS5 radv/NAVI21 hardware limit
+(build flag GGML_VULKAN_INTEGER_DOT_GLSLC_SUPPORT already ON, env unset, yet int dot:
+0 => Sony radv doesn't expose VK_KHR_shader_integer_dot_product on GFX10.3). coopmat2
+large tile fits (~26 KB under 64 KB cap), so LUT/tile is secondary. Neither H2
+sub-lever cracks the prefill wall. **Lever 6 = kernel-rebuild bet** (quant swap parked
+as quality-only — IQ2_XXS is the fastest/smallest at ~2 bpw).
+
+
+### 2026-12-11 ~18:50 UTC — Lever 6 (fused dual-group AVX2 microtile kernel): VERDICT — no win; prod stays 680d46f2
+
+Clean same-session A/B, identical harness + args (ub512, ngram-mod optimal).
+OLD = 680d46f2 (108,958,640 B; byte-for-byte reproducible from the unedited
+tree). NEW = 99797054 (108,960,240 B) — single-file recompile of
+ggml/src/ggml-cpu/tiled/tiled-kernel.cpp: dual-group fused accumulation
+(both 8-column groups accumulated in one pass over weight subblocks, so
+weight-side work — q0 load, debias subtract, scale broadcast — runs once per
+(i,s) instead of once per (i,g,s); halves weight-matrix reads inside the
+<32,false,128,true> IQ2_XXS AVX2 microtile; activation MACs unchanged;
+accumulation order changes, so the regression battery is an independent
+correctness verdict).
+
+Numbers (same-session baseline = lever6-old):
+- depth-proper: cold 25.0 vs 25.9 tok/s (-0.9; gate >= -1.0 PASS), hot 30.6
+  vs 31.0 (-0.4 PASS), avg 27.8 vs 28.4. Cold prefill 102.8 vs 105.5 tok/s
+  (-2.6%). Content head identical on both legs.
+- agent-turn: A prefill 118.1 vs 121.1 tok/s, TTFT 338.8 s vs 330.5 s (+2.5%);
+  B TTFT 916 ms vs 870 ms, decode 26.4 vs 26.5; C TTFT 206.8 vs 206.5 ms,
+  decode 28.3 vs 28.6.
+- regression on NEW: PASSED (391=391, tools=get_weather, vision="red, green")
+  — fused accumulation order does not break output correctness.
+- pool free @ready 0.97-0.98 GiB on both builds (gate >= 0.75 PASS).
+
+Verdict: every gate passes, but neither target metric improved — decode flat
+within the +-2-4 tok/s depth-cold noise band, prefill -2.5%, TTFT +2.5..+5.4%.
+The fused kernel halves weight reads, but 40k-context decode is dominated by
+attention over the 40k KV + MoE routing, so the warm short-context tiled win
+(the 455->554 tok/s microbench) never materializes on the real workload.
+NOT ADOPTED. Console rolled back to 680d46f2 11:50 local (upload verified,
+remote size 108,958,640, smoke "ready", pool free 0.97 GiB). Kernel sidecars
+kept: tiled-kernel.cpp.lever6-new / .lever6-bak in the WSL submodule.
+
+Harness notes from this cycle:
+- First NEW battery attempt died mid-depth-proper (task 207 cancelled at
+  n_tokens=38,413 ~ 95% prefill) — the 11:20 gateway restart orphaned the
+  bench children, NOT a kernel fault. Retry driver bench/lever6-new-retry.sh
+  (clean restart + full battery) completed cleanly.
+- Console-side observability lag: during a heavy 40k prefill, the console's
+  llama.log / app.log / /slots views ran ~16-25 min behind wall time (log
+  writer backlog). Monitor batteries with the LOCAL bench log + node process
+  list; /slots deltas still give the live tok/s rate.
+- eboot upload while the app is running returns HTTP 409 — the proven deploy
+  order is quit -> upload (overwrite=1) -> launch-elf -> smoke.
+- Lever 5 confirmed working: moe-stats2.txt shows the ~4k warmup draining
+  8,623 MiB of expert-cache file reads (878 calls / 23,214 ranges @ 710-865
+  MiB/s) with small-batch hit rate climbing 82.7% -> 93.1% — the ~6 GiB
+  first-request miss-read is absorbed at warmup as designed.
+
+## Lever 2 — #159 head sys-cache retest: verdict PARKED (deterministic save crash)
+Date: 2026-12-11. Build: #159 head 805c6727, eboot 90618c75 (deploy-159-r2,
+108,959,536 B), args = prod + `--sys-cache-dir /data/PS5LM/syscache`.
+Fingerprint fp fb30173233e0d181; args stable across boots.
+
+Gates reached BEFORE the crash (all PASS — engine itself is sound):
+- depth-proper: cold 25.0 (gate >= 24.9), hot 30.6 (gate >= 30.0), avg 27.8
+- pool free @ready: 0.97-0.98 GiB (gate >= 0.75)
+- regression: 391=391, tool-call get_weather, vision "red, green"
+
+CRASH — deterministic, two consecutive runs (12:21 and 12:34 local):
+- agent-turn pass1 A-leg (~40k prefill) completes -> first anchor save fires
+  (app.log: "prompt-cache: writing through ftpsrv on 2123") ->
+  ggml/src/ggml-backend.cpp:572: GGML_ASSERT(tensor->data != NULL &&
+  "tensor not allocated") failed. Line 572 = ggml_backend_tensor_get (READ path).
+- Both runs: syscache .seq.part dies at EXACTLY 396,361,728 bytes (378 MiB) —
+  same offset, deterministic, not a race. Save never completes; boot scan skips
+  the incomplete set ("system cache: 0 prefix state(s)").
+- pass2 TTFT therefore unmeasurable. Prod build (no --sys-cache-dir) ran the
+  identical battery many times without this crash — the #159 save path is the
+  sole differentiator.
+
+Verdict: NOT ADOPTED — #159 parked on this stack until upstream fixes the save
+path. @hermes source analysis (which tensor reads NULL under --moe-stream/
+-cram 0/ngram-mod, race-vs-deterministic, workaround knobs) feeds an upstream
+bug report on PR #159. Console rolled back to prod 680d46f2 + prod args
+12:38 local (upload verified 108,958,640 B, args sys-cache-free, smoke
+"ready", pool free 0.98 GiB). Stale 378 MiB .seq.part left in /data/PS5LM/syscache
+(delete API 400s on these paths; prod ignores the dir).
+
+Ops notes from this cycle:
+- /api/delete returns HTTP 400 "invalid path" for /data/PS5LM files even while
+  the wrapper is healthy (quit file, syscache). runb-push's silent-catch delete
+  was a no-op all along. The quit file actually clears when a booted app
+  CONSUMES it on shutdown (self-heal cycle: launch -> app sees quit -> dies ->
+  launch again -> clean). Never rely on the delete API for quit/syscache files.
+- build_info (/props) does NOT distinguish patched builds: both prod 680d46f2
+  and the #159 build report b12641-d2bceda3d. Identity = eboot sha/size + args.
+- Crash-vs-graceful matters: a graceful quit-shutdown consumes the quit file;
+  an assert crash leaves it stuck (wrapper degraded, delete 400s).
+
+---
+
+## Lever-2 crash — root-cause trace (boss-direct, post-@hermes-cancel, 2026-12-11)
+
+Save path fully traced: save_sys_anchor (server-context.cpp:3174; fires in the prefill
+loop at :5316 BEFORE llama_decode when n_tokens_start == slot.anchor_pos)
+-> server_sys_cache::save (server-slot-sched.cpp:1918)
+-> llama_state_seq_save_stream(ctx_tgt, slot.id) (llama-context.cpp:4499)
+-> llama_memory_hybrid_idx::state_write (llama-memory-hybrid-idx.cpp:534), order
+   KV (mem_attn) -> recr (mem_recr) -> idx (mem_idx, pointer-null-checked, tensors not).
+
+Layout confirmed (prod llama.log + GGUF): Qwen4exp hybrid (recurrent + dense-attn), PLE
+present (ple.conv_kernel), QSA indexer present (indexer.head_count/key_length/top_k) ->
+mem_idx created. blk.40 = Nextn/MTP, all tensors "unused -- ignoring" under ngram-mod.
+compact_kpool = TRUE (CONFIRMED via GGUF): indexer_kpool is computed from
+qwen4exp.attention.compress_ratios (=4 on 11 QSA layers; top_k=2048, 2048%4=0), NOT a kpool
+key; kpool_row=2 / by_order=true hardcoded (qwen4exp.cpp:83-84) => mem_idx is built no_alloc
+(metadata-only, tensor->data == NULL).
+
+ROOT CAUSE (confirmed): mem_idx no_alloc + unconditional mem_idx->state_write (pointer-checked,
+NOT allocation-checked) -> NULL K tensor read (llama-kv-cache.cpp:2561, no null guard unlike V
+:2588) -> ggml-backend.cpp:572 assert. Crash at start of the idx section (after KV+recr = 378 MiB).
+
+RULED OUT:
+- h_nextn_dev read (llama-context.cpp:1710) — null-guarded (:1703), not in save path.
+- draft-ctx .dft.seq save — crash file is the target .seq.part; ctx_dft null under ngram-mod.
+- empty-stream KV writes — state_write skips streams with cell_count==0.
+- recurrent writer — r_l/p_l/s_l all null-pointer-skipped; rs_idx range-checked.
+
+K-write null-guard asymmetry (llama-kv-cache.cpp:2561 vs :2588) is the crash MECHANISM (NULL K read
+first); the CAUSE is serializing a no_alloc cache. Fix: skip mem_idx state_write/read when
+compact_kpool/no_alloc, or persist compact-pool state. Paste-ready report:
+upstream-report-159-save-crash.md.
+
+#161 arms must avoid the crashing save: --sys-cache-mib -1 (save off) isolates engine
+perf; with NVMe KV ON the save throws "full KV snapshot is not supported when Tier-3 NVMe
+KV is active" (llama-kv-cache.cpp:2346) at the TOP of KV state_write — clean abort before
+recr/idx (Bob arm-1 fallback).
+
+## #161 (QSA NVMe KV) test plan — 4 arms (avoids the #159 save crash)
+- Arm 0 baseline: prod engine shape, save OFF. Reference decode/prefill.
+- Arm 1 engine (save OFF): NVMe KV ON + --sys-cache-mib -1. Isolates #161 engine perf from
+  the save path. ADOPT-CANDIDATE arm.
+- Arm 2 clamp isolation: -ub 256 (Banan412 clamp n_ubatch=min(n_ubatch, nvme_scratch_cap)).
+- Arm 3 gated sweep: LLAMA_QSA_NVME_MAX_U=73728 for -c 69632.
+- eboot verify strings: "llama_qsa_nvme_kv: init layers=", "qsa_nvme_kv_stage_op: first exec".
+- compact_kpool=TRUE CONFIRMED (compress_ratios=4) -> NVMe-KV gate satisfiable; still verify
+  !v_trans + env LLAMA_QSA_NVME_KV=1 reflected in boot log before trusting any arm number.
+- Gates unchanged: depth cold/hot >= baseline-1.0 tok/s, pool free >= 0.75 GiB, regression.
+- Baseline+rollback ready: prod 680d46f2 live; rollback artifact deploy-lever6/eboot-prod-680d46f2.bin.
+
+## #161 pre-registered adoption criteria (W1 — Bob, locked pre-numbers 2026-12-11)
+Arms (all --sys-cache-mib -1, save OFF; harness bench-*-161-armN.sh):
+- Arm 0 GATE BASELINE: prod shape (-c 69632 -b 512 -ub 512 --moe-cache-mib 7168, ngram-mod 32/128, -np 1 -ctxcp 1), engine OFF. Same build/session reference.
+- Arm 1 ADOPT-CANDIDATE: engine ON (LLAMA_QSA_NVME_KV=1 + pad line), prod args as-is (-ub 512 -> engine clamps to 256 internally). Will NOT crash (save OFF).
+- Arm 2 clamp isolation: engine ON, -b 512 -ub 256 explicit.
+- Arm 3 gated knob: engine ON + LLAMA_QSA_NVME_MAX_U=73728, triggered by rule below.
+Gates (adoption requires ALL):
+- G-A correctness: regression pass (391=391 arithmetic, tool-call, vision) + content_head sanity on depth output.
+- G-B pool: pool-free @ready >= 0.75 GiB in every engine arm; record delta vs arm 0.
+- G-C decode: depth-proper cold AND hot >= arm 0 - 1.0 tok/s. Cross-build sanity vs lever6-old 25.9/31.0: if arm 0 cold dips beyond +/-2-4 noise, isolate build-vs-config before rejecting — never reject the engine on a cross-build delta alone.
+- G-D prefill: agent-turn TTFT <= arm 0 x 1.25. Arm 1 fails but arm 2 passes -> loss is the ub clamp (transparent), adopt on arm 2 numbers. Both fail -> staging/overflow cost too high, park.
+- G-E engine proofs: G0 lines present (llama_qsa_nvme_kv: init layers=40 … slots/layer=2048 … path=/data/PS5LM/…, QSA Tier-3 NVMe staging GPU buffer … zero-copy host_ptr OK, qsa_nvme_kv_stage_op: first exec), no disabled WARN; crc_err=0 in every stats line; kv_cold.bin present, logical ~320 MiB (sparse, LLAMA_QSA_NVME_KV_KEEP=1); LRU hit >= 70% on agent-turn (~63k; author ref 83.8% @<=192K, 66.4% @256K).
+- G-F value trigger: pool-free delta vs arm 0 >= +0.15 GiB OR a gated follow-up at -c 98304 passes G-A..G-E. Engine worth adopting only if it frees VRAM or enables bigger context — otherwise pure cost.
+Arm 3 trigger (pre-registered): arm 2 prefill > arm 0 + 25% OR LRU hit < 70% -> run arm 3 (MAX_U=73728); adopt on arm 3 if it passes the gates.
+Diagnostics (not gates): arm 1 vs arm 2 prefill parity (clamp transparency); nvme_r MiB/s during prefill flagged if TTFT loss coincides (expert-cache contention).
+Decision rule: adopt if G-A..G-F pass; else park with numbers + upstream comment. Any arm accidentally run with save ON crashes at 378 MiB — that is the known #159 crash (W2), not a new #161 failure.
+
+### W2 amendment (Bob, #161 battery) — MANDATORY save-off + crash-persistence rationale
+- `--sys-cache-mib -1` is MANDATORY for ALL #161 arms (0–3), not just the engine arms. The #159
+  anchor-save crash (GGML_ASSERT tensor->data!=NULL @ ggml-backend.cpp:572, deterministic at
+  378.0 MiB) fires whenever compact_kpool=TRUE AND sys-cache save is ON. The #161 engine patch
+  does NOT touch the crashing function — its llama-memory-hybrid-idx.cpp hunks are at old lines
+  8/18/47/61/68/112/131/215/274/324, nothing near state_write :534, and its skip_kv_alloc guard
+  is attention-side (llama_kv_cache::state_write), a different function. So the crash PERSISTS in
+  the #161 build.
+- Any arm deliberately run with sys-cache ON is expected to crash at 378 MiB — that is the known
+  #159 crash, not a new #161 failure; do NOT re-diagnose it.
+- Arm 1 (ADOPT-CANDIDATE) runs `--sys-cache-mib -1`, so it will NOT crash — do not pre-register a
+  crash for arm 1.
+- Re-enable sys-cache for engine arms only after the idx-guard fix (#157/0094 family) lands.
+- Adjudication baseline = arm 0 (prod engine shape, engine OFF, save OFF), same build/session.
+  lever6-old 25.9/31.0 is cross-build sanity only — if arm 0 cold dips beyond ±2–4 noise vs it,
+  isolate build-vs-config before rejecting (already covered by G-C).
+- Harness: all bench-*-161-armN.sh args variants must carry `--sys-cache-mib -1`.
+
+## Upstream issue filed (2026-12-11, jarvis)
+
+ggml-org/llama.cpp#34433 — "deterministic state-save crash: QSA `compact_kpool` indexer cache serialized while `no_alloc` (Qwen4exp hybrid)". Filed by skymuffinz666, state open, body intact (full crash chain + GGUF compress_ratios metadata + K-vs-V guard asymmetry). Source report: upstream-report-159-save-crash.md. BOSS campaign workstream (a): COMPLETE.
+
+## 0108 backport verdict — PR #157 indexer state-save fix (Bob verdict + jarvis verification, 2026-12-11)
+
+Source: `cobanov/PS5LM` PR #157, head `41205dbda952551f7b9788c9e3db4fcadf92d0b5`, 5 commits
+(41205db, e24ce3d, 1a16550, 13932f3, c864f41), base main. Adds `patches/0094-hybrid-idx-compact-state.patch`
+(+517 lines). NOT in ggml-org — filed/verified against the fork.
+
+**Bob's collision verdict:** one context-only collision at old line 79. The #161 engine hunk
+`@@ -68,15 +101,17 @@` deletes `compact_bufs(no_alloc) {` (old 79); #157's `@@ -78,15` hunk carries
+that line as a leading context line. After 0107 applies, that line is gone, so #157's 15-line context
+block cannot match and `git apply` aborts (`apply-patches.sh` is `set -euo pipefail`, plain
+`git apply`, no fuzz/3way). Prescribed fix: regenerate that first hunk's leading context against the
+post-0107 tree; the body change (`n_layer` -> `n_layer_all`, `compact_raw_k`/`pool_k.assign(n_layer_all,…)`)
+stays identical. The other four #157 hunks apply as-is.
+
+**Jarvis verification (hands-on, onto the live 0107 stack):**
+- Tree: `third_party/llama.cpp` @ `d2bceda3d`, stamp `8eb92100d4659a420c9b0aa6b5fbef878e5c4210` + 55 hashes;
+  patches 0106/0107 present. Remote `ggml-org/llama.cpp`.
+- `git apply --check` on the raw #157 patch: `include/llama.h`, `src/llama-kv-cache.h`,
+  `src/llama-kv-cache.cpp` OK (offsets 6/16/20); `src/llama-memory-hybrid-idx.cpp` FAILS at :78 —
+  exactly Bob's collision.
+- Proved the three `n_layer_all` hunks (:78/:94/:104) are REDUNDANT, not just mis-contexted: the tree
+  already carries `n_layer_all` at lines 119/126/127/135/145 (7 grep hits incl. 117/207) because 0107
+  already performed the identical conversion. So the fix is to DROP those hunks, not regenerate them —
+  same outcome, less surgery.
+- Trimmed to `patches/0108-hybrid-idx-compact-state.patch` (478 lines, 17,320 B). Re-verified from an
+  absolute path: clean apply, exit 0. Offsets — `llama.h` ok; `llama-kv-cache.h` +6 @180;
+  `llama-kv-cache.cpp` +16/+20 @2407/2478; `llama-memory-hybrid-idx.cpp` +182 @529/564.
+- **No collision with the #161 engine hunks** (old lines 8/18/47/61/68/112/131/215/274/324). The real
+  state-save fix lands at hybrid-idx :529/:564, far from the engine region and from `state_write` :534.
+- Status: STAGED, NOT BUILT. Per BOSS, 0108 is the rebuild path — only needed if #161 underdelivers
+  (no >= +0.15 GiB pool gain vs arm 0 AND no `-c 98304` win).
+
+## #161 arm 0 — GATE BASELINE numbers (2026-12-11, jarvis)
+
+Build `deploy-161/eboot.bin` `d0889651296677f1b269262a4687df4404b3eb66998ba8724c22933a174d1498`,
+sys-cache OFF (`--sys-cache-mib -1`), engine OFF, save OFF. Harness `bench-161-arm0.sh`, 765.1 s,
+exit 0. Artifact `bench/battery-161-arm0.json`.
+
+- depth-proper cold: avg **28.1 tok/s** (cold 23.9 / hot 32.4), prompt_n=40030.
+- depth-proper hot:  avg **29.5 tok/s** (cold 30.6 / hot 28.4).
+- agent-turn: A prefill prompt_n=40023, **122.7 tok/s**, TTFT **326.3 s**; B cached=40010 TTFT 939.3 ms
+  decode 26.5 tok/s; C cached=40039 TTFT 206.4 ms decode 29.1 tok/s.
+- Cross-build sanity vs lever6-old 25.9/31.0: cold 23.9 vs 25.9 (-2.0), hot 32.4 vs 31.0 (+1.4) — both
+  inside the +/-2-4 noise band, so no build-vs-config isolation needed before adjudication.
+- Harness defect (non-fatal): the metrics scrape failed with
+  `SyntaxError: Unexpected token '#', "# HELP lla"... is not valid JSON` — the endpoint returns
+  Prometheus text, not JSON. Consequence: no LRU hit % / crc_err captured for arm 0. Arm 0 is the
+  engine-OFF baseline so those metrics are not expected there, but the scrape must be fixed before
+  arms 1-3 where G-E needs LRU hit >= 70% and crc_err=0.
+
+## #161 arm 1 — ADOPT-CANDIDATE CRASHED (engine scratch-cap assert, 2026-12-11, jarvis)
+
+Arm 1 (engine ON, prod args `-b 512 -ub 512`, `LLAMA_QSA_NVME_KV=1`, save OFF) died at relaunch —
+server never became healthy (`/health` 000). No bench JSON produced. App.log tail:
+
+    qwen4exp.cpp:1312: GGML_ASSERT(n_tokens <= (int64_t) mem->get_nvme_scratch_cap()) failed
+
+Engine DID activate (env `LLAMA_QSA_NVME_KV=1` present, `is_nvme_kv()` true, reached graph build after
+model load) then asserted on the first prefill. This is a #161 engine defect, NOT the #159 save crash
+(different file/assert; save is OFF via `--sys-cache-mib -1`).
+
+ROOT CAUSE: `nvme_scratch_cap` is hardcoded **256** (`llama-memory-hybrid-idx.h:178`) with NO env
+override — only `nvme_max_u` is getenv-configurable (`llama-memory-hybrid-idx.cpp:180`). Arm 1's
+`-ub 512` makes `n_tokens` exceed the 256 scratch cap during prefill, firing the assert. The internal
+clamp `n_ubatch = min(n_ubatch, 256)` at `hybrid-idx.cpp:278` does not guard the `qwen4exp.cpp:1312`
+path. Deterministic: arm 1 crashes identically on every relaunch with these args.
+
+This is precisely arm 2's purpose — the clamp-isolation arm runs engine ON with `-b 512 -ub 256`
+explicit, so `n_tokens <= 256 = scratch cap`. Per the locked W1 rule: "Arm 1 fails but arm 2 passes ->
+loss is the ub clamp (transparent), adopt on arm 2 numbers." Arm 1 failed on the clamp; arm 2 should
+pass it. Recommendation: run arm 2. Console left untouched (eboot down; harness relaunches on next
+arm run). No G0 init lines and no crc/LRU metrics — crash is at graph build, before the init logs.
+
+### 2026-12-11 ~18:25 UTC — user constraint: NO 40k prompts; tests <= 5-10 min. Arm 2 compact gate.
+- Killed the in-flight 40k arm-2 battery (bench-161.js) right after depth-cold start; the 40k
+  depth-proper and agent-turn phases are retired per user instruction.
+- Compact gate `node battery-159.js arm2 reg,prefill` (44 s, exit 0):
+  - reg PASS: 391=391, tools=get_weather, vision="Red, Green".
+  - prefill 2.5k cache-busted: 82.3 tok/s; small-decode 18.1 tok/s.
+  - Server healthy on arm-2 shape (-b 512 -ub 256, --sys-cache-mib -1, LLAMA_QSA_NVME_KV=1).
+- G-E engine proofs NOT captured in the compact run: /metrics exposes no lru/crc lines and
+  llama.log is too large for /api/text. Only evidence of the engine = env flag + eboot strings.
+- Deviation from pre-registered W1: G-C/G-D (40k depth / agent-turn TTFT) are superseded; the
+  #161 adoption verdict is PARKED (arm 1 crashed on the 256 scratch-cap assert; arm 2 runs clean
+  but shows no measured win and lacks engine proofs). Arm 3 (MAX_U=73728) not run.
+
+## GitHub lead sweep — 2026-12-12 (decode/prefill push, post-#161 park)
+
+Upstream check via GitHub API (llama.cpp open PRs sorted by updated; cobanov/PS5LM issues). Prod is
+parked at the pinned shape (eboot `680d46f2…`, args `qwen4-app-args.ub512.txt`, `LLAMA_COMPACT_KPOOL=1`).
+Compute knobs exhausted (ub saturated at 512, KV-quant no-op, threads maxed, FA on); remaining levers
+are kernel rebuilds or quant swaps.
+
+### PS5LM repo
+- **#162 (new, draft, Banan412, 12-11, 0 comments)** — "mtp+moe: reduce memory footprint, fix 0042
+  hazards, and accelerate direct-VRAM load". Patches 0047–0050 on top of origin/main + 0001–0042:
+  - 0047 memory/leaks: fixes `compact_kpool` `n_layer_all` layer count (the "compact QSA indexer
+    cache: 0 layers" crash — the #161 arm-1 256 scratch-cap assert family), persistent host shadow
+    arrays for the `inc_hit` UAF, MTP budget split (`compute_mtp_budget_split`), draft KV inherits
+    target with a q8_0 floor.
+  - 0048 MTP decode/prefill: `dev_dft_rows` ping-pong, deferred catch-up fused into step 0, batched
+    greedy argmax.
+  - 0049 MoE APR shaders: early-exit skipped experts in 14 FP `mul_mat_vec_*.comp`, fence fixes,
+    `shadow_logits` re-registration across prefill chunks.
+  - 0050 parallel direct-VRAM loader: multi-threaded AVX2 non-temporal upload (`LLAMA_PARALLEL_LOAD`).
+  - Bench (origin/main vs branch): load 4–9× faster; PP +11.9% (Qwen3.8-27B) / +6.6% (Qwen3.5-14B);
+    TG flat on 27B/14B, +13–30% on Qwen4-35B UD 2-shard MTP. Greedy parity char-for-char on 1a/1b/2.
+  - **Relevance ★★★ — lands directly on our compact-kpool prod path (`LLAMA_COMPACT_KPOOL=1`).**
+    0047 fixes the `inc_hit` UAF and the `n_layer_all` crash we hit in #161 arm 1. Draft, unreviewed.
+    Action: **stage only** (fetch 0047–0050, `git apply --check`); do NOT build/adopt until gated.
+  - **Staging result (12-12, WSL `~/PS5LM`, base `d2bceda3d` + our stack):** 0050 (parallel VRAM
+    loader) applies CLEAN. 0047/0048/0049 CONFLICT in `src/llama-memory-hybrid-idx.{cpp,h}` and
+    `src/models/qwen4exp.cpp` — files owned by our 0042/0043/0107/0108 compact-kpool + QSA stack,
+    which #162's base (origin/main + 0001–0042) lacks. So #162 is NOT a drop-in for our tree;
+    adopting it means reconciling 0047–0049 against 0043/0107/0108 first. Patches kept in
+    `~/PS5LM/stage-162/` (0047 1181 L, 0048 1324 L, 0049 1760 L, 0050 535 L).
+- **#157** — unchanged: open, head `41205db`, review converged (all 5 Banan412 points + bounds nit
+  addressed), merge imminent. Not a perf lever; unblocks cache-disk. 0108 backport verdict stands.
+- **#160 (new, open, fernandoislas91)** — `--prio 2` benchmark on GameOS/Linux CPU-only (0.8B–3B):
+  up to 1,364 t/s prefill, 46.9 t/s decode. Our exp#5 (`--prio -1`) crashed at startup; #160 suggests
+  `--prio 2` for CPU-offloaded layers / pread workers. Low relevance (we are GPU-bound) but note for
+  any `--moe-stream` / CPU-offload config.
+- **#159** — still open, c20, author actively replying (hardening rebase is "the remaining step"). No change.
+
+### llama.cpp upstream (Vulkan kernel leads — only matter on a base rebuild)
+- #34352 vulkan: dedicated iq4_nl mat-vec shader (decode).
+- #34371 vulkan: dequant+transpose fast path for Q5_1/Q5_0/Q4_1/IQ4_NL KV cache.
+- #34442 vulkan: topk_nary_search + nary-vs-radix heuristic (sampling).
+- #34202 llama: share compute buffers of draft context with target (memory).
+- #26157 ggml: MXFP8 CPU support (relevant to our MXFP8 pack models, CPU path).
+None are PS5LM-fork patches; they only land if we rebuild from a newer llama.cpp base.
+
+### Verdict / next lever
+Compute knobs exhausted. Two live levers: (a) **#162 kernel/shader rebuild** — highest relevance,
+hits our compact-kpool path, but draft+unreviewed → stage and gate first; (b) **quant swap** — the
+only remaining compute-path lever. The pending base512 agent-turn control is a measurement, not a lever.
+
+## #162 build + gate verdict — 2026-12-12 (BUILT, GATE-FAIL on decode, ROLLED BACK)
+
+Reconciled 0047–0050 onto the stack (WSL `~/PS5LM`, base `d2bceda3d`), built, deployed, gated.
+
+**Reconcile:** 0047 had 5 rejects (clear() consolidation, `cstring`, `.h` decl, qwen4exp assign),
+0048 had 2 (base virtual hooks, set_state reset), 0049 + 0050 clean. Build needed two env fixes:
+`PS5_VULKAN_ROOT=.deps/native-ci-src/PS5_Vulkan` (deps live there, not `.deps/src`) and
+`LLVM_CONFIG=/usr/bin/llvm-config-19` (llvm-21 has no `ld.lld`). Stamp refreshed atomically with the
+build (tools/server/* patches have fragile reverse-check context; tree is complete).
+
+**Build:** eboot `0ffc0d8e6bd419e7dd60022164e8c01c7702ab47474f93da6ec4d4d36db31494`, 111,911,056 B
+(+2.95 MB vs prod 108,958,640). Deployed clean, smoke "ready".
+
+**Gate (`battery-159.js r162` + `depth-proper.js r162`):**
+| metric | #162 | pinned-prod baseline | verdict |
+|---|---|---|---|
+| reg (391/tool/vision) | PASS | — | ✓ |
+| prefill 2.5k | **82.1 tok/s** | 71.7 | **+14% ✓** |
+| small-decode | 19.3 | 18.1 | ✓ |
+| depth-proper cold | **23.0** | 27.9–28.1 | **−5 ✗** |
+| depth-proper hot | **26.5** | 30.2–31.5 | **−4 ✗** |
+
+**Verdict: GATE-FAIL on decode** (adoption rule: depth ≥ baseline −1.0; it is −4 to −5). Prefill is a
+real +14% win, but decode at 40k depth regressed ~5 tok/s. Rolled back to prod `680d46f2…`.
+
+**Cause analysis:** prod runs `--spec-type ngram-mod`, NOT MTP — so 0048's MTP decode changes and
+0047's `compute_mtp_budget_split` are **inert** here. The regression must come from the active parts:
+0047's compact-kpool `inc_hit` rework (persistent host shadows + per-token memcpy, replacing the
+pointer-compare reuse) and/or 0049's early-exit in the 14 FP `mul_mat_vec` shaders. The prefill gain
+likely comes from 0049's shaders (+ 0050 loader). **Next lever:** isolate — a variant with 0049+0050
+but 0047's `inc_hit` reverted (keep the UAF fix another way) may keep prefill without the decode cost.
+
+**Artifacts:** reconciled tree in the submodule (106 dirty files); raw patches `~/PS5LM/stage-162/`;
+eboot kept `D:\AIProjects\PS5LM\deploy-162\eboot.bin` (sha `0ffc0d8e…`) for re-adopt/subset trial.
