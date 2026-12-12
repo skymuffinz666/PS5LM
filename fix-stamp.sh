@@ -10,12 +10,13 @@ state() { { git -C "$LL" status --porcelain; git -C "$LL" diff; } | git hash-obj
 cur="$(state)"
 echo "current state: $cur"
 
-# rebuild the stamp: state + hash of every patch except 0043 (all applied to this state)
+# rebuild the stamp: state + hash of every patch (all applied to this state).
+# 0043 is included: it is applied, but a later stack patch refactored the
+# compact_kpool region it touches, so it no longer reverses cleanly — it must
+# stay in the known-list or apply-patches re-tries and fails on it every build.
 tmp="$(mktemp)"
 printf '%s\n' "$cur" > "$tmp"
 for f in "$ROOT"/patches/*.patch "$ROOT"/patches/fleet/*.patch; do
-    n=$(basename "$f")
-    case "$n" in 0043*) continue ;; esac
     git -C "$LL" hash-object "$f" >> "$tmp"
 done
 cp "$STAMP" "$STAMP.bak-pre0043" 2>/dev/null || true
@@ -32,5 +33,8 @@ echo '--- fix markers ---'
 grep -c 'n_layer_all' "$F" || true
 grep -c 'const uint32_t n_layer     = model.hparams.n_layer();' "$F" || true
 echo '--- dead decl gone (expect 0), n_layer_all present (expect >=5) ---'
-cd "$LL"
-git apply --reverse --check "$ROOT/patches/0043-qwen4exp-mtp-compact-kpool.patch" && echo 'clean 0043 now applied (reverse OK)'
+# 0043 no longer reverses cleanly (later refactor), so verify it is in the
+# known-list instead — that is what makes apply-patches skip it.
+P43="$(ls "$ROOT"/patches/0043*.patch)"
+h43="$(git -C "$LL" hash-object "$P43")"
+grep -qx "$h43" "$STAMP" && echo '0043 in stamp known-list (apply-patches will skip it)'

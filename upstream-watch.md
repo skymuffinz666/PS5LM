@@ -1164,3 +1164,35 @@ prefill + warm on any change.
 `bench/bench-depth-screen-{k1,k1b,k1r,k1b-warm,iso-ctl,iso-ctl-warm}.json`; cherry-pick patches
 `~/kernel/k{1,2,3}-*.patch`; tree backup `~/submodule-backup-20261211.diff`; apply-patches stamp
 refreshed to state `8489e275…` (56-patch list preserved).
+
+## Fresh-hot chase — k1rev: IQ2_XXS grid back to a constant — 2026-12-12: confirmed alternative, k1 KEPT
+
+Chasing k1's only regressions (fresh-hot −4.5%, prefill −0.5). Mechanism: k1 reads the IQ grid
+tables from a storage buffer in `init_iq_shmem`; at moderate clock (fresh-hot, right after an 8k
+prefill) the read's latency is exposed, at high clock (warm) k1's compute efficiency dominates — a
+clock-scaling trade specific to the IQ2_XXS read.
+
+**k1rev** = k1 with ONLY the IQ2_XXS grid table reverted to a shader constant (`iq2xxs_grid_const`,
+256 uvec2 re-added to types.glsl; `init_iq_shmem` reads the constant again). IQ1/IQ2_XS/IQ2_S/IQ3
+keep the storage buffer. eboot `4323f686…` (105,914,352 B, +0.43 MB vs k1).
+
+**Gate — two runs each, identical protocol:**
+
+| | fresh cold | fresh hot | warm avg | prefill | reg |
+|---|---|---|---|---|---|
+| ISO | 23.9 | 31.2 | 33.1 | 82.9 | pass |
+| k1 | 25.3/25.4 | 29.6/30.0 | 38.9/38.8 | 82.4/82.4 | pass |
+| k1rev | 25.3/25.5 | 32.7/32.6 | 33.0/34.0 | 82.7/82.8 | pass |
+
+k1rev vs ISO: cold +1.4, hot +1.5, warm +0.4 (parity), prefill −0.15 (parity) → **zero regressions,
+wins both fresh legs.** k1rev vs k1: warm −5.8 (loses the sustained win), fresh-hot +2.9, prefill +0.3.
+Confirms the IQ2_XXS storage read was responsible for BOTH k1's fresh-hot cost and its warm win.
+
+**Verdict: KEEP k1** (user: sustained decode is the priority; k1's +17.5% warm win outweighs k1rev's
+clean fresh-decode win). Prod stays k1 `f308a502…`. k1rev retained as a no-regression alternative
+(eboot `deploy-162/eboot-k1rev.bin`; tree reverted to k1 state `8489e275…`).
+
+**Tooling fix:** fix-stamp.sh had excluded 0043 from the stamp, but 0043 is applied and no longer
+reverses cleanly (a later stack patch refactored the compact_kpool region it touches), so apply-patches
+re-tried and failed on it every build. fix-stamp.sh now includes 0043 in the known-list and verifies
+stamp membership instead of a reverse-check.
