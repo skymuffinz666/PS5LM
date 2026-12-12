@@ -907,3 +907,78 @@ but 0047's `inc_hit` reverted (keep the UAF fix another way) may keep prefill wi
 
 **Artifacts:** reconciled tree in the submodule (106 dirty files); raw patches `~/PS5LM/stage-162/`;
 eboot kept `D:\AIProjects\PS5LM\deploy-162\eboot.bin` (sha `0ffc0d8e…`) for re-adopt/subset trial.
+
+## #162 commit pushed + isolation variant — 2026-12-12 (d1d43da; ISO build running)
+
+**Push:** reconciled #162 work committed to the WSL fork as `d1d43da` (stage-162/ raw patches +
+RECONCILE.md) and pushed to `fork/main` (`9fca876..d1d43da`). The push initially hung on an
+interactive credential prompt; root cause was a stray `\r` (CRLF) on the `~/.git-credentials` line
+written from PowerShell, which broke both the store match and sed parsing. Stripped the CR, store
+now resolves; future WSL pushes are non-interactive. Windows ops repo committed locally `8378c15`
+(#162 gate) + `bb8fd3a` (housekeeping) — local-only, no remote.
+
+**Isolation variant (ISO):** hypothesis = the −4..−5 decode regression is 0047's `inc_hit` rework,
+while the +14% prefill is 0049/0050. Rebuilt the tree as **stack (0001–0108+fleet) + 0049 + 0050
+only**, dropping 0047+0048. Mechanics: backed up the reconciled tree (`stage-162/backup-iso-*`,
+21 383 diff lines + 9 untracked), `reset --hard` + `clean -fd`, re-applied the 56-patch stack via
+apply-patches.sh, then raw 0049+0050. 0050 clean; 0049 had **one reject** — `src/llama-graph.cpp:230`
+(`read_streamed_rows_cached(...,0)` → `16u<<20`) — which is **dead in our tree**: the target function
+`llama_load_streamed_rows` was removed by our stack and the only live caller (deepseek41.cpp) was
+already updated by 0049's own hunk. Dropped it. Verified: 0047 marker `is_kpool_direct_view` absent;
+0049 shaders (expert_skip early-exit), ggml-vulkan.cpp (+1352), llama-moe-cache shadow_logits all in.
+Tree = 100 dirty files. Build running (`build-162-run.sh`, full rebuild). Gate to follow: if ISO passes
+depth ≥ baseline −1.0 with prefill retained, adopt ISO; else the decode cost is 0049's and we revert it too.
+
+**ISO build fix #1 (deepseek41):** first ISO build failed at `deepseek41.cpp:334 — no member named
+'read_streamed_rows_cached'`. Cause: 0047 *adds* `llama_model::read_streamed_rows_cached` (a streaming
+read-cache helper), and 0049's deepseek41 engram hunk calls it — a cross-dependency 0049→0047. The
+deepseek41 PLE/engram path is dead for our Qwen4 model, so I reverse-applied just that 0049 hunk
+(restores the `read_ranges` loop; verified 0 `read_streamed` refs vs HEAD). 0049's other overlap files
+are clean: llama-moe-cache uses it 0×, llama-graph's only use was the already-dropped dead hunk. Rebuild
+resumed. (If further 0047-dependency errors surface, same treatment: revert the dead 0049 hunk.)
+
+**ISO build + fast gate (12-12):** eboot `d341dcea3c30cb9239afdc86502ad72c0bba3dd298339c605567c88095c84b23`,
+111,881,824 B (−29 KB vs full #162, +2.92 MB vs prod). Deployed clean, smoke "ready". Fast gate
+(`battery-159.js r162iso reg,prefill`): reg PASS; **prefill-2.5k 82.6 tok/s** (+15% vs 71.7, on par with
+full #162's 82.1); small-decode 18.9. So the prefill win is 0049/0050 and survives dropping 0047/0048.
+Decisive test running: `depth-proper.js r162iso` (cold+hot @40k). If cold ≥26.9 / hot ≥29.2 (baseline
+−1.0), the −4..−5 decode cost was 0047's `inc_hit` rework → **adopt ISO**. If still ~23/26.5, the cost is
+0049's shader early-exit → ISO also gate-fails, revert to prod.
+
+**ISO verdict: GATE-FAIL (decode).** cold 23.1 / hot 26.7 ≈ full #162 (23.0/26.5) → 0047/0048 confirmed
+inert; the whole #162 effect is 0049 (prefill +15% AND decode −5, bundled). 0049 carries three candidate
+decode-cost sources: (a) `expert_skip` early-exit in 16 `mul_mat_vec_*` shaders (flag computed once in
+`mul_mat_vec_base.glsl:68` as `expert == -1`), (b) +317-line `topk_moe` WIDE subgroup path, (c) +1352-line
+ggml-vulkan backend (fence fixes). **Split probe:** forced `expert_skip = false` (one line, base.glsl:68)
+to disable the early-exit across all 16 shaders while keeping backend/topk_moe/funcs. Build running.
+If decode recovers + prefill holds → pure win, adopt. If not → cost is topk_moe/backend; roll back to prod.
+
+**No-exit fast gate (12-12):** eboot `e5d562905d6bbdc175a67ada6a46ba571992d3afee14c70db9e33ace606d259a`,
+111,660,192 B. reg PASS; **prefill-2.5k 82.5** (retained — the prefill gain is NOT the early-exit);
+**small-decode 12.5** (DOWN from ISO 18.9 / prod 18.1). So the early-exit was *helping* shallow decode,
+not the depth culprit → the −5 at 40k lives in 0049's topk_moe WIDE (+317) or backend fence (+1352).
+Depth-proper running to confirm. Expectation: depth stays ~23 (no recovery) → no-exit is dominated by ISO
+(same prefill, worse shallow) → roll back to prod; the decode cost is not cleanly splittable from 0049.
+
+**No-exit depth verdict: GATE-FAIL (no recovery).** cold 22.9 / hot 26.8 ≈ ISO (23.1/26.7) ≈ full #162
+(23.0/26.5). Early-exit off did NOT recover depth decode → it is not the cost; the −5 lives in 0049's
+topk_moe WIDE (+317) and/or backend fence (+1352), bundled with the prefill gain (backend shadow_logits).
+no-exit is dominated by ISO (same prefill/depth, worse shallow 12.5 vs 18.9).
+
+## #162 FINAL verdict — 2026-12-12: NOT ADOPTED (decode gate fails on all variants)
+
+| build | cold | hot | prefill-2.5k | small-dec | verdict |
+|---|---|---|---|---|---|
+| prod (pinned) | 27.9–28.1 | 30.2–31.5 | 71.7 | 18.1 | baseline |
+| full #162 (0047–0050) | 23.0 | 26.5 | 82.1 | 19.3 | decode −5 ✗ |
+| ISO (0049+0050) | 23.1 | 26.7 | 82.6 | 18.9 | decode −5 ✗ |
+| ISO no-exit | 22.9 | 26.8 | 82.5 | 12.5 | decode −5 ✗, dominated |
+
+Findings: (1) 0047/0048 inert (prod = ngram-mod, not MTP). (2) The whole #162 effect is 0049. (3) Prefill
++15% is 0049's backend (shadow_logits re-registration), survives early-exit off. (4) Decode −5 is NOT the
+early-exit (off didn't recover it; early-exit even helps shallow). (5) Cost is topk_moe WIDE / backend
+fence — not cleanly splittable by a one-line knob. **Rolled back to prod 680d46f2.** The prefill +15% is a
+real, reproducible win but is bundled with a decode cost; adopting it means accepting the trade (override
+the decode gate) or a deeper 0049 split (revert topk_moe and/or the fence — ~13 min/cycle, uncertain).
+Artifacts: eboots kept deploy-162/{eboot.bin (full), eboot-iso.bin, eboot-iso-noexit.bin}; reconciled tree
+backup stage-162/backup-iso-*; gate JSONs bench/*r162*.
