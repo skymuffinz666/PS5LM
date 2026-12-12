@@ -1207,3 +1207,29 @@ quits consumes the quit, so the *next* launch is clean. A third launch with no q
 (`relaunch-k1b.sh`) came up in ~40 s. **Gate: health 200, smoke "ready", pool free @ready 0.98 GiB
 (≥0.75).** Prod = k1 `f308a502…`, args/env unchanged. Recovery tooling committed: `relaunch-k1b.sh`,
 `smoke-k1.sh`, `check-health.sh`, `verify-state.sh`, `list-artifacts.ps1`.
+
+## GitHub sync — k1 promoted into the patch stack + fork push — 2026-12-12
+
+k1 (upstream `04586184c`, IQ1/IQ2/IQ3 grid tables → storage buffer) promoted from
+`~/kernel/k1-iq2-gridtables.patch` into the fork's patch stack as
+`patches/0109-vulkan-iq-gridtables-storage-buffer.patch` (sorts after 0108, applies
+before `patches/fleet/`).
+
+**Clean-checkout verification:** temp worktree at base `d2bceda3d`, applied the full
+57-patch stack (47 top-level + 10 fleet) in build order — all clean; k1's
+storage-buffer read present in types.glsl, old `iq2xxs_grid_const` gone.
+
+**Stamp:** refreshed to state `8489e275…` + 57 patch hashes (k1 included, 0043 kept in
+the known-list); `apply-patches` dry-run rc=0.
+
+**Fork commit + push:** selective commit `38c1cea` — 18 files: patches 0095–0109 (14)
++ tooling (build-rw, cmp-patches, diag-stamp, fix-stamp). Excluded: build logs,
+scratch-161/, stage-162/, tools/pprpack/pprpack, deploy settings, and the two mode-only
+script changes. **No submodule committed; ref stays `d2bceda3d`** (fetchable from
+ggml-org). Pushed `d1d43da..38c1cea` to `fork/main` (fast-forward; remote tip verified).
+
+**Ops repo (private, local-only):** today's sync tooling committed as `de3227e`;
+git bundle `D:\AIProjects\ps5lm-ops-backups\ps5lm-ops-2026-12-11.bundle` (693 KB,
+`git bundle verify` OK, complete history). No remote.
+
+Prod untouched: k1 `f308a502…`, healthy (pool free 0.98 GiB).
