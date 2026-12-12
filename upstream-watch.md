@@ -982,3 +982,24 @@ real, reproducible win but is bundled with a decode cost; adopting it means acce
 the decode gate) or a deeper 0049 split (revert topk_moe and/or the fence — ~13 min/cycle, uncertain).
 Artifacts: eboots kept deploy-162/{eboot.bin (full), eboot-iso.bin, eboot-iso-noexit.bin}; reconciled tree
 backup stage-162/backup-iso-*; gate JSONs bench/*r162*.
+
+## #162 ADOPTED (trade accepted by user) — 2026-12-12: ISO is the new prod
+
+User: "accept the trade … keep hunting, don't be afraid to innovate or stray from reference." So ISO
+(stack + 0049 + 0050, no 0047/0048) is deployed as prod, overriding the decode gate for the +15% prefill.
+
+**New pinned shape:** eboot `d341dcea3c30cb9239afdc86502ad72c0bba3dd298339c605567c88095c84b23`
+(111,881,824 B); args `qwen4-app-args.ub512.txt` (unchanged); env `LLAMA_COMPACT_KPOOL=1` (unchanged).
+Rollback artifact kept: `deploy-lever6/eboot-prod-680d46f2.bin` (sha 680d46f2…). ISO eboot kept
+`deploy-162/eboot-iso.bin`.
+
+**New baseline (depth-proper / battery):** cold **23.1** / hot **26.7** tok/s; prefill-2.5k **82.6**;
+small-decode 18.9. (Old prod baseline for reference: cold 27.9–28.1 / hot 30.2–31.5 / prefill 71.7.)
+Future decode gates compare against ISO's 23.1/26.7, not the old 28/30.5.
+
+**Hunt (pure win = prefill without the decode cost):** 0049's decode cost is its **fence/sync rework**
+(ggml-vulkan.cpp: `wait_for_fence`→`waitForFences`, new `event_fence`+`almost_ready_fence`, +94 prealloc,
++25 synchronize) — NOT topk_moe WIDE (dormant: gated by `GGML_VK_TOPK_MOE_WIDE`, unset in prod) and NOT
+the early-exit (ruled out). The prefill win is the separate **readback-registration** mechanism
+(`ggml_backend_graph_register_readback`/`clear_readbacks` in ggml-backend.cpp + moe-cache shadow_logits).
+Next: revert the fence rework while keeping readback → if decode recovers + prefill holds, pure win.
