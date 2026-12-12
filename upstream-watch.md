@@ -1037,3 +1037,42 @@ the 2-token smoke cannot establish acceptance or throughput. See `bench/battery-
 Going forward require an improvement in prefill or sustained decode with no regression
 in either, plus memory and correctness gates. The prior -1 tok/s allowance is retired.
 Fence overhead and readback benefits remain hypotheses pending independent A/Bs.
+
+## Fence spin-1 verdict — 2026-12-12: REJECTED (prefill regression), auto-rollback healthy
+
+`GGML_VK_FENCE_SPIN_ITERS=1` (spin once then block) tried via `screen-fence.ps1` on ISO prod.
+Screen gate (~8k filler, 512-tok essay, cold+hot; baseline spin-4: cold 24.0 / hot 31.2):
+spin-1 cold **26.6 (+2.6)** / hot **31.4 (+0.2)** — decode improves — but prefill-2.5k
+**81.0 vs 82.6 (−2.2)** and screen-cold prefill 106.9 vs 109.2. Under the no-regression
+rule → reject. `screen-fence.ps1` finally-block restored env automatically; readback hash
+matches `env-readback.txt`; app healthy after restore (probe 200s). Artifacts:
+`bench/battery-159-iso-spin1.json`, `bench/bench-depth-screen-iso-spin{1,4}.json`,
+`bench/iso-spin1-{original,trial}.txt`, `bench/battery-159-iso-restored.json`.
+
+## Sync-path source analysis (readback wait) — 2026-12-12
+
+Mapped the decode sync hot path in the WSL tree (llama.cpp submodule, ISO state):
+
+- **Readback buffer:** `readback_buf` = 64 KiB host-coherent; slot layout
+  (`ggml_vk_readback_slot_layout`, ggml-vulkan.cpp:13663): slot 0 = ids (48 KiB cap),
+  slots 1/2 = shadow_logits (8 KiB cap each). Registration via
+  `ggml_backend_graph_register_readback` from llama-moe-cache.cpp (`set_shadow_logits`,
+  build_lookup ids registration ~:2487).
+- **Emission:** `ggml_vk_emit_split_readbacks` (ggml-vulkan.cpp:13672) issues `copyBuffer`
+  device→host at each submit boundary (called from `ggml_vk_build_graph` submit/last-node
+  path :14320, flops-split flush :16094, and prerecord final :16489). Copies live in the
+  same command buffer as the compute they follow.
+- **Consumption:** llama-moe-cache.cpp calls `ggml_backend_synchronize(backend)` then
+  `memcpy` from the host pointer at: scan_selected_experts ids read (~:1854),
+  scan_shadow_logits_1/2 (~:1141/1175), split-A prefetch callback `pf_cb_fn` (~:1748),
+  and the expert-upload reuse path (~:2296). Each is a **full pipeline drain**.
+- **Drain structure:** `ggml_vk_synchronize` (:15038) — early-return path waits
+  `event_fence` then the graph `fence` (full drain of everything submitted); spin loop
+  bounded by `GGML_VK_FENCE_SPIN_ITERS` (default 4). `event_record` flushes deferred
+  `in_memcpys`; `almost_ready_fence` submitted near graph end.
+- **Hypothesis (next lever):** the readback copies are host-coherent and land mid/late in
+  the command buffer; a wait **scoped to the readback copies** (event recorded right after
+  the copyBuffer emissions, waited instead of the full `ggml_backend_synchronize`) could
+  cut decode sync cost without touching prefill. Consumer reads still happen before the
+  next submit emits over the same slot, so scoping is safe. Implement → gate
+  (screen + prefill + reg) → roll back on any regression.
