@@ -1076,3 +1076,33 @@ Mapped the decode sync hot path in the WSL tree (llama.cpp submodule, ISO state)
   cut decode sync cost without touching prefill. Consumer reads still happen before the
   next submit emits over the same slot, so scoping is safe. Implement → gate
   (screen + prefill + reg) → roll back on any regression.
+
+## Scoped readback wait — 2026-12-12: NEUTRAL (not adopted), warmth confound resolved
+
+Implemented `ggml_backend_graph_sync_readbacks` (new backend hook): waits only the
+pending readback fences (`almost_ready_fence`/`fence`) instead of the full
+`ggml_vk_synchronize` drain; falls back to full sync when no fence is pending. Wired at
+the three moe-cache readback consumers (ids scan, split-A prefetch callback, non-overlap
+shadow scan). eboot `25c490bd…` (111,926,704 B), clean ISO tree (no-exit probe reverted).
+
+Gate vs ISO: reg PASS; prefill 82.5 vs 82.6 (neutral); pool free 0.95 GiB (held).
+Decode screen cold 24.1 / hot 31.1 vs ISO 24.0 / 31.2 (neutral); small-decode 19.6 vs
+18.9 (+0.7, but noisy). A second run (rw2) jumped to cold 28.7 / hot 33.6 / prefill 83.4
+— looked like a win, but small-decode dropped to 16.2, flagging a confound.
+
+**Controlled warmth test:** re-deployed ISO and ran the screen twice. ISO cold (1st run)
+24.3 / hot 31.7 ≡ rw cold 24.1 / 31.1. ISO warm (2nd run, KV reused) cold 32.8 / hot 33.9
+/ avg 33.3 — *higher* than rw2 (avg 31.1). The warm hot samples match (ISO 33.9 vs rw2
+33.6); the cold-sample gap is KV-cache state (ISO-w2 cached prompt_n=4, rw2 uncached
+prompt_n=7945), not the change. So the rw2 jump was warmth/KV-cache, which lifts ISO
+equally (more, in fact). **Scoped wait is neutral on prefill and sustained decode.**
+
+Mechanism: the scoped wait trims CPU sync overhead, which only matters when the CPU is
+the bottleneck (short/small decode); sustained decode is GPU-bound (~22 ms compute between
+readback copies), so it is unaffected. Consistent with small-decode +0.7 (noisy) and
+sustained neutral. Does not meet the no-regression bar (no prefill/sustained improvement).
+**Not adopted; prod stays ISO `d341dcea…` (re-deployed).** Tree keeps the neutral change
+(recorded; eboot artifact deploy-162\eboot-rw.bin, gates bench\*rw*.json). Next lever:
+upstream kernel rebase. Build tooling added: build-rw.sh, fix-stamp.sh (apply-patches
+state stamp goes stale after any tree edit — refresh line 1 to current state, keep patch
+list), cmp-patches.sh, diag-stamp.sh.
