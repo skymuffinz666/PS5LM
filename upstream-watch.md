@@ -1233,3 +1233,67 @@ git bundle `D:\AIProjects\ps5lm-ops-backups\ps5lm-ops-2026-12-11.bundle` (693 KB
 `git bundle verify` OK, complete history). No remote.
 
 Prod untouched: k1 `f308a502…`, healthy (pool free 0.98 GiB).
+
+## Upstream kernel rebase — lever #4 cont.: k4 `7c989a9cd` Q4_0 KV dequant+transpose FA — REJECTED — 2026-12-12
+
+**k4 = upstream `7c989a9cd`** (Q4_0 KV dequant+transpose FA fast path, PR #30738). Mechanism: FA
+`use_dequant_kv` requires `pipeline_dequant_transpose` registered for BOTH K and V type; only Q8_0
+existed, so our q4_0 V cache (`-ctv q4_0`) fell back to the slow generic path. Registering Q4_0
+auto-engages via the existing dispatch (keys off `pipeline_dequant_transpose[type]`). Upstream measured
+pp512 +41–58% / tg128 +27–36% on GCN1 (RADV TAHITI, Qwen3.5-4B, 32K, fa=1).
+
+**Reconciliation = 2-binding.** Our FA dispatch binds 2 descriptors `{k_buf,k_dst}` and hardcodes
+`stride_b=0`; our Q8_0 transpose is 2-binding — so the Q4_0 transpose drops upstream's rows buffer R +
+dead gather (3→2 binding, `parameter_count=2`). 3 edits: `dequant_q4_0.comp` (2-binding rewrite),
+`vulkan-shaders-gen.cpp:844` (`tname == "q8_0" || tname == "q4_0"`), `ggml-vulkan.cpp:3736` (Q4_0
+registration). Build clean: eboot `91c98595…` (105,485,808 B, +5.7 KB vs k1).
+
+**Gate — identical protocol to k1 (restart → battery reg+prefill → screen fresh → screen warm):**
+
+| metric | k1 baseline | k4 | Δ |
+|---|---|---|---|
+| reg (391/tool/vision) | PASS | **FAIL (tools=null, cold)** | ✗ |
+| prefill-2.5k | 82.4 | 83.6 | **+1.2** ✓ |
+| fresh cold | 25.3 | 26.2 | +0.9 |
+| fresh hot | 29.8 | 32.3 | +2.5 |
+| warm cold | 37.5 | 32.6 | **−4.9** ✗ |
+| warm hot | 40.0 | 31.6 | **−8.4** ✗ |
+| **warm avg (sustained)** | **38.8** | **32.1** | **−6.7 (−17%)** ✗✗ |
+
+**Two independent disqualifiers (strict no-regression rule):**
+
+1. **Correctness regression (k4-specific).** Battery reg toolcall returned `tools=null` on cold start,
+   reproduced 2/2 (first battery + a post-restart clean re-run). `CHECK-MANUALLY` (not `failed`) = a real
+   no-toolcall response (no HTTP exception); 391 and vision passed. Decisive control: **k1 deployed in the
+   SAME cold state → `tools=get_weather`, reg PASSED, diag-toolcall 3/3**; and k4's toolcall passed 6/6 when
+   warm. So the failure is k4-specific and cold-start-dependent: the dequant+transpose path shifts prefill KV
+   numerics slightly, flipping a borderline toolcall decision when the cold instance lacks speculative-decode
+   context (ngram-mod table empty). Historically every reg run recorded `tools=get_weather`; `tools=null` is
+   unprecedented.
+
+2. **Sustained-decode regression (−17%, the user's #1 priority).** k4 warm avg 32.1 vs k1 38.8. k4's decode is
+   **flat** fresh→warm (26.2 / 32.3 / 32.6 / 31.6) while k1's decode **accelerates with heat** (29.6 → 40.0):
+   k1 is compute-bound (the IQ-grid storage-buffer win), k4's Q4_0 dequant+transpose is **memory-bound on
+   RDNA2** and does not benefit from sustained clock. k4 sits at the k1rev/ISO level (warm ~32–34), not k1's
+   38.8 — despite inheriting k1's IQ grid, the dequant path negates k1's sustained-decode win.
+
+**Prefill improved (+1.2, 83.6 vs 82.4)** — the lone positive — but cannot offset two regressions under the
+strict rule. (k4's first prefill read 81.8, a cold-start outlier; the clean re-run gave 83.6.)
+
+**Verdict: REJECTED.** Upstream's GCN1 tg128 +36% does not transfer to our regime (RDNA2/NAVI21 +
+Qwen4-35B-A3B MoE + ~8K context + ngram-mod speculation): the Q4_0 dequant+transpose path is a net negative
+for sustained decode here and adds cold-start toolcall sensitivity. The IQ-grid storage buffer (k1) remains
+the sustained-decode win; do not layer a memory-bound KV-dequant path on top of it.
+
+**Prod + tree:** k1 `f308a502…` restored (deployed, healthy, smoke "ready", pool free 0.98 GiB). Tree
+reverse-applied the k4 delta back to k1 state `8489e275…` (byte-exact — all 3 files match base+stack, Q4_0
+markers gone, Q8_0 intact), stamp refreshed (58 lines, dry-run OK).
+
+**Artifacts:** k4 eboot `deploy-162/eboot-k4.bin` (`91c98595…`, rejected — kept for reference); k4 delta
+archived `~/kernel/k4-0110-rejected.patch` (59 lines, clean-checkout-verified to apply on base+stack); gate
+JSONs `bench/battery-159-{k4,k4g,k1cold}.json`, `bench/bench-depth-screen-{k4g,k4g-warm}.json`.
+
+**Lever #4 status:** k1 ADOPTED (sustained +17.5%); k4 REJECTED. Remaining surveyed candidates all conflict
+with our stack (k2 mmvq K-quant hoist collides with 0033; k3 FA split_k+MLA collides with our GQA dispatch).
+**The dequant_kv fast path is a dead end for sustained decode on RDNA2** — deprioritize further KV-dequant
+cherry-picks; k1's compute-bound IQ-grid win stands.
