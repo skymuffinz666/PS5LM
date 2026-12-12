@@ -1,5 +1,8 @@
 # APR package probe
 
+Discovery record (mechanism, ABI, constraints, evidence chain, adoption
+status): [`APR-DMA.md`](../../APR-DMA.md). This README is the workflow.
+
 `PPSA99579` is a standalone diagnostic. It resolves marked fixtures from
 `/app0`, checks their sizes and tests actual APR DMA reads against `pread`.
 `PPSA99580` is the separate packaged-model experiment. `PPSA99575` is the
@@ -39,7 +42,8 @@ these to the live files. It does not upload replacements for them.
 ```powershell
 node ops/apr-ppr/console.mjs $out stage
 node ops/apr-ppr/console.mjs $out install
-# Check the returned manager task for completion before switching titles.
+# The manager task reports dispatch only; install waits for the installed
+# image itself (see APR-DMA.md constraint 5) before returning.
 node ops/apr-ppr/console.mjs $out backup
 node ops/apr-ppr/console.mjs $out diagnose $backup --wait-idle
 ```
@@ -102,7 +106,8 @@ wsl -e bash ops/apr-ppr/model-build.sh $out $backup
 dotnet "$art\bin\Pack\release\Pack.dll" $out
 node ops/apr-ppr/console.mjs $out stage
 node ops/apr-ppr/console.mjs $out install
-# Check the manager's task and wait for the installed metadata.
+# install waits for the async PlayGo staging + finalization, then verify
+# hashes the installed image against the pre-install digest.
 node ops/apr-ppr/console.mjs $out verify
 node ops/apr-ppr/console.mjs $out gate $backup apr-model-01 --wait-idle
 ```
