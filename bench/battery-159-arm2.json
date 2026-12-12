@@ -1,0 +1,39 @@
+{
+ "label": "arm2",
+ "started_utc": "2026-12-12T01:21:33.453Z",
+ "phases": [
+  "reg",
+  "prefill"
+ ],
+ "n_ctx": 69632,
+ "build_info": "b12641-d2bceda3d",
+ "reg": {
+  "c391": "391",
+  "tools": "get_weather",
+  "vision": "Red, Green",
+  "status": "passed"
+ },
+ "prefill": {
+  "prefill_tok_s": 82.3,
+  "prefill_n": 2532,
+  "small_decode_tok_s": 18.1
+ },
+ "metrics": {
+  "prompt_tokens_total": 46875,
+  "prompt_tokens_cached_total": 13,
+  "prompt_seconds_total": 2132.33,
+  "tokens_predicted_total": 108,
+  "tokens_predicted_seconds_total": 6.20703,
+  "n_decode_total": 211,
+  "n_tokens_max": 37389,
+  "spec_decode_num_draft_tokens_total": 0,
+  "spec_decode_num_accepted_tokens_total": 0,
+  "spec_decode_num_drafts_total": 0,
+  "prompt_tokens_seconds": 82.272,
+  "predicted_tokens_seconds": 18.1258,
+  "requests_processing": 0,
+  "requests_deferred": 0,
+  "n_busy_slots_per_decode": 1
+ },
+ "finished_utc": "2026-12-12T01:22:17.900Z"
+}

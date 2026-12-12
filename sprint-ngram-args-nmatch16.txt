@@ -14,7 +14,7 @@ off
 --moe-cache-mib
 7168
 -c
-98304
+69632
 -fa
 on
 -ctk
@@ -22,9 +22,9 @@ q8_0
 -ctv
 q4_0
 -b
-256
+512
 -ub
-256
+512
 --spec-type
 ngram-mod
 --spec-ngram-mod-n-max
@@ -32,7 +32,7 @@ ngram-mod
 --spec-ngram-mod-n-match
 16
 --spec-ngram-mod-n-min
-24
+32
 -np
 1
 -ctxcp

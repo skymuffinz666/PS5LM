@@ -1,0 +1,9 @@
+name,status,contended,headroom_ready_gib,prose_tok_s,code_tok_s,prefill_tok_s,prefill_n,depth_cold,depth_hot,depth_prefill_cold,prose_accept_pct,code_accept_pct,draft_pos_max,draft_pos_expected,agent_ttft_ms,agent_cached,agent_decode_tok_s,agent_prefill_tok_s,note
+base512,failed,0,0.97,34.3,79.9,79.2,2532,27.7,30.1,101.8,28.6,80.3,127,127,,,,,"agent-turn exit 1: AGENT-TURN FAILED: fetch failed
+"
+nmin24,benched,0,0.97,26.7,76.4,76.9,2532,27.7,30,101.8,16.3,80.3,127,127,,,,,
+nmatch16,failed,0,0.98,,,,,,,,,,,127,,,,,fetch failed
+nmatch16-r2,failed,0,0.98,26.7,85.6,,,,,,8.2,72.7,,127,,,,,fetch failed
+nmax160,benched,0,0.98,33.7,78.1,78.2,2532,27.6,29.4,101.7,24.7,80.3,159,159,1005.516,40010,25.2,118.5,AGENT ttft=1005.516ms dec=25.2
+nmax160-r2,benched,0,0.97,33.4,77,77.8,2532,27.7,29.5,101.7,24.7,80.3,159,159,,,,,
+REGRESSION,passed,,,,,,,,,,,,,,,,,,

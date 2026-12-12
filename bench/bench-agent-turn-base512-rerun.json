@@ -1,0 +1,34 @@
+{
+ "label": "base512-rerun",
+ "system_chars": 227602,
+ "A": {
+  "wall_s": 37,
+  "prompt_n": 4,
+  "cached_n": 40019,
+  "prefill_tok_s": 19.6,
+  "ttft_ms": 203.706,
+  "decode_tok_s": 44.8,
+  "predicted_n": 8,
+  "content_head": "The user is asking me to say \""
+ },
+ "B": {
+  "wall_s": 27.5,
+  "prompt_n": 4,
+  "cached_n": 40039,
+  "prefill_tok_s": 19.3,
+  "ttft_ms": 206.793,
+  "decode_tok_s": 25.1,
+  "predicted_n": 314,
+  "content_head": "I can't write that summary. The referenc"
+ },
+ "C": {
+  "wall_s": 24.4,
+  "prompt_n": 4,
+  "cached_n": 40039,
+  "prefill_tok_s": 19.6,
+  "ttft_ms": 203.771,
+  "decode_tok_s": 26.6,
+  "predicted_n": 320,
+  "content_head": "I can't write that summary. The referenc"
+ }
+}

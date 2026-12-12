@@ -1,0 +1,33 @@
+{
+ "label": "lever2-159",
+ "started_utc": "2026-12-11T19:27:24.270Z",
+ "phases": [
+  "reg"
+ ],
+ "n_ctx": 69632,
+ "build_info": "b12641-d2bceda3d",
+ "reg": {
+  "c391": "391",
+  "tools": "get_weather",
+  "vision": "red, green",
+  "status": "passed"
+ },
+ "metrics": {
+  "prompt_tokens_total": 280,
+  "prompt_tokens_cached_total": 0,
+  "prompt_seconds_total": 9.98871,
+  "tokens_predicted_total": 108,
+  "tokens_predicted_seconds_total": 9.15429,
+  "n_decode_total": 115,
+  "n_tokens_max": 220,
+  "spec_decode_num_draft_tokens_total": 0,
+  "spec_decode_num_accepted_tokens_total": 0,
+  "spec_decode_num_drafts_total": 0,
+  "prompt_tokens_seconds": 0,
+  "predicted_tokens_seconds": 16.5692,
+  "requests_processing": 0,
+  "requests_deferred": 0,
+  "n_busy_slots_per_decode": 1
+ },
+ "finished_utc": "2026-12-11T19:27:43.468Z"
+}

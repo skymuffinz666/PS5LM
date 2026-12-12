@@ -1,0 +1,13 @@
+{
+  "arm": "arm0",
+  "role": "GATE BASELINE (engine OFF, save OFF)",
+  "ts": "2026-12-11T21:04:55.017Z",
+  "build": "deploy-161/eboot.bin (d0889651296677f1b269262a4687df4404b3eb66998ba8724c22933a174d1498)",
+  "sys_cache": "OFF (--sys-cache-mib -1)",
+  "depth_cold": "[    0s] filler loaded from disk (227365 chars)\n[    0s] sending fill+essay request (~40k prefill, minutes)...\n[  363s]   cold: prompt_n=40030 decoded=512 decode=23.9 tok/s | \"# How NVMe Solid-State Drives Work: From\"\n[  379s]   hot: prompt_n=4 decoded=512 decode=32.4 tok/s | \"# How NVMe Solid-State Drives Work: From\"\n[  379s] [cold] depth-proper avg 28.1 tok/s (cold 23.9 / hot 32.4) -> bench-depth-proper-cold.json\n",
+  "depth_hot": "[    0s] filler loaded from disk (227365 chars)\n[    0s] sending fill+essay request (~40k prefill, minutes)...\n[   17s]   cold: prompt_n=4 decoded=512 decode=30.6 tok/s | \"# How NVMe Solid-State Drives Work: From\"\n[   35s]   hot: prompt_n=4 decoded=512 decode=28.4 tok/s | \"# How NVMe Solid-State Drives Work: From\"\n[   35s] [hot] depth-proper avg 29.5 tok/s (cold 30.6 / hot 28.4) -> bench-depth-proper-hot.json\n",
+  "agent_turn": "[    0s] system prefix 227602 chars (~63223 tok est.)\n[    0s] A: first conversation at ~63k context (full prefill)...\n[  326s]   A: prompt_n=40023 prefill=122.7 tok/s ttft=326317.093 ms\n[  326s] B: NEW conversation, same prefix, 320-token generation (the agent-turn measurement)...\n[  339s]   B: prompt_n=33 cached=40010 ttft=939.295 ms decode=26.5 tok/s (n=320)\n[  339s] C: repeat of B (steady state)...\n[  351s]   C: cached=40039 ttft=206.447 ms decode=29.1 tok/s\n[  351s] [x] agent-turn done -> bench/bench-agent-turn-x.json\n",
+  "metrics": {
+    "error": "SyntaxError: Unexpected token '#', \"# HELP lla\"... is not valid JSON"
+  }
+}
