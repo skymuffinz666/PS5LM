@@ -1196,3 +1196,14 @@ clean fresh-decode win). Prod stays k1 `f308a502…`. k1rev retained as a no-reg
 reverses cleanly (a later stack patch refactored the compact_kpool region it touches), so apply-patches
 re-tried and failed on it every build. fix-stamp.sh now includes 0043 in the known-list and verifies
 stamp membership instead of a reverse-check.
+
+**Prod restore (k1 redeploy) — 2026-12-12: recovered after a leftover-quit launch loop.** The k1
+redeploy (`deploy-162.ps1 -EbootLocal deploy-162\eboot-k1.bin`) uploaded+verified the eboot
+(`f308a502…`, 105,480,112 B) but the launched instance hung mid-load and never went healthy. First
+relaunch (`relaunch-k1.sh`: quit → sleep 12 → launch) failed the same way: the *stuck* instance never
+consumed the quit file, so the freshly launched instance saw the leftover quit and died on it
+(app.log `quit requested` ~20 s into load). This is the known self-heal cycle — the instance that
+quits consumes the quit, so the *next* launch is clean. A third launch with no quit pre-created
+(`relaunch-k1b.sh`) came up in ~40 s. **Gate: health 200, smoke "ready", pool free @ready 0.98 GiB
+(≥0.75).** Prod = k1 `f308a502…`, args/env unchanged. Recovery tooling committed: `relaunch-k1b.sh`,
+`smoke-k1.sh`, `check-health.sh`, `verify-state.sh`, `list-artifacts.ps1`.
