@@ -74,20 +74,22 @@ async function chatFetch(bodyObj, timeoutMs = 600000) {
     fs.writeFileSync(FILLER_FILE, filler);
     log(`filler generated (${filler.length} chars, saved to depth-filler.txt)`);
   }
+  const screen = process.argv[3] === '--screen';
+  if (screen) filler = filler.slice(0, 45000);
   const content = filler + '\n\n' + ESSAY;
   const body = {
     model: 'x', messages: [{ role: 'user', content }], max_tokens: 512, temperature: 0,
     chat_template_kwargs: { enable_thinking: false },
   };
 
-  log('sending fill+essay request (~40k prefill, minutes)...');
+  log(`sending fill+essay request (${filler.length} filler chars)...`);
   const r1 = await httpChatLong(body);
   if (!r1.timings) throw new Error('fill failed: ' + JSON.stringify(r1).slice(0, 200));
   const samples = [];
   const push = (r, tag) => {
     const t = r.timings || {};
     const s = {
-      sample: tag, prompt_n: t.prompt_n,
+      sample: tag, prompt_n: t.prompt_n, cached_n: t.cache_n,
       prefill_tok_s: t.prompt_per_second ? +t.prompt_per_second.toFixed(1) : null,
       decode_tok_s: t.predicted_per_second ? +t.predicted_per_second.toFixed(1) : null,
       decoded_n: t.predicted_n,
@@ -102,6 +104,7 @@ async function chatFetch(bodyObj, timeoutMs = 600000) {
 
   const vals = samples.map((s) => s.decode_tok_s).filter((v) => v != null);
   const avg = +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
-  fs.writeFileSync(`${DIR}/bench/bench-depth-proper-${label}.json`, JSON.stringify({ label, avg, samples }, null, 1));
-  log(`[${label}] depth-proper avg ${avg} tok/s (cold ${samples[0].decode_tok_s} / hot ${samples[1].decode_tok_s}) -> bench-depth-proper-${label}.json`);
+  const file = `bench-depth-${screen ? 'screen' : 'proper'}-${label}.json`;
+  fs.writeFileSync(`${DIR}/bench/${file}`, JSON.stringify({ label, avg, samples }, null, 1));
+  log(`[${label}] avg ${avg} tok/s (cold ${samples[0].decode_tok_s} / hot ${samples[1].decode_tok_s}) -> ${file}`);
 })().catch((e) => { console.error('DEPTH-PROPER FAILED:', e.message); process.exit(1); });
