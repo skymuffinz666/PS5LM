@@ -3033,3 +3033,11 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   4:03 PM, beyond B's failure point. No benchmark or synthetic retry.
   No C or D launch. N1 also bakes a 6656 MiB expert cache; reducing
   draft length alone is not evidence of sufficient memory headroom.
+- N1 handover (2026-12-13, 4:07 PM PDT): C (PPSA99588) installed
+  at 4:01 PM (23446552576 B, task 349), staging copy removed. On user
+  request switched A -> C after the manager slot and idle window cleared.
+  Ready on 8081, context 69632, self-MTP n-max 1, cache 6656, /data
+  projector; APR ACTIVE 2/2, first wave rc=0. No synthetic warmup or
+  benchmark. Pool free at ready 0.31 GiB (largest 322 MiB), 0.07 GiB
+  above N2 but 0.44 GiB below the 0.75 GiB adoption floor. User traffic
+  was already processing on slot 0, task 12. DFlash2 not launched.
