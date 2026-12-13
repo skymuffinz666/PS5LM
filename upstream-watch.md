@@ -2380,3 +2380,19 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   selected JSON evidence. No GGUF/PKG, private logs or secrets. Syntax,
   link, checksum and whitespace checks passed. Remote main confirmed;
   the separate WSL working checkout was left untouched.
+
+**Stale PC temp files retired (2026-12-13 UTC) - PASS.**
+- Removed three superseded build/source trees (ps5lm-apr-artifacts,
+  ps5lm-apr-libprosperopkg, ps5lm-apr-libprospero-ppr) after verifying the
+  pinned checkouts restore from upstream and every local source diff was
+  line-endings only, plus 50 finished one-shot task helpers (Huihui
+  download/verification, PR #166 publisher, knob/MTP/recon probes), the
+  cleanup script itself and one empty fork-publish worktree directory.
+- Retained: the current v3 packer build cache, the pinned UltraPack source
+  checkout, gh-pat.txt, all WSL dependencies and build trees, and unrelated
+  Windows maintenance files. No GGUF/PKG/ZIP was touched. WSL user /tmp
+  top level was already empty; pip/.deps/build caches kept deliberately.
+- 413 removed files (approx. 12.7 MiB) recorded by hash in the ignored
+  deploy-162/pc-temp-cleanup.sha256 receipt. C: free is 733.6 GiB.
+- Console untouched: production remains PPSA99581, APR ACTIVE 2/2,
+  pool free 245.8 GiB. No repo changes beyond this entry.
