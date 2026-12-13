@@ -163,6 +163,11 @@ checks for both models after timing. The `bank-label` question measures the
 model's stated choice only. Compare the actual replies to the other prompts
 separately. Results go to `bench/<label>.json`. The final restore auto-warms.
 
+For a counterbalanced repeat, use a new label and add `--reverse-of <first-label>`.
+This reuses the first run's prefill seed, runs Huihui first, and compares the
+two runs' mean rates for each title. The original per-run measurements remain
+in the two evidence files. Only the original APR title is restored afterward.
+
 ## Production (since 2026-12-12)
 
 PPSA99580 is the production title; see [`APR-DMA.md`](../../APR-DMA.md).

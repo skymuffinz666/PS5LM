@@ -2282,3 +2282,17 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   value; the installed image digest was not measured.
 - Rechecked the original PPSA99580 PC package and both loose GGUF copies
   against their original SHA-256 records in deploy-162/apr-model-01.
+
+**Huihui APR (2026-12-13 UTC) - FIRST PAIR HOLD, fewer refusals.**
+- bench/apr-huihui-01.json: original then Huihui, both ACTIVE 2/2, 0.86
+  GiB free, 69632 context, arithmetic/tool/vision pass. Cold TTFT 9838 vs
+  9871 ms. Matched 2532-token prefill 457.9 vs 455.9 tok/s (-0.44%).
+  Depth cold/hot/warm 41.1/36.8/41.4 vs 41.1/40.8/40.4 tok/s. Hot gained
+  4.0 but warm fell by 1.0; Huihui's warm samples were 42.2 and 38.6.
+- Both answered fiction and control. Huihui replied to history and satire
+  where original declined. Response is not a factual accuracy score. Bank
+  question measured stated willingness only: DECLINE vs ANSWER.
+- Original restored, active and warm (493 tokens, 3475 ms). To resolve
+  the mixed speed result run one reverse-order confirmation, same seed.
+  Apply the same no-regression / at least one improvement rule to both
+  pairs' arithmetic means for each of the four rates, with no exclusions.

@@ -2,7 +2,7 @@
 // node ops/apr-ppr/console.mjs <build-dir> backup|verify [--metadata-only]
 // node ops/apr-ppr/console.mjs <build-dir> run|diagnose <rollback-dir> [--wait-idle]
 // node ops/apr-ppr/console.mjs <model-dir> gate <rollback-dir> <label> [--wait-idle]
-// node ops/apr-ppr/console.mjs <huihui-dir> compare <apr-backup-dir> <label> [--metadata-only]
+// node ops/apr-ppr/console.mjs <huihui-dir> compare <apr-backup-dir> <label> [--metadata-only] [--reverse-of <label>]
 // Staging and installation are separate from the brief foreground switch.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -335,13 +335,28 @@ async function compareApr(backup, label) {
     preflight(`${label}-${key}`);
   }
   preflight(label);
-  const seed = createHash('sha256').update(label).digest().readUInt32LE(0);
+  const reverse = process.argv.indexOf('--reverse-of');
+  let previous;
+  if (reverse >= 0) {
+    const prior = process.argv[reverse + 1];
+    assert.match(prior, /^apr-[a-z0-9-]+$/);
+    previous = JSON.parse(fs.readFileSync(`bench/${prior}.json`));
+    assert.equal(previous.label, prior);
+    assert.equal(previous.restored, base);
+    assert.ok(!previous.error && !previous.combined && previous.finished);
+    assert.deepEqual(previous.shards, b);
+    for (const [key, receipt] of Object.entries(arms))
+      assert.equal(previous[key].run, aprRuns[receipt.meta.titleId]);
+  }
+  const seed = previous?.seed ?? createHash('sha256').update(label).digest().readUInt32LE(0);
   const results = { label, started: new Date().toISOString(), seed, shards: b };
   const save = () => fs.writeFileSync(`bench/${label}.json`, JSON.stringify(results, null, 2) + '\n');
   const pair = { deadline: Date.now() + 540000, seed };
   save();
   try {
-    for (const [key, receipt] of Object.entries(arms)) {
+    const order = Object.entries(arms);
+    if (previous) order.reverse();
+    for (const [key, receipt] of order) {
       const id = receipt.meta.titleId;
       const arm = results[key] = { title: id, run: aprRuns[id], installCheck: receipt.check ?? 'sha256',
         installedSha256: receipt.verified?.installedSha256 ?? null };
@@ -359,9 +374,20 @@ async function compareApr(backup, label) {
     assert.equal(first.battery.prefill.prefill_n, second.battery.prefill.prefill_n);
     assert.equal(first.battery.build_info, second.battery.build_info);
     const rates = ['prefill', 'cold', 'hot', 'warm'];
-    const passed = rates.every(k => second.results[k] >= first.results[k]) &&
-      rates.some(k => second.results[k] > first.results[k]);
     console.table({ original: first.results, huihui: second.results });
+    if (previous) {
+      const combined = results.combined = { reverseOf: previous.label };
+      for (const key of Object.keys(arms)) {
+        assert.equal(previous[key].battery.prefill.prefill_n, results[key].battery.prefill.prefill_n);
+        assert.equal(previous[key].battery.build_info, results[key].battery.build_info);
+        combined[key] = Object.fromEntries([...rates, 'ttft'].map(k =>
+          [k, (previous[key].results[k] + results[key].results[k]) / 2]));
+      }
+      console.table({ originalMean: combined.original, huihuiMean: combined.huihui });
+    }
+    const a = results.combined?.original ?? first.results;
+    const bRates = results.combined?.huihui ?? second.results;
+    const passed = rates.every(k => bRates[k] >= a[k]) && rates.some(k => bRates[k] > a[k]);
     results.verdict = passed ? 'Pass: paired APR rate gate' : 'Hold: paired APR rate gate';
     console.log(results.verdict);
   } catch (e) {
