@@ -1,0 +1,573 @@
+{
+ "ts": "2026-12-13T00:54:42.795Z",
+ "change": "APR engine knob sweep phase 1",
+ "defaults": {
+  "sync_mib": 24,
+  "pf_mib": 36,
+  "pf_banks": 4,
+  "copy_threads": 4,
+  "pf_k": 1,
+  "merge_gap_kib": 0,
+  "pipeline": false,
+  "pf_post_sync": false,
+  "copy_nt": false
+ },
+ "configs": [],
+ "samples": [
+  {
+   "config": "base",
+   "round": 1,
+   "boot_s": 15,
+   "ttft_ms": 9854,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "sync48",
+   "round": 1,
+   "boot_s": 15.1,
+   "ttft_ms": 9868,
+   "report": {
+    "sync_mib": "48",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "pf64",
+   "round": 1,
+   "boot_s": 15.1,
+   "ttft_ms": 9864,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 64,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "banks6",
+   "round": 1,
+   "boot_s": 15.1,
+   "ttft_ms": 9870,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 6,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "copy6",
+   "round": 1,
+   "boot_s": 15.1,
+   "ttft_ms": 9858,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 6,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "prefetch4",
+   "round": 1,
+   "boot_s": 15.1,
+   "ttft_ms": 9867,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "merge1",
+   "round": 1,
+   "boot_s": 15.1,
+   "ttft_ms": 9895,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "pipe1",
+   "round": 1,
+   "boot_s": 15.1,
+   "ttft_ms": 9870,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "postsync1",
+   "round": 1,
+   "boot_s": 15.1,
+   "ttft_ms": 9864,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "copynt1",
+   "round": 1,
+   "boot_s": 15.1,
+   "ttft_ms": 9874,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "base",
+   "round": 2,
+   "boot_s": 15.1,
+   "ttft_ms": 9881,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "sync48",
+   "round": 2,
+   "boot_s": 15.1,
+   "ttft_ms": 9876,
+   "report": {
+    "sync_mib": "48",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "pf64",
+   "round": 2,
+   "boot_s": 15.1,
+   "ttft_ms": 9869,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 64,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "banks6",
+   "round": 2,
+   "boot_s": 15.1,
+   "ttft_ms": 9857,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 6,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "copy6",
+   "round": 2,
+   "boot_s": 15.1,
+   "ttft_ms": 9849,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 6,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "prefetch4",
+   "round": 2,
+   "boot_s": 15,
+   "ttft_ms": 9870,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "merge1",
+   "round": 2,
+   "boot_s": 15,
+   "ttft_ms": 9866,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "pipe1",
+   "round": 2,
+   "boot_s": 15.1,
+   "ttft_ms": 9867,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "postsync1",
+   "round": 2,
+   "boot_s": 15.1,
+   "ttft_ms": 9859,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "copynt1",
+   "round": 2,
+   "boot_s": 15,
+   "ttft_ms": 9864,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  }
+ ],
+ "start_env": "LLAMA_COMPACT_KPOOL=1\nLLAMA_PREAD_THREADS=4\nLLAMA_MOE_SPAN_GAP=1\n",
+ "results": {
+  "base": {
+   "samples": [
+    9854,
+    9881
+   ],
+   "mean": 9867.5
+  },
+  "sync48": {
+   "samples": [
+    9868,
+    9876
+   ],
+   "mean": 9872,
+   "delta_vs_base": 4.5,
+   "winner": false
+  },
+  "pf64": {
+   "samples": [
+    9864,
+    9869
+   ],
+   "mean": 9866.5,
+   "delta_vs_base": -1,
+   "winner": false
+  },
+  "banks6": {
+   "samples": [
+    9870,
+    9857
+   ],
+   "mean": 9863.5,
+   "delta_vs_base": -4,
+   "winner": false
+  },
+  "copy6": {
+   "samples": [
+    9858,
+    9849
+   ],
+   "mean": 9853.5,
+   "delta_vs_base": -14,
+   "winner": false
+  },
+  "prefetch4": {
+   "samples": [
+    9867,
+    9870
+   ],
+   "mean": 9868.5,
+   "delta_vs_base": 1,
+   "winner": false
+  },
+  "merge1": {
+   "samples": [
+    9895,
+    9866
+   ],
+   "mean": 9880.5,
+   "delta_vs_base": 13,
+   "winner": false
+  },
+  "pipe1": {
+   "samples": [
+    9870,
+    9867
+   ],
+   "mean": 9868.5,
+   "delta_vs_base": 1,
+   "winner": false
+  },
+  "postsync1": {
+   "samples": [
+    9864,
+    9859
+   ],
+   "mean": 9861.5,
+   "delta_vs_base": -6,
+   "winner": false
+  },
+  "copynt1": {
+   "samples": [
+    9874,
+    9864
+   ],
+   "mean": 9869,
+   "delta_vs_base": 1.5,
+   "winner": false
+  }
+ },
+ "base_drift_ms": 27,
+ "verdict": "no config beats base beyond -100 ms",
+ "final_env": "LLAMA_COMPACT_KPOOL=1\nLLAMA_PREAD_THREADS=4\nLLAMA_MOE_SPAN_GAP=1\n",
+ "final_state": "APR production running, base env restored"
+}

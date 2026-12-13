@@ -2020,3 +2020,42 @@ bench/apr-ea5fa51d38cddee6-launch.json. No confirmed platform-specific cause.
   upstream 0042, so the k6a N=4 adoption needs no patch (env-only). The k6c
   span-merge code (G1, adopted via paired A/B) is still tree state, not a
   numbered patch - not in this PR.
+
+**Lever #1: APR engine knob sweep phase 1 - DONE, NEGATIVE (2026-12-12).**
+- Question: with the APR engine ACTIVE (the old "knobs = no gain" verdict
+  was measured with the engine inert - invalid), do any of the ~17 engine
+  env knobs (llama-model.cpp init()) improve cold TTFT beyond noise?
+- Protocol: 10 configs x 2 interleaved rounds; per sample: quiet window
+  (20 s idle) -> env.txt upload -> quit/relaunch launch-apr-production.elf
+  -> engine-report verification (ACTIVE 2/2 + knob values) -> cold fixed
+  4043-token prompt, streaming first-delta TTFT. First-request guard waits
+  for idle (never quits a running request). Auto-restore on all paths.
+- Configs vs defaults: SYNC_MIB 24->48, PF_MIB 36->64 (clamp max), PF_BANKS
+  4->6 (clamp max), COPY_THREADS 4->6 (clamp max), PREFETCH_K 1->4,
+  MERGE_GAP_KIB 0->1, PIPELINE 0->1, PF_POST_SYNC 0->1, COPY_NT 0->1.
+- Results (2-round mean TTFT ms; base mean 9867.5, base drift r1-vs-r2 27):
+    sync48 9872.0 (+4.5)    pf64 9866.5 (-1)      banks6 9863.5 (-4)
+    copy6 9853.5 (-14)      prefetch4 9868.5 (+1) merge1 9880.5 (+13)
+    pipe1 9868.5 (+1)       postsync1 9861.5 (-6) copynt1 9869.0 (+1.5)
+- VERDICT: no config beats base beyond -100 ms (all deltas within -14..+13
+  ms, inside the 27 ms run-to-run drift). Engine defaults are already at
+  the plateau; the knob space is retired as a cold-TTFT lever, now with
+  engine-active evidence. The residual ~1.2 s cold tax over the compute
+  floor needs a structural answer, not tuning.
+- MERGE_GAP_KIB=1 (DMA-side twin of adopted k6c G1 span-merge): r1 +41 ms,
+  r2 -15 ms vs base -> not reproducible; inert on the APR path (neither
+  gain nor regression). Keep at 0.
+- Fact: MAX_PF_BANKS = 6 is a hard clamp (llama-model.cpp:1424; the 2 MiB
+  command pool holds 2 sync + 6 pf slots of 256 KiB). PF_BANKS=8 is
+  silently clamped to 6 - caught by the per-sample env verification check.
+- Limitation: apr-cumul telemetry does not materialize on fresh boots with
+  a single short request (n=0 even with bounded retry), so the verdict is
+  TTFT-only; the pf_hit ~7.4% / sync-rate-degradation diagnostics remain
+  open for a long-session experiment.
+- Attempt history: attempt 1 killed (user inference activity - data
+  contaminated), attempt 2 killed for the banks8 matrix defect (check
+  expected unclamped 8), attempt 3 clean: 20/20 samples, 0 skips, every
+  boot env-verified. Archives: bench/apr-knob-sweep-attempt{1,2}-*.
+- Final state: base env restored + APR production running, independently
+  verified. Evidence: bench/apr-knob-sweep.json. Script:
+  bench/apr-knob-sweep.js (pre-registered protocol + safety fixes).

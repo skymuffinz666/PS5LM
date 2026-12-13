@@ -1,0 +1,65 @@
+{
+ "ts": "2026-12-13T00:43:22.390Z",
+ "change": "APR engine knob sweep phase 1",
+ "defaults": {
+  "sync_mib": 24,
+  "pf_mib": 36,
+  "pf_banks": 4,
+  "copy_threads": 4,
+  "pf_k": 1,
+  "merge_gap_kib": 0,
+  "pipeline": false,
+  "pf_post_sync": false,
+  "copy_nt": false
+ },
+ "configs": [],
+ "samples": [
+  {
+   "config": "base",
+   "round": 1,
+   "boot_s": 15.1,
+   "ttft_ms": 9860,
+   "report": {
+    "sync_mib": "24",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  },
+  {
+   "config": "sync48",
+   "round": 1,
+   "boot_s": 15.1,
+   "ttft_ms": 9876,
+   "report": {
+    "sync_mib": "48",
+    "pf_mib": 36,
+    "pf_banks": 4,
+    "copy_threads": 4,
+    "wave_rc": 0
+   },
+   "cumul_after": {
+    "n": 0,
+    "pf_hit_pct": null,
+    "pf_mib": null,
+    "pf_sub": null,
+    "pf_skip": null,
+    "apr_sync_ms": null,
+    "sync_mibs": null,
+    "copier_ms": null
+   }
+  }
+ ],
+ "start_env": "LLAMA_COMPACT_KPOOL=1\nLLAMA_PREAD_THREADS=4\nLLAMA_MOE_SPAN_GAP=1\n"
+}
