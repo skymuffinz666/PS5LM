@@ -1,0 +1,41 @@
+{
+ "label": "apr-iq3-01-iq3",
+ "started_utc": "2026-12-13T08:05:24.648Z",
+ "phases": [
+  "reg",
+  "prefill"
+ ],
+ "n_ctx": 69632,
+ "build_info": "b12641-d2bceda3d",
+ "reg": {
+  "c391": "391",
+  "tools": "get_weather",
+  "vision": "Red, green",
+  "status": "passed"
+ },
+ "prefill_seed": 3662892709,
+ "prefill": {
+  "prefill_tok_s": 316.1,
+  "prefill_n": 2532,
+  "cached_n": 0,
+  "small_decode_tok_s": 21.1
+ },
+ "metrics": {
+  "prompt_tokens_total": 6855,
+  "prompt_tokens_cached_total": 0,
+  "prompt_seconds_total": 25.7913,
+  "tokens_predicted_total": 119,
+  "tokens_predicted_seconds_total": 4.7495,
+  "n_decode_total": 141,
+  "n_tokens_max": 4044,
+  "spec_decode_num_draft_tokens_total": 0,
+  "spec_decode_num_accepted_tokens_total": 0,
+  "spec_decode_num_drafts_total": 0,
+  "prompt_tokens_seconds": 316.175,
+  "predicted_tokens_seconds": 21.0948,
+  "requests_processing": 0,
+  "requests_deferred": 0,
+  "n_busy_slots_per_decode": 1
+ },
+ "finished_utc": "2026-12-13T08:05:44.875Z"
+}
