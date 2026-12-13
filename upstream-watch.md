@@ -2529,3 +2529,160 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   secrets. Verified: heading order, README link form, published
   gate-iq3-pair.js sha256 matches the working copy, ls-remote matches
   both pushes (3f2b98d, e00ade1).
+
+**IQ4 quant campaign (2026-12-13 UTC) - START: shards verified, PPSA99583 built, packing.**
+- Request: try UD-IQ4_XS as well, keeping the other two builds installed
+  ("keep the other 2 builds"). Same Huihui merge, two rungs above
+  production. Priced from 64 MiB header prefixes (same offset-delta
+  method): shard 1 expert 18001952768 B (16.766 GiB), non-expert
+  2503323136 B (2.331 GiB), identical 11006560 B tail gap and 911-tensor
+  structure (dims unchanged; 349 dtype-only changes). Deltas vs IQ3_XXS:
+  expert +3.141 GiB streamed, resident -0.066 GiB, total +3.075 GiB;
+  shard 2 byte-identical (419b9385...4b4) at every ladder rung, so the
+  abliterated merge carries over. Projected pool free ~0.98 GiB at the
+  same 6656 trim (IQ3 measured 0.91) - above the 0.75 floor with no extra
+  trim; expert coverage falls ~48% -> ~39%, the thrash axis continues.
+  IQ3_S was priced the same way (+1.000 GiB total, resident -0.250,
+  projected ~1.16 GiB) as the intermediate rung; IQ4_XS chosen by request.
+- Downloads (LFS digests match): shard 1 20516282464 B sha256
+  4870d37aadc34474bbe00b3013c33a3b43cb5cfb61201227da5ba8a64060a0df;
+  shard 2 hardlinked from the IQ3 build dir, digest re-verified identical
+  to production (419b9385...4b4).
+- Build PPSA99583 "PS5LM APR Uncensored IQ4": run 7c8f27a8727f96ef.
+  Packaged args = IQ3 shape with only the model path changed to
+  Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf (moe 6656, -c 69632, b/ub
+  512, ngram-mod 32/128, np 1, ctxcp 1, mmproj under /data all
+  unchanged). eboot.bin 105487616 B sha256
+  d05078a9944b7cd5c897a94f61650d3c0bf0f321fd16cd5e800e8cc05101c627;
+  status.elf sha256
+  e976687de7d62b94dcafa8ab77136d45b66ef0838b0957f76da4927b2d0a903c.
+  All 12 model-build.sh relink anchors exact-1 (tmp-iq4-anchor-check.sh);
+  WSL tree 38c1cea otherwise untouched.
+- Tooling extended for the new title: model-build.sh case branch; Pack.cs
+  model list + UD-IQ4_XS quant name (Pack.dll rebuilt; embedded strings
+  verified); console.mjs model list, titleName map, installed-size floor
+  (32036540704 = the two shard sizes) and per-title model path; prod.mjs
+  iq4 arm with run + launcher pinned (installed size pending pack);
+  gate-iq4-pair.js - paired gate IQ2 production vs IQ4 candidate, seed
+  3662892709 (same as apr-huihui-01/02 and apr-iq3-01, keeping the
+  IQ2 -> IQ3 -> IQ4 ladder consistent), label apr-iq4-01.
+- Plan (fast-track, user decision): pack -> stage -> install alongside
+  99581/99582 (free ID) -> metadata-only verify (99581 precedent) ->
+  quick sanity (ACTIVE 2/2, pool floor, one arithmetic reply) -> leave
+  99583 serving for the user's own inference test -> paired gate
+  (ACTIVE 2/2, wave rc=0, pool >=0.75 GiB, arithmetic/tools/vision) run
+  afterwards from 99581 when the user is done -> verdict appended here.
+  Rollback = prod.mjs huihui; nothing about 99581's or 99582's packages
+  or args changes.
+
+**IQ4NL quant campaign (2026-12-13 UTC) - START: shard 2 linked, shard 1 downloading, PPSA99584 wired.**
+- Request: "get iq4_nl and set it up alongside the others and leave it as
+  active" (user, after testing PPSA99583). Next rung above UD-IQ4_XS on
+  the pinned-revision ladder. Same Huihui merge; shard 2 byte-identical
+  (419b9385...4b4, hardlinked from apr-model-03, digest re-verified), so
+  the abliterated character carries over; only shard 1 is new (20.10 GiB,
+  LFS 7fbe2fff...199e, pinned revision f7b1234e...).
+- Header pricing (64 MiB prefix, offset-delta method): shard 1 expert
+  18807259136 B (17.516 GiB), non-expert 2763501056 B (2.574 GiB),
+  identical 11006560 B tail gap and 911-tensor structure (dims unchanged;
+  167 dtype-only changes vs IQ3_XXS). Deltas vs UD-IQ4_XS: expert
+  +0.750 GiB streamed, resident +0.242 GiB, total +0.992 GiB. The IQ4_NL
+  dtype itself lands on token_embd (PLE); experts become an
+  IQ4_XS/Q4_K/Q5_K mix. Q4_K/Q5_K are repack types (Dec 11 analysis):
+  those experts leave the tiled +22% path for the repack kernel - the
+  current UD-IQ4_XS build already carries ~27 such experts, so the repack
+  path is proven functional; its speed cost vs tiled is what the pending
+  IQ4 gate measures first.
+- Fit decision: at the shared 6656 trim it projects ~0.81 GiB pool free
+  vs the 0.75 floor - only 0.06 margin, thinner than any precedent
+  (IQ3 projected 0.91/measured 0.91; IQ4 projected 0.98/measured 1.05).
+  Built at --moe-cache-mib 6400 instead: projects ~1.06 GiB free,
+  coverage 37.1% -> 35.7% (-1.4 points, small vs the 9-point steps the
+  campaign measured). 6656 remains a later option if the measured free
+  reads >= 0.90.
+- Build PPSA99584 "PS5LM APR Uncensored IQ4NL": args = IQ4 shape with
+  only the model path (UD-IQ4_NL) and the moe trim (6656 -> 6400)
+  changed. Tooling extended: model-build.sh case branch; Pack.cs model
+  list + UD-IQ4_NL quant name (Pack.dll rebuilt, strings verified);
+  console.mjs model list/titleName/installed floor (33102024992 = the
+  two shard sizes)/model path; prod.mjs iq4nl arm (pins pending);
+  .gitignore apr-model-04/ + apr-model-05/.
+- Plan: same fast-track chain as 99583 - verify shard digests -> build ->
+  pack -> stage -> install alongside (free ID) -> metadata-only verify ->
+  quiet-window switch (leave 99584 ACTIVE per request) -> sanity (ACTIVE
+  2/2, pool floor, arithmetic) -> hand over. Gates for 99583/99584 run
+  afterwards when the user is done; verdicts appended here.
+- HANDOVER PASS (2026-12-13, 1:21 PM local): build run 1e6aeb1f0396f353,
+  eboot.bin 105487616 B sha256
+  8358e05fec1b706ff5eb52a62c795bc23b5550192672591d1a58ec69883fa6b3;
+  status.elf sha256
+  b65958197ed0d4acfc48f7792ca44f11b27742c07515800b9390ee4bb6cdedd2.
+  Pack sha256 b97f272b...f7bbb, installed image 33131397120 B present,
+  metadata-only verify receipt apr-model-05/installed-metadata.json.
+  Switch clean: ACTIVE 2/2, warmup 5230 ms, arithmetic "391" correct
+  (2344 ms). POOL FREE 0.98 GiB @6400 - the trim decision is validated:
+  at the shared 6656 this model would measure ~0.73, BELOW the 0.75
+  floor; 6400 carries 0.23 of margin. Gates deferred by user request
+  ("can we skip tests?" / "as soon as possible"); run them from 99581
+  when a title is free. All four APR titles installed: 99581 (IQ2,
+  production default), 99582 (IQ3), 99583 (IQ4), 99584 (IQ4NL, active).
+- Ceiling pricing (same header method, for the record): UD-Q4_K_XL has
+  ZERO resident delta vs IQ4_NL (all +2.922 GiB is streamed experts;
+  non-expert bytes byte-identical, same PLE) - the practical max at
+  6400 unchanged, ~1.06 GiB projected, coverage 31%. UD-Q5_K_S is the
+  wall: shard 2 PLE densifies (IQ4_NL -> 6 bpw, +3.576 GiB resident)
+  plus +0.358 shard 1 = +3.934; fits only at moe ~2432, coverage 11%.
+  Q6_K+ shard 2 alone (20.27 GiB) exceeds the pool. Q4_K_XL = max.
+- CONSOLE CLEANUP + IQ2 REVERT (2026-12-13, ~2 PM local) - DONE. User:
+  delete all package and model data from the console, revert to
+  IQ2_XXS, confirm the model is up to date.
+  - Revert first: prod.mjs huihui - PPSA99581 serving, warm 3490 ms,
+    ACTIVE 2/2, idle.
+  - Up-to-date check: Huihui main advanced f7b1234e -> cd4a6a66
+    (lastModified 17:40 UTC today), but UD-IQ2_XXS shards are
+    byte-identical at main and at the pin (471d06ab...ac38 /
+    419b9385...4b4) and match the production receipts - the running
+    model IS the publisher's current IQ2_XXS. No rebuild needed.
+  - Deleted (manager delete route, single-task-slot retries): installed
+    titles PPSA99582/99583/99584 (app.pkg + app dirs + appmeta,
+    ~87.6 GiB), staged pkgs for the three runs (87.6 GiB), MTP head
+    1.47 GiB + P3 LoRA 0.06 GiB (live config references neither),
+    experiment launchers/reports for the three runs.
+  - Kept: mmproj-F16 (vision; referenced by live args), G1 PPSA99575
+    and probe PPSA99579 installed titles, production 99581, launchers
+    (production/G1/99580), configs, logs, syscache/cache.
+  - /data free: 49.79 -> 246.33 GiB (~196 GiB reclaimed). /data/PS5LM
+    now 0.03 GiB of files + mmproj; no orphan /user/data dirs; no pkgs
+    left staged.
+  - prod.mjs keeps the iq3/iq4/iq4nl arms: reinstall from the retained
+    PC build dirs (apr-model-03/04/05, unchanged) before switching;
+    activate() preflights installed state. Deferred gate campaigns for
+    99583/99584 remain possible after reinstall (fresh bench labels).
+- G1 REMOVAL + PC MODEL-DATA PURGE (2026-12-13, ~1:45 PM local) - DONE.
+  User: delete G1 as well, keep the current serving model; delete all
+  from the PC except the current serving model as well.
+  - Console: PPSA99575 (G1) fully removed via the manager delete
+    route: app.pkg, sce_sys, icon0.png, mount.lnk, the title dir,
+    the appmeta dir, launch-PPSA99575.elf. (Manager dir deletes are
+    not recursive - contents must go first; the first-pass dir
+    delete reported ok but left sce_sys behind, second pass
+    cleared it.) Remaining PS5LM titles: PPSA99579 (probe) and
+    PPSA99581 (production, serving, untouched, ACTIVE 2/2).
+    /data free 246.34 GiB - G1's installed image did not move /data
+    accounting materially. prod.mjs keeps the G1 rollback arm; it
+    now requires reacquiring the loose IQ2 shards AND the elf.
+  - PC (D:\AIProjects\PS5LM): deleted apr-model-03/04/05 (IQ3/IQ4/IQ4NL
+    build dirs: packages + verified shards) and the non-production
+    deploy dirs (deploy-159, -159-r2, -159-retest, -161, -cd,
+    -lever6, -moestats). Reclaimed 155.1 GiB - dir totals read 176.6
+    but shard 2 is hardlinked across 03/04/05 and NTFS stores it once.
+    D: free 2293.5 -> 2448.6 GiB.
+  - Kept on PC: deploy-162 (99581 receipts), deploy-v0.11.1 (serving
+    engine), the repo + git history, the WSL build tree, temp tooling
+    (ps5lm-apr-v3-artifacts Pack.dll, iq3xxs-headers, ps5lm-apr-ultra).
+    D:\AIModels\Basalt (434 GiB, non-PS5LM desktop weights) untouched.
+  - Reinstall path for 99582/99583/99584: reacquire shard 1 from the
+    pinned Huihui revision (IQ3_XXS 17214963808, IQ4_XS 20516282464,
+    IQ4_NL 21581766752 B), hardlink the shared shard 2 (419b9385,
+    11520258240 B), then model-build.sh -> Pack -> stage -> install.
+    The .gitignore apr-model-03/04/05 entries stay for reuse.

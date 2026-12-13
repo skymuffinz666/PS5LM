@@ -20,11 +20,12 @@ const prod = 'PPSA99575', root = '/data/PS5LM';
 const local = name => fs.readFileSync(path.join(dir, name));
 const manifest = JSON.parse(local('src/sce_sys/param.json'));
 const title = manifest.titleId;
-const model = ['PPSA99580', 'PPSA99581', 'PPSA99582'].includes(title);
+const model = ['PPSA99580', 'PPSA99581', 'PPSA99582', 'PPSA99583', 'PPSA99584'].includes(title);
 assert.ok(model || title === 'PPSA99579');
 const content = `UP9000-${title}_00-PS5LMAPR${model ? 'MODEL' : 'PROBE'}001`;
 const titleName = { PPSA99579: 'PS5LM APR Probe', PPSA99580: 'PS5LM APR Test',
-  PPSA99581: 'PS5LM APR Uncensored', PPSA99582: 'PS5LM APR Uncensored IQ3' }[title];
+  PPSA99581: 'PS5LM APR Uncensored', PPSA99582: 'PS5LM APR Uncensored IQ3',
+  PPSA99583: 'PS5LM APR Uncensored IQ4', PPSA99584: 'PS5LM APR Uncensored IQ4NL' }[title];
 assert.equal(manifest.contentId, content);
 assert.equal(manifest.localizedParameters['en-US'].titleName, titleName);
 const run = local('run.txt').toString().trim();
@@ -40,8 +41,9 @@ assert.equal(verified.run, run);
 assert.equal(verified.file, filename);
 if (model) {
   assert.equal(pkgSize, verified.bytes);
-  assert.ok(verified.installedBytes > (title === 'PPSA99582' ? 28735222048 : 23396782368) &&
-    verified.installedBytes < pkgSize);
+  const installedFloor = { PPSA99582: 28735222048, PPSA99583: 32036540704,
+    PPSA99584: 33102024992 }[title] ?? 23396782368;
+  assert.ok(verified.installedBytes > installedFloor && verified.installedBytes < pkgSize);
   assert.match(verified.installedSha256, /^[a-f0-9]{64}$/);
 } else {
   assert.equal(verified.sha256, sha(pkgBytes), 'Package changed since verification');
@@ -226,9 +228,13 @@ async function runModel(evidence, save, label, previousStatus, previousEngineTim
   const prefix = `apr-${run}`;
   const started = Date.now();
   const log = `${root}/apr-${run}-engine.txt`;
-  const modelPath = title === 'PPSA99582'
-    ? '/app0/models/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf'
-    : '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf';
+  const modelPath = title === 'PPSA99584'
+    ? '/app0/models/Qwen4-35B-A3B-UD-IQ4_NL-00001-of-00002.gguf'
+    : title === 'PPSA99583'
+      ? '/app0/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf'
+      : title === 'PPSA99582'
+        ? '/app0/models/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf'
+        : '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf';
   const ready = await waitFor(async () => {
     const slot = await sandbox(title);
     if (slot) evidence.slot = slot;

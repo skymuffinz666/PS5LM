@@ -19,6 +19,8 @@ case "$id" in
     PPSA99580) name="PS5LM APR Test" ;;
     PPSA99581) name="PS5LM APR Uncensored" ;;
     PPSA99582) name="PS5LM APR Uncensored IQ3" ;;
+    PPSA99583) name="PS5LM APR Uncensored IQ4" ;;
+    PPSA99584) name="PS5LM APR Uncensored IQ4NL" ;;
     *) echo "Unexpected APR model title: $id" >&2; exit 1 ;;
 esac
 run=$(openssl rand -hex 8)
