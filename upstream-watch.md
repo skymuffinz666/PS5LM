@@ -2671,6 +2671,23 @@ request); a warmup captures 85-91% of it (2026-12-13).**
     /data free 246.34 GiB - G1's installed image did not move /data
     accounting materially. prod.mjs keeps the G1 rollback arm; it
     now requires reacquiring the loose IQ2 shards AND the elf.
+    Follow-up facts: G1's appdir/appmeta SKELETONS re-materialize
+    after deletion (~16.6 MB: sce_sys icons, param.json, icons,
+    mount.lnk) - the title stays registered in the console appdb
+    and the manager exposes no uninstall route (apps/titles/
+    installed/appdb/title-list/uninstall* all unknown_api).
+    Data-wise G1 is gone (no app.pkg in two consecutive listings);
+    the skeleton is cosmetic and unbootable. G1's image was small -
+    the earlier ~21.8 GiB estimate was wrong; the image deletion
+    moved /data free ~0.0 GiB.
+  - Probe PPSA99579 fully removed (user: "do it"; verified first
+    that nothing references it - no prod.mjs arm, no launcher, no
+    config mention): appdir contents (app.pkg, app.pbm, pbm backup,
+    app.json, app.xml, app.crc) + the dir + appmeta. Reclaimed
+    ~0.97 GiB; /data free 247.31 GiB. No skeleton re-materialized
+    for the probe. Production untouched throughout: PPSA99581
+    ACTIVE 2/2, idle, serving after every delete pass. Console is
+    now production-only plus the cosmetic G1 skeleton.
   - PC (D:\AIProjects\PS5LM): deleted apr-model-03/04/05 (IQ3/IQ4/IQ4NL
     build dirs: packages + verified shards) and the non-production
     deploy dirs (deploy-159, -159-r2, -159-retest, -161, -cd,
