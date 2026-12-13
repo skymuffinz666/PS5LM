@@ -2374,3 +2374,9 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   untouched; production remains PPSA99581 with APR ACTIVE 2/2.
 - Rebuilding needs a fresh Huihui GGUF download; source assets and build
   scripts remain. The README and APR-DMA.md record the replacement steps.
+- Local Windows commit 41b04be records the retirement; worktree clean.
+- Fork publication: 9f29b8a on skymuffinz666/PS5LM main, parent 38c1cea.
+  Published portable APR findings/workflow, packaging and gate tools and
+  selected JSON evidence. No GGUF/PKG, private logs or secrets. Syntax,
+  link, checksum and whitespace checks passed. Remote main confirmed;
+  the separate WSL working checkout was left untouched.
