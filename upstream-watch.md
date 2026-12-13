@@ -2271,3 +2271,14 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   prefill, cold/hot/warm depth screens, no rate regressions and at least
   one rate improvement. Require ACTIVE 2/2, wave success, pool >=0.75 GiB
   and arithmetic/tools/vision. Same short prompts for both after timing.
+
+**Huihui APR (2026-12-13 UTC) - INSTALL METADATA AND SIZE PASS.**
+- The staged package and launcher both passed full SHA-256 readback before
+  dispatch (manager task 237). Waited for /user/app/PPSA99581/app.pkg.
+  Title ID, content ID, name, version, download allocation and file length
+  (23446552576 bytes) match. By request, skipped the second full SHA-256
+  readback of the installed image. Receipt: installed-metadata.json in
+  deploy-162/apr-model-02. The digest under package is the local expected
+  value; the installed image digest was not measured.
+- Rechecked the original PPSA99580 PC package and both loose GGUF copies
+  against their original SHA-256 records in deploy-162/apr-model-01.

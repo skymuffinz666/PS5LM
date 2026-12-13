@@ -141,9 +141,17 @@ export async function activate(id, { restart = false, warm = true, switchTitle =
     assert.equal(binary.status, 200, `Missing launcher ${name}`);
     assert.equal(createHash('sha256').update(new Uint8Array(await binary.arrayBuffer())).digest('hex'),
       launcherHashes[id], `Wrong launcher ${name}`);
-    if (id !== G1) {
+    if (id === G1) {
+      const { entries } = await get('list?path=' + enc(`${root}/models`));
+      for (const [part, size] of [[1, 11876524128], [2, 11520258240]]) {
+        const name = `Qwen4-35B-A3B-UD-IQ2_XXS-0000${part}-of-00002.gguf`;
+        assert.equal(entries.find(e => e.name === name)?.size, size, `Restore ${name} from the PC before G1 rollback`);
+      }
+    } else {
       const meta = JSON.parse(await text(`/user/appmeta/${id}/param.json`));
       assert.equal(meta.contentId, `UP9000-${id}_00-PS5LMAPRMODEL001`);
+      const { entries } = await get('list?path=' + enc(`/user/app/${id}`));
+      assert.equal(entries.find(e => e.name === 'app.pkg')?.size, 23446552576, `${id} installation incomplete`);
     }
     if (current) await stop(current);
     assert.ok(!await activeTitle() && !await healthy(), 'PS5LM is still running');

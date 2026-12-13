@@ -1,8 +1,8 @@
 // node ops/apr-ppr/console.mjs <build-dir> stage|install [--replace <old-build-dir>]
-// node ops/apr-ppr/console.mjs <build-dir> backup|verify
+// node ops/apr-ppr/console.mjs <build-dir> backup|verify [--metadata-only]
 // node ops/apr-ppr/console.mjs <build-dir> run|diagnose <rollback-dir> [--wait-idle]
 // node ops/apr-ppr/console.mjs <model-dir> gate <rollback-dir> <label> [--wait-idle]
-// node ops/apr-ppr/console.mjs <huihui-dir> compare <apr-backup-dir> <label>
+// node ops/apr-ppr/console.mjs <huihui-dir> compare <apr-backup-dir> <label> [--metadata-only]
 // Staging and installation are separate from the brief foreground switch.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -299,8 +299,12 @@ async function compareApr(backup, label) {
   assert.equal(await activeTitle(), base, 'Start on original APR');
   const saved = name => fs.readFileSync(path.join(backup, name));
   const original = JSON.parse(saved('installed.json'));
-  const candidate = JSON.parse(local('installed.json'));
-  assert.deepEqual(candidate.verified, verified);
+  const quick = process.argv.includes('--metadata-only');
+  const candidate = JSON.parse(local(quick ? 'installed-metadata.json' : 'installed.json'));
+  if (quick) {
+    assert.equal(candidate.check, 'metadata-only');
+    assert.deepEqual(candidate.package, verified);
+  } else assert.deepEqual(candidate.verified, verified);
   assert.deepEqual(original.verified, JSON.parse(saved('verified.json')));
   assert.deepEqual(local('src/apr-args.txt'), saved('apr-args.txt'));
   const a = JSON.parse(saved('shards.json')), b = JSON.parse(local('shards.json'));
@@ -321,10 +325,11 @@ async function compareApr(backup, label) {
     const id = key === 'original' ? base : title;
     assert.equal(receipt.host, host);
     assert.equal(receipt.meta.titleId, id);
-    assert.equal(receipt.verified.run, aprRuns[id]);
+    const image = receipt.verified ?? receipt.package;
+    assert.equal(image.run, aprRuns[id]);
     assert.deepEqual(receipt.meta, JSON.parse(await text(`/user/appmeta/${id}/param.json`)));
     assert.deepEqual(receipt.app, JSON.parse(await text(`/user/app/${id}/app.json`)));
-    assert.equal((await list(`/user/app/${id}`)).find(e => e.name === 'app.pkg')?.size, receipt.verified.installedBytes);
+    assert.equal((await list(`/user/app/${id}`)).find(e => e.name === 'app.pkg')?.size, image.installedBytes);
     assert.equal(await hashRemote(`${root}/apr-${aprRuns[id]}.elf`),
       sha(id === base ? saved('launch-apr-production.elf') : local('status.elf')));
     preflight(`${label}-${key}`);
@@ -338,7 +343,8 @@ async function compareApr(backup, label) {
   try {
     for (const [key, receipt] of Object.entries(arms)) {
       const id = receipt.meta.titleId;
-      const arm = results[key] = { title: id, run: aprRuns[id], installedSha256: receipt.verified.installedSha256 };
+      const arm = results[key] = { title: id, run: aprRuns[id], installCheck: receipt.check ?? 'sha256',
+        installedSha256: receipt.verified?.installedSha256 ?? null };
       const stem = `apr-${arm.run}`;
       const files = await list(root);
       const previousStatus = files.some(e => e.name === `${stem}-launch.txt`) ? await text(`${root}/${stem}-launch.txt`) : '';
@@ -545,13 +551,24 @@ if (action === 'stage') {
   assert.equal(meta.contentVersion, manifest.contentVersion);
   assert.equal(app.originalFileSize, verified.installedBytes);
   assert.equal(app.fake, true);
-  assert.equal(await hashRemote(`/user/app/${title}/app.pkg`, verified.installedBytes), verified.installedSha256);
+  const bytes = (await list(`/user/app/${title}`)).find(e => e.name === 'app.pkg')?.size;
+  assert.equal(bytes, verified.installedBytes);
+  assert.equal(meta.localizedParameters['en-US'].titleName, titleName);
+  assert.equal(meta.downloadDataSize, manifest.downloadDataSize);
+  const quick = process.argv.includes('--metadata-only');
   // pkg_install tasks are transient: the manager reports dispatch completion in
   // seconds while the system installer writes asynchronously. Completion is
   // established by the installed image itself, not by a task record.
-  fs.writeFileSync(path.join(dir, 'installed.json'), JSON.stringify({ app, meta, verified, host }, null, 2) + '\n',
-    { flag: 'wx' });
-  console.log('Verified installed image:', title, verified.installedBytes, verified.installedSha256);
+  if (quick) {
+    const receipt = { app, meta, package: verified, host, check: 'metadata-only' };
+    fs.writeFileSync(path.join(dir, 'installed-metadata.json'), JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
+    console.log('Installed metadata and size match:', title, bytes, '(installed SHA-256 skipped)');
+  } else {
+    assert.equal(await hashRemote(`/user/app/${title}/app.pkg`, bytes), verified.installedSha256);
+    fs.writeFileSync(path.join(dir, 'installed.json'), JSON.stringify({ app, meta, verified, host }, null, 2) + '\n',
+      { flag: 'wx' });
+    console.log('Verified installed image:', title, bytes, verified.installedSha256);
+  }
 } else if (action === 'backup') {
   assert.ok(!model);
   const r = await fetch(`http://${host}:8888/fs?path=${enc(`/user/app/${title}/app.pkg`)}`,

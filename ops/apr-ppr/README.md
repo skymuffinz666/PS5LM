@@ -149,6 +149,13 @@ and `settings.json` in the APR rollback directory. Use a fresh label:
 node ops/apr-ppr/console.mjs deploy-162/apr-model-02 compare deploy-162/apr-rollback-99580-1af61b5b344742ec apr-huihui-01
 ```
 
+For a shorter comparison, `verify --metadata-only` checks the installed
+title, content ID, version, download allocation and actual installed file
+length. Use `compare ... --metadata-only` to select that separate receipt
+(`installed-metadata.json`). This saves one 23.45 GB return transfer. The
+staged package and launcher hashes are still checked before install. Only
+full `verify` records an installed image digest in `installed.json`.
+
 The paired gate uses fresh launches without the ops warmup, a fixed 4043-token
 cold request, arithmetic/tools/vision, a shared seeded 2.5k-token prompt and
 two consecutive `--screen` runs per title. It records the same short response
