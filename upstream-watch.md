@@ -2688,6 +2688,19 @@ request); a warmup captures 85-91% of it (2026-12-13).**
     for the probe. Production untouched throughout: PPSA99581
     ACTIVE 2/2, idle, serving after every delete pass. Console is
     now production-only plus the cosmetic G1 skeleton.
+- Correction (2026-12-13): the Dec 11-12 notes calling UD-IQ2_XXS
+  "already the smallest" / "fastest/smallest" were wrong about the
+  full ladder. The pinned-revision repo carries two 1-bit rungs
+  below production: UD-IQ1_S (shard 1 9.08 GiB, LFS a399211a) and
+  UD-IQ1_M (10.08 GiB, 36652a00); shard 2 is byte-identical
+  419b9385 at both, so the PLE/abliterated character carries over
+  exactly. The ISTA-DASLab GSQ-RCO family (same merge, other
+  scheme: IQ2_S 12.47 / IQ3_XXS 14.47 / IQ3_S 15.47 / Q2_K_XL
+  13.47 GiB shard 1) bottoms out ABOVE production; patch-unsloth/
+  is tooling (dec.py + all-patches), not weights. tiled.cpp
+  supports IQ1_S/M (Dec 11 source list) and neither is a repack
+  type, so both would ride the tiled +22% path. User asked about
+  rungs below the current model; pricing/build not yet requested.
   - PC (D:\AIProjects\PS5LM): deleted apr-model-03/04/05 (IQ3/IQ4/IQ4NL
     build dirs: packages + verified shards) and the non-production
     deploy dirs (deploy-159, -159-r2, -159-retest, -161, -cd,
