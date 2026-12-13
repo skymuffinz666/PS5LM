@@ -2882,3 +2882,21 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   /data free 155.6 GiB. IQ1_M left ACTIVE for user hand-testing
   per the directive; IQ1_S (99585) and IQ2 prod (99581) remain
   installed and switchable via prod.mjs iq1s|huihui.
+- Rung 2 user rate + ladder (2026-12-13, ~2:55 PM local): user
+  reports PPSA99586 UD-IQ1_M at 38-40 tok/s on their traffic.
+  Complete user-traffic ladder: IQ1_S ~45 (fastest), IQ2_XXS ~41
+  shallow baseline (37.7 on the 32.6k deep agent turn), IQ1_M
+  38-40. Reads: (1) IQ1_M is dominated on paper by IQ2 (slower
+  AND a tier dumber) UNLESS depth stability matters - IQ1_M's
+  84.2% coverage vs IQ2's 77.0% at the same 7168 cache suggests
+  fewer synchronous NVMe misses on deep-context turns, where IQ2
+  measured 37.7; (2) IQ1_S (95.7% coverage, ~45) is the speed AND
+  depth-stability leader - the speed-first rung lived up to the
+  pricing. Quality verdicts: PENDING - user hand-testing is the
+  arbiter; no quality statement recorded for any rung yet.
+  Implication for the queued MTP A/B: base-rung choice matters -
+  IQ1_S carries the most pool headroom (1.03 vs 1.15 GiB measured)
+  and the best coverage, so an MTP retry (433 MiB draft under the
+  spec_mtp_moe fix) is most comfortable there, and MTP on IQ1_S
+  stacks on the highest measured baseline (~45). Awaiting user's
+  quality verdict + base-rung pick before setting up the A/B.
