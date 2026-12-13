@@ -2103,3 +2103,64 @@ bench/apr-ea5fa51d38cddee6-launch.json. No confirmed platform-specific cause.
 - Final state: APR production running, app-args.txt restored to prod
   ARGS_A, independently verified. Evidence: bench/spec-ab-g1.json.
   Script: bench/spec-ab-g1.js. Restore utility: bench/restore-apr.js.
+
+**Lever #3: GPU clock/thermal probe - DONE, NEGATIVE (decode is not
+clock/thermal bound; the plateau is architectural) (2026-12-12).**
+- Question: is sustained decode (~41.5 tok/s warm) limited by clock or
+  thermal throttling? If yes, clock/power headroom could recover speed;
+  if no, the plateau is compute/memory bound and the lever is retired.
+- Instrument: ps5-exporter v0.2.0 serves Prometheus metrics on 9100 (the
+  app bundles it and auto-loads it via elfldr:9021; stats.cpp:432-463
+  scrapes it ~1/s). Usable collectors: cpu + soc0..15 temps,
+  ps5_cpu_frequency_hertz, ps5_fan_duty_ratio. The soc_power collector
+  flags success=0, but its raw value plus the app's own soc_watts()
+  scaling (low 32 bits = milliwatts, valid 1000..350000; stats.cpp:49-52)
+  yields realistic watts. No GPU clock metric exists; the PS5 APU is one
+  thermal/clock domain, so CPU freq + SoC temps are the available proxy
+  for GPU throttling.
+- Protocol (bench/clock-thermal-probe.js; zero env/title changes): quiet
+  window -> idle characterization (4 samples) -> 2 rounds of sustained
+  decode (same WORDS/mkPrefix(4000) system prefix as the other benches,
+  1200-word essay user turn, max_tokens 1536, stream include_usage) with
+  a 1 Hz exporter scrape across prefill + decode + 12 s cooldown.
+- Results (both rounds hit max_tokens 1536, finish=length):
+    r1 (first request, cold): ttft 10142 ms, 43.34 tok/s, h1 43.03 /
+      h2 43.65 (decay -1.4%), SoC 47-48 -> peak 60 C (+12), fan 23%
+      flat, power 19 -> 49-57 W
+    r2 (warm, identical prompt): ttft 83 ms (prefix cache hit, bonus 1),
+      43.30 tok/s, h1 43.04 / h2 43.57 (decay -1.2%), SoC peak 61 C
+      (+13), fan 23% flat, power 54-66 W
+    CPU frequency: 3.2 GHz in every scrape, idle and load - zero
+    observable drop (the metric appears static/nominal).
+- VERDICT: NOT clock/thermal bound. Zero in-run decode decay (both
+  halves slightly faster), zero freq drop, SoC peak 61 C far below
+  throttle territory, fan never ramps, SoC power peaks ~66 W of a 350 W
+  system. The ~43 tok/s decode plateau is architectural: MoE decode
+  streams expert weights = memory-bandwidth bound, consistent with
+  prefill hitting ~98% of the compute floor while decode is ~10x
+  slower. There is no clock/thermal headroom to recover; lever retired.
+- Bonus 1 (relevant to lever #4): prefix cache confirmed live in
+  production. Identical 4104-token prompt: TTFT 10142 ms cold (r1) vs
+  83 ms warm (r2), and llamacpp:prompt_tokens_total advanced by only
+  r1's 4104 (r2 added 0 - the server recomputed nothing). The cold-TTFT
+  tax applies to novel prompts only; agent-style same-prefix traffic
+  gets near-zero TTFT.
+- Bonus 2: sustained decode measured 43.3 tok/s over 1536 tokens, above
+  the 41.5 tok/s screen warm baseline (different prompt + generation
+  length; not directly comparable, and not a regression).
+- Bonus 3 (instrumentation): cpu_frequency and fan metrics look static
+  (3.2 GHz / 23.05% in every scrape) - treat as nominal, not live;
+  temps and scaled watts are live and plausible (app calibration
+  comment: 22 W idle, 86 W while a 27B generates).
+- Limitations: (1) no GPU-side clock telemetry - GPU throttling inferred
+  from the shared APU domain + zero decay, not measured directly.
+  (2) Fan constant - cannot distinguish a flat fan curve from a static
+  reading (irrelevant: temps never approached throttling). (3) 2 rounds;
+  SoC plateaued ~60 C within 35 s, so true steady state was not fully
+  reached, but the direction is unambiguous. (4) r2's 83 ms TTFT is a
+  cache artifact, not a prefill measurement.
+- Final state: APR production running, untouched (read-only probe),
+  independently verified (env.txt = base 3 lines, no quit files,
+  promptTokens 4104 / predictedTokens 3072 = the two probe rounds).
+  Evidence: bench/clock-thermal-probe.json. Script:
+  bench/clock-thermal-probe.js.
