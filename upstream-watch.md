@@ -2421,3 +2421,54 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   regularly press the ~62.7k compaction point, or if #161 is re-run (its
   G-F trigger explicitly includes a -c 98304 follow-up). 128k would need
   the moe-6656 offset and demand beyond 77k first.
+
+**IQ3 quant campaign (2026-12-13 UTC) - START: shards verified, fit priced, PPSA99582 built.**
+- Request: a smarter model that stays abliterated/uncensored. Candidate: the
+  same Huihui merge re-quantized - huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-
+  GGUF, pinned revision f7b1234e80a023894ee468295b74b9660edbd48e,
+  unsloth/UD-IQ3_XXS. Shard 2 is byte-identical to production
+  (419b9385...808dc4b4), so the abliterated character is provably preserved;
+  only shard 1 is new. Same family, same stack, one rung up the quant ladder.
+- Downloads (both LFS digests match): shard 1 17214963808 B sha256
+  3a85f7f0f05de65cd2fded85d732eddeba26f4a8c5039ecc1ccc8911f3963834; shard 2
+  11520258240 B sha256 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4.
+- Header structure (64 MiB prefix parse, both quants): identical 911 tensor
+  names and dims on shard 1; only dtypes change. Expert ladder: 48x
+  IQ2_XXS->IQ3_XXS, 40x IQ2_XS->IQ3_S, 24x IQ2_S->IQ4_XS. Non-expert
+  attention/QKV tensors upgrade (Q4_K->Q8_0 mix). Shard 2 is one tensor
+  (per_layer_token_embd, IQ4_NL), unchanged. Tiled-kernel fast paths cover
+  IQ3_XXS/IQ3_S/IQ4_XS (ggml_tiled_supported), no slow-path fallback.
+- Exact byte deltas (GGUF offset-delta method; both shard-1 files carry the
+  identical 11006560 B tail gap, so the split is clean): expert +4865392640 B
+  (+4.531 GiB, NVMe-streamed), non-expert +473047040 B (+0.441 GiB, resident),
+  total +5338439680 B (+4.972 GiB). Shard 2: no delta.
+- Fit: pool free @ready measured 0.84-0.86 GiB on both APR arms; minus the
+  0.441 GiB resident growth that is ~0.41 GiB, below the 0.75 GiB floor.
+  Offset: --moe-cache-mib 7168->6656 (frees 512 MiB; projected ~0.91 GiB).
+  This deliberately differs from the context-review "keep 7168" note: here
+  the trim is forced by fit, and the larger expert set drops 7 GiB cache
+  coverage from ~77% to ~51% regardless. 6656 is the minimum trim clearing
+  the floor with margin; 6144 is the fallback if boot measures below floor.
+- Build PPSA99582 "PS5LM APR Uncensored IQ3": run 3077b023c6bcef5b. Packaged
+  args = production shape with only -m /app0/models/Qwen4-35B-A3B-UD-IQ3_XXS-
+  00001-of-00002.gguf and --moe-cache-mib 6656 changed (-c 69632, b/ub 512,
+  ngram-mod 32/128, np 1, ctxcp 1, fa, ctk q8_0, ctv q4_0 all unchanged).
+  eboot.bin 105487616 B sha256
+  effc2ed1294f32d833cd13c0d2806115584114faa7f056fea4fbc781c51e19e1; status.elf
+  sha256 a295125956a56800676e316f72af874a0f0daed58d73a8c69ed43975ed4caf00.
+  All model-build.sh relink anchors verified exact-1 before building; the
+  WSL tree (38c1cea + dirty docs/submodules only) was otherwise untouched.
+- Tooling extended for the new title: model-build.sh case branch; console.mjs
+  model list, titleName map, installed-size floor and per-title model path;
+  Pack.cs model list + quant-aware shard names; prod.mjs iq3 arm (pending
+  installed size); gate-iq3-pair.js - new paired gate: one session, seed
+  3662892709 (as apr-huihui-01/02), IQ2 fresh restart then IQ3 switch, cold
+  TTFT + matched prefill + cold/hot/warm screens + refusal probe on both
+  arms, production restored warm, config hashes before/after.
+- Plan: pack -> stage -> install alongside 99581 (free ID) -> metadata-only
+  verify (adoption precedent: skip the second full installed-image readback)
+  -> paired gate (ACTIVE 2/2, wave rc=0, pool >=0.75 GiB, arithmetic/tools/
+  vision) -> A/B quality comparison -> verdict appended here. Expect a rate
+  regression from the +23% expert bytes (measured, not assumed); the
+  decision criterion is whether the quality gain justifies it. Rollback =
+  switch back to PPSA99581; nothing about 99581's package or args changes.
