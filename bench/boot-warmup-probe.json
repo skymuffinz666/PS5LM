@@ -1,0 +1,45 @@
+{
+ "ts": "2026-12-13T03:07:24.051Z",
+ "change": "lever 5: boot warmup - first-vs-second novel-prompt TTFT",
+ "construction": "A = mkPrefix(4000) (knob-sweep identical), B = stride+1 (no cache reuse); max_tokens 8, first-delta TTFT",
+ "boots": [
+  {
+   "boot": 1,
+   "boot_s": 15.1,
+   "a_ttft_ms": 9875,
+   "b_ttft_ms": 6852,
+   "delta_ms": -3023,
+   "prompt_tokens": {
+    "before": 0,
+    "after_a": 4043,
+    "after_b": 8086,
+    "a_added": 4043,
+    "b_added": 4043
+   }
+  },
+  {
+   "boot": 2,
+   "boot_s": 15.1,
+   "a_ttft_ms": 9854,
+   "b_ttft_ms": 6856,
+   "delta_ms": -2998,
+   "prompt_tokens": {
+    "before": 0,
+    "after_a": 4043,
+    "after_b": 8086,
+    "a_added": 4043,
+    "b_added": 4043
+   }
+  }
+ ],
+ "common_prefix_words": 6,
+ "mean_a_ms": 9864.5,
+ "mean_b_ms": 6854,
+ "mean_delta_ms": -3010.5,
+ "per_boot_delta_ms": [
+  -3023,
+  -2998
+ ],
+ "verdict": "COLD TAX CONFIRMED (B faster by 3010.5 ms): first request pays extra; boot warmup would shift it to boot time; #5 justified (rebuild)",
+ "final_state": "APR production running"
+}
