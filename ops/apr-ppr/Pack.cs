@@ -26,7 +26,8 @@ var options = new ProsperoBuildOptions {
 };
 bool model = (options.TitleId == "PPSA99580" || options.TitleId == "PPSA99581" ||
     options.TitleId == "PPSA99582" || options.TitleId == "PPSA99583" ||
-    options.TitleId == "PPSA99584") &&
+    options.TitleId == "PPSA99584" || options.TitleId == "PPSA99585" ||
+    options.TitleId == "PPSA99586") &&
     options.ContentId == $"UP9000-{options.TitleId}_00-PS5LMAPRMODEL001";
 if (!model && (options.TitleId != "PPSA99579" || options.ContentId != "UP9000-PPSA99579_00-PS5LMAPRPROBE001"))
     throw new InvalidDataException("Unexpected diagnostic title");
@@ -39,7 +40,9 @@ if (model && (shards.Length != 2 || Directory.GetFiles(Path.Combine(src, "models
     throw new InvalidDataException("The two complete model shards are required");
 var quant = options.TitleId == "PPSA99584" ? "UD-IQ4_NL" :
     options.TitleId == "PPSA99583" ? "UD-IQ4_XS" :
-    options.TitleId == "PPSA99582" ? "UD-IQ3_XXS" : "UD-IQ2_XXS";
+    options.TitleId == "PPSA99582" ? "UD-IQ3_XXS" :
+    options.TitleId == "PPSA99585" ? "UD-IQ1_S" :
+    options.TitleId == "PPSA99586" ? "UD-IQ1_M" : "UD-IQ2_XXS";
 for (int i = 0; i < shards.Length; ++i) {
     var name = shards[i].GetProperty("file").GetString();
     if (name != $"Qwen4-35B-A3B-{quant}-0000{i + 1}-of-00002.gguf" ||

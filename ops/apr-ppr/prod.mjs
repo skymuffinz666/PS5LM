@@ -1,5 +1,5 @@
-// The IQ2 APR packages share one /v1/models ID; IQ3, IQ4 and IQ4NL differ. Check the live sandbox.
-// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup|original|huihui|iq3|iq4|iq4nl
+// The IQ2 APR packages share one /v1/models ID; IQ3, IQ4, IQ4NL, IQ1S and IQ1M differ. Check the live sandbox.
+// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup|original|huihui|iq3|iq4|iq4nl|iq1s|iq1m
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -8,24 +8,30 @@ const host = process.env.PS5_HOST || '192.168.1.44';
 const mgr = `http://${host}:8888/api/`, api = `http://${host}:8081/`;
 const root = '/data/PS5LM';
 const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581', iq3 = 'PPSA99582',
-  iq4 = 'PPSA99583', iq4nl = 'PPSA99584';
+  iq4 = 'PPSA99583', iq4nl = 'PPSA99584', iq1s = 'PPSA99585', iq1m = 'PPSA99586';
 const production = huihui;
 export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec',
-  [iq3]: '3077b023c6bcef5b', [iq4]: '7c8f27a8727f96ef', [iq4nl]: '1e6aeb1f0396f353' };
+  [iq3]: '3077b023c6bcef5b', [iq4]: '7c8f27a8727f96ef', [iq4nl]: '1e6aeb1f0396f353',
+  [iq1s]: '013564f4499793b6', [iq1m]: '9dfee4de60c9230b' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
   [huihui]: 'a61ff71b33c4629601ac570114058d886e6c487482fe9e188f940a317a4ceff5',
   [iq3]: 'a295125956a56800676e316f72af874a0f0daed58d73a8c69ed43975ed4caf00',
   [iq4]: 'e976687de7d62b94dcafa8ab77136d45b66ef0838b0957f76da4927b2d0a903c',
   [iq4nl]: 'b65958197ed0d4acfc48f7792ca44f11b27742c07515800b9390ee4bb6cdedd2',
+  [iq1s]: 'b43ff0186233039984ee101b1c94c3472db16f370195894ffcd8a739f251adcd',
+  [iq1m]: 'd37eef26a49c0beffe0fc4f5352881ed21a1216ebd91ed03ff9390df27862eb3',
   [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
 };
 const APR_MODEL = '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf';
 const APR_MODEL_IQ3 = '/app0/models/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf';
 const APR_MODEL_IQ4 = '/app0/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf';
 const APR_MODEL_IQ4NL = '/app0/models/Qwen4-35B-A3B-UD-IQ4_NL-00001-of-00002.gguf';
+const APR_MODEL_IQ1S = '/app0/models/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf';
+const APR_MODEL_IQ1M = '/app0/models/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf';
 const installedSizes = { [original]: 23446552576, [huihui]: 23446552576,
-  [iq3]: 28775153664, [iq4]: 32089833472, [iq4nl]: 33131397120 };
+  [iq3]: 28775153664, [iq4]: 32089833472, [iq4nl]: 33131397120,
+  [iq1s]: 21321482240, [iq1m]: 22396469248 };
 const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
 const enc = encodeURIComponent;
 
@@ -120,7 +126,8 @@ async function checkServer(id) {
   assert.ok(Object.hasOwn(launcherHashes, id), 'Unknown server title');
   assert.equal(await activeTitle(), id, 'Unexpected PS5LM sandbox');
   assert.equal(await modelId(), id === G1 ? G1_MODEL : id === iq3 ? APR_MODEL_IQ3
-    : id === iq4 ? APR_MODEL_IQ4 : id === iq4nl ? APR_MODEL_IQ4NL : APR_MODEL,
+    : id === iq4 ? APR_MODEL_IQ4 : id === iq4nl ? APR_MODEL_IQ4NL
+      : id === iq1s ? APR_MODEL_IQ1S : id === iq1m ? APR_MODEL_IQ1M : APR_MODEL,
     'Unexpected model');
 }
 
@@ -202,6 +209,8 @@ if (import.meta.main) {
   else if (action === 'iq3') await activate(iq3);
   else if (action === 'iq4') await activate(iq4);
   else if (action === 'iq4nl') await activate(iq4nl);
+  else if (action === 'iq1s') await activate(iq1s);
+  else if (action === 'iq1m') await activate(iq1m);
   else if (action === 'rollback') await activate(G1);
   else if (action === 'stop' || action === 'warmup') {
     const id = await activeTitle();
@@ -209,6 +218,6 @@ if (import.meta.main) {
     if (action === 'stop') await stop(id);
     else { await checkServer(id); await warmupApr(true); }
   } else {
-    throw Error('Expected status, start, stop, rollback, warmup, switch, original, huihui, iq3, iq4 or iq4nl');
+    throw Error('Expected status, start, stop, rollback, warmup, switch, original, huihui, iq3, iq4, iq4nl, iq1s or iq1m');
   }
 }
