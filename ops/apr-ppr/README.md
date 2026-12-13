@@ -160,11 +160,19 @@ active one. All arms use the same Huihui shards, 69632 context and projector.
 | A | PPSA99581 | `huihui` | ngram-mod 32/128 | 7168 |
 | B | PPSA99587 | `mtp2` | internal MTP, max 2 | 6656 |
 | C | PPSA99588 | `mtp1` | internal MTP, max 1 | 6656 |
-| D | PPSA99589 | `dflash2` | DFlash2 Q8_0, max 7 | 6656 |
+| D | PPSA99590 | `dflash2` | DFlash2 R2 Q8_0, max 7 | 5888 |
 
-Use the corresponding `ops/mtp-abc/in-iq2-<arm>` directory (lowercase)
-as the `model-build.sh` arguments source. For D the external draft is
-`/data/PS5LM/models/dflash-Qwen4-35B-A3B-Q8_0.gguf`. After each `install`,
+Use `ops/mtp-abc/in-iq2-b`, `in-iq2-c` and `in-iq2-d2` as the
+`model-build.sh` argument sources for B, C and D, respectively. The original
+DFlash2 title (PPSA99589) failed to load the dense draft because it inherited
+`--moe-stream`. R2 relinks a private `speculative.cpp` to clear that flag
+on the draft only. The target reads experts from the package; the dense
+draft is `/data/PS5LM/models/dflash-Qwen4-35B-A3B-Q8_0.gguf`. On activation,
+`prod.mjs` checks the DFlash2 initialization log, target APR, projector,
+context and 0.75 GiB ready floor before reporting success.
+
+Both original MTP titles fell below that floor and exited on subsequent long
+prompts. The default remains A. After each `install`,
 `node ops/apr-ppr/console.mjs <build-dir> unstage` removes the temporary
 package and retains the launcher. Use the build's `verified.json` for the
 installed size and `status.elf` for the launcher digest in `prod.mjs`.
@@ -248,7 +256,7 @@ the desktop StrataModels folder) opens a small live monitor for the console
 model serves or while it is stopped. The default compact view centres on
 throughput: current prefill and decode tok/s (windowed /slots progress
 deltas; the first tick and idle gaps show '-'), the active task's progress,
-queue depth, ngram speculation acceptance and /data free space. `--full`
+queue depth, draft acceptance and /data free space. `--full`
 adds the model, APR verdict, storage details and the tail of the running
 log (`apr-app.log` for the APR titles, `app.log` for G1, `--log NAME`
 overrides). With no title running the monitor keeps retrying and shows the

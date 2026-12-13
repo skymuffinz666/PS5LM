@@ -3,7 +3,7 @@
 // src/models/ and write shards.json per build dir (Pack.cs input).
 // Run from the repo root AFTER model-build.sh has created the build dirs.
 // Usage: node ops/tmp-iq2-shard-stage.js [build-dir ...]
-// Defaults to ops/mtp-abc/build-iq2-b, -c, -d (only dirs that exist).
+// Defaults to fresh ops/mtp-abc/build-iq2-b, -c, -d2 directories.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -32,17 +32,17 @@ for (const [p, want, size] of EXPECT) {
 
 let dirs = process.argv.slice(2);
 if (!dirs.length)
-  dirs = ['ops/mtp-abc/build-iq2-b', 'ops/mtp-abc/build-iq2-c', 'ops/mtp-abc/build-iq2-d']
-    .filter(d => fs.existsSync(path.join(d, 'run.txt')));
-if (!dirs.length) { console.log('No build dirs with run.txt; run model-build.sh first.'); process.exit(1); }
+  dirs = ['ops/mtp-abc/build-iq2-b', 'ops/mtp-abc/build-iq2-c', 'ops/mtp-abc/build-iq2-d2']
+    .filter(d => fs.existsSync(path.join(d, 'run.txt')) && !fs.existsSync(path.join(d, 'shards.json')));
+if (!dirs.length) { console.log('No new build dirs; run model-build.sh first.'); process.exit(1); }
 
 for (const dir of dirs) {
+  if (fs.existsSync(path.join(dir, 'shards.json'))) throw Error(`Already staged: ${dir}`);
   const models = path.join(dir, 'src', 'models');
   fs.mkdirSync(models, { recursive: true });
-  for (const [src, , size] of EXPECT) {
+  for (const [src] of EXPECT) {
     const dst = path.join(models, path.basename(src));
-    if (fs.existsSync(dst)) fs.rmSync(dst);
-    fs.linkSync(path.resolve(src), dst);
+    if (!fs.existsSync(dst)) fs.linkSync(path.resolve(src), dst);
   }
   const manifest = [];
   for (const [src, want, size] of EXPECT) {

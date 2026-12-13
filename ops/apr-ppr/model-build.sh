@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Relink the existing k6c+probe objects with private copies of main and llama-model.
+# Relink existing objects with private copies of main, llama-model and (for DFlash2) speculative.
 # No edits to the WSL checkout, its build outputs, or the production title.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -26,6 +26,7 @@ case "$id" in
     PPSA99587) name="PS5LM APR Uncensored IQ2 MTP2" ;;
     PPSA99588) name="PS5LM APR Uncensored IQ2 MTP1" ;;
     PPSA99589) name="PS5LM APR Uncensored IQ2 DFLASH2" ;;
+    PPSA99590) name="PS5LM APR Uncensored IQ2 DFLASH2 R2" ;;
     *) echo "Unexpected APR model title: $id" >&2; exit 1 ;;
 esac
 run=$(openssl rand -hex 8)
@@ -81,11 +82,26 @@ model = one(model, anchor, anchor + '''
         }''')
 (work / "llama-model.cpp").write_text(model)
 build = root / "build/app-ps5/llama"
-cmd = subprocess.check_output(["ninja", "-C", build, "-t", "commands",
-    "src/CMakeFiles/llama.dir/llama-model.cpp.o"], text=True).splitlines()[-1]
-flags = shlex.split(cmd)
-subprocess.run(flags[:flags.index("-MD")] + ["-c", work / "llama-model.cpp", "-o", work / "llama-model.cpp.o"],
-               cwd=build, check=True)
+def compile_private(target):
+    cmd = subprocess.check_output(["ninja", "-C", build, "-t", "commands", target],
+                                  text=True).splitlines()[-1]
+    flags = shlex.split(cmd)
+    obj = pathlib.Path(target).name
+    subprocess.run(flags[:flags.index("-MD")] + ["-c", work / obj.removesuffix(".o"), "-o", work / obj],
+                   cwd=build, check=True)
+
+compile_private("src/CMakeFiles/llama.dir/llama-model.cpp.o")
+if "--spec-type\ndraft-dflash2\n" in args:
+    # The target streams routed experts from /app0. The external dense draft
+    # has none; resetting only its cache size still fails the loader's check.
+    spec = (root / "third_party/llama.cpp/common/speculative.cpp").read_text()
+    anchor = "    if (has_block_draft) {\n        // per-seq output positions:"
+    spec = one(spec, anchor, r'''    if (has_block_draft) {
+        result.moe_stream = false;
+        LOG_INF("%s: dense block draft: moe_stream=0 (target=%d)\n", __func__, (int) params.moe_stream);
+        // per-seq output positions:''')
+    (work / "speculative.cpp").write_text(spec)
+    compile_private("common/CMakeFiles/llama-common.dir/speculative.cpp.o")
 PY
 cp "$build/llama/src/libllama.a" "$work/"
 "$sdk/bin/llvm-ar" rcs "$work/libllama.a" "$work/llama-model.cpp.o"
@@ -103,6 +119,12 @@ for f in "${radv_link_flags[@]}"; do
 done
 for f in sceAgcInit printf fprintf vprintf vfprintf puts fputs fputc putc putchar fwrite abort; do flags+=("--wrap=$f"); done
 mapfile -t libs < <(find "$build/llama" -name '*.a' ! -name libllama.a | sort)
+if [[ -f "$work/speculative.cpp.o" ]]; then
+    common="$build/llama/common/libllama-common.a"
+    cp "$common" "$work/libllama-common.a"
+    "$sdk/bin/llvm-ar" rcs "$work/libllama-common.a" "$work/speculative.cpp.o"
+    libs=("${libs[@]/#"$common"/"$work/libllama-common.a"}")
+fi
 obj=$build/obj
 stubs=$build/stubs
 "$sdk/bin/prospero-lld" "${radv_linker_script[@]}" --eh-frame-hdr "${flags[@]}" \

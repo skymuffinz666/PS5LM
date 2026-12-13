@@ -9,12 +9,15 @@ const mgr = `http://${host}:8888/api/`, api = `http://${host}:8081/`;
 const root = '/data/PS5LM';
 const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581', iq3 = 'PPSA99582',
   iq4 = 'PPSA99583', iq4nl = 'PPSA99584', iq1s = 'PPSA99585', iq1m = 'PPSA99586',
-  mtp2 = 'PPSA99587', mtp1 = 'PPSA99588', dflash2 = 'PPSA99589';
+  mtp2 = 'PPSA99587', mtp1 = 'PPSA99588';
+export const dflash2 = 'PPSA99590';
 const production = huihui;
 export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec',
   [iq3]: '3077b023c6bcef5b', [iq4]: '7c8f27a8727f96ef', [iq4nl]: '1e6aeb1f0396f353',
   [iq1s]: '013564f4499793b6', [iq1m]: '9dfee4de60c9230b',
-  [mtp2]: 'e53f0b342f14693a', [mtp1]: '793d03b1e4107e3f', [dflash2]: 'bb1f0a9dfce24c8e' };
+  [mtp2]: 'e53f0b342f14693a', [mtp1]: '793d03b1e4107e3f',
+  PPSA99589: 'bb1f0a9dfce24c8e', // R1 is still installed; recognize its sandbox but never launch it.
+  [dflash2]: '2ad9fa5e61342012' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
   [huihui]: 'a61ff71b33c4629601ac570114058d886e6c487482fe9e188f940a317a4ceff5',
@@ -25,7 +28,7 @@ const launcherHashes = {
   [iq1m]: 'd37eef26a49c0beffe0fc4f5352881ed21a1216ebd91ed03ff9390df27862eb3',
   [mtp2]: 'd6d2214163cdfebcc1391d6e32f4d3a9dbda5ac06dddf56549da43ccbb945aaa',
   [mtp1]: 'c4c65f4c54d1a90cff976a048ad8fb0b5228c3fde0e90cb4c23478d0480a4d59',
-  [dflash2]: '374bc96b0077b8cd57feb8fdb6bcd3e171697b6cc8fe93143b1ff0c1321b9c0e',
+  [dflash2]: 'ba064ef33ba3b4fb66cfa3d05c211fabbdb326f6b16d8a445cd063c61bbd105c',
   [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
 };
 const APR_MODEL = '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf';
@@ -105,7 +108,7 @@ async function waitFor(predicate, seconds) {
 }
 export async function activeTitle() {
   const { entries } = await get('list?path=' + enc('/mnt/sandbox'));
-  const active = entries.map(e => e.name.split('_')[0]).filter(id => Object.hasOwn(launcherHashes, id) || id === 'PPSA99579');
+  const active = entries.map(e => e.name.split('_')[0]).filter(id => Object.hasOwn(aprRuns, id) || id === G1 || id === 'PPSA99579');
   assert.ok(active.length <= 1, `Multiple PS5LM titles: ${active}`);
   return active[0] ?? null;
 }
@@ -129,12 +132,37 @@ async function idleQuiet() {
   }
 }
 async function checkServer(id) {
-  assert.ok(Object.hasOwn(launcherHashes, id), 'Unknown server title');
+  assert.ok(Object.hasOwn(aprRuns, id) || id === G1, 'Unknown server title');
   assert.equal(await activeTitle(), id, 'Unexpected PS5LM sandbox');
   assert.equal(await modelId(), id === G1 ? G1_MODEL : id === iq3 ? APR_MODEL_IQ3
     : id === iq4 ? APR_MODEL_IQ4 : id === iq4nl ? APR_MODEL_IQ4NL
       : id === iq1s ? APR_MODEL_IQ1S : id === iq1m ? APR_MODEL_IQ1M : APR_MODEL,
     'Unexpected model');
+}
+
+// A failed speculator can leave a healthy target-only server. Check the
+// current boot before a warmup or handover, without sending an inference.
+async function checkDflashBoot() {
+  const props = JSON.parse(await request(api + 'props'));
+  assert.equal(props.default_generation_settings?.n_ctx, 69632, 'Unexpected DFlash2 context');
+  assert.equal(props.modalities?.vision, true, 'DFlash2 booted without the projector');
+  const report = await text(`${root}/apr-${aprRuns[dflash2]}-engine.txt`);
+  assert.match(report, /VERDICT: ACTIVE \(2\/2 files/, 'IQ2 target streaming inactive');
+  let boot, pool;
+  const ready = await waitFor(async () => {
+    const log = await request(`http://${host}:8888/fs?path=${enc(`${root}/apr-app.log`)}`);
+    const start = log.lastIndexOf('ps5lm-app: arg --log-file');
+    if (start < 0) return false;
+    boot = log.slice(start);
+    pool = boot.match(/memory when ready: .*?pool free ([\d.]+) GiB/);
+    return !!pool;
+  }, 12);
+  assert.ok(ready, 'Missing memory reading for DFlash2 startup');
+  assert.ok(boot.includes('dense block draft: moe_stream=0 (target=1)'), 'Missing draft-only streaming fix');
+  assert.ok(boot.includes("adding speculative implementation 'draft-dflash2'"), 'DFlash2 did not initialize');
+  assert.doesNotMatch(boot, /failed to initialize speculative decoding context/);
+  console.log('DFlash2 initialized; IQ2 APR active, vision loaded, pool free:', pool[1], 'GiB');
+  assert.ok(Number(pool[1]) >= 0.75, 'DFlash2 below 0.75 GiB ready floor');
 }
 
 async function stop(id) {
@@ -153,12 +181,10 @@ async function stop(id) {
 
 // Benchmarks can request a fresh, cold launch. Normal starts always auto-warm APR.
 export async function activate(id, { restart = false, warm = true, switchTitle = true } = {}) {
-  assert.ok(Object.hasOwn(launcherHashes, id));
+  assert.ok(Object.hasOwn(launcherHashes, id), `No pinned launcher for ${id}`);
   const current = await activeTitle();
-  if (current === id && !restart) {
-    await checkServer(id);
-    console.log(id, 'already running');
-  } else {
+  const running = current === id && !restart;
+  if (!running) {
     assert.ok(!current || switchTitle, `${current} running; use switch`);
     const name = id === G1 ? `launch-${G1}.elf` :
       id === production ? 'launch-apr-production.elf' : `apr-${aprRuns[id]}.elf`;
@@ -192,9 +218,10 @@ export async function activate(id, { restart = false, warm = true, switchTitle =
     assert.ok(!entries.some(e => e.name === (id === G1 ? 'quit' : 'apr-quit')), 'Quit signal present');
     console.log('Launch:', id, await launch(name));
     assert.ok(await waitFor(healthy, 125), `${id} did not become ready`);
-    await checkServer(id);
-    console.log(id, 'ready');
   }
+  await checkServer(id);
+  if (id === dflash2) await checkDflashBoot();
+  console.log(id, running ? 'already running' : 'ready');
   if (warm && id !== G1) return warmupApr();
 }
 

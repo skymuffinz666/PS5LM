@@ -2,17 +2,17 @@
 // Arm A: PPSA99581 production ngram-mod (moe-cache 7168), fresh restart.
 // Arm B: PPSA99587 UD-IQ2_XXS self-MTP n-max 2 (moe-cache 6656).
 // Arm C: PPSA99588 UD-IQ2_XXS self-MTP n-max 1 (moe-cache 6656).
-// Arm D: PPSA99589 UD-IQ2_XXS DFlash2 Q8_0 drafter n-max 7 (moe-cache 6656,
+// Arm D: PPSA99590 UD-IQ2_XXS DFlash2 R2 Q8_0 drafter n-max 7 (moe-cache 5888,
 //        drafter /data/PS5LM/models/dflash-Qwen4-35B-A3B-Q8_0.gguf).
 // All four titles carry the same UD-IQ2_XXS shards and share one /v1/models
-// ID; arms differ only in the packaged apr-args.txt (and D's -md reference).
+// ID; D also clears inherited MoE streaming on its external dense draft.
 // Run from the repo root: node gate-iq2-spec.js [fresh-label] [b c d]
 // Each run starts with the production control, and restores it warm.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { cold, measure, preflight } from './ops/apr-ppr/model-gate.mjs';
-import { activate, activeTitle, aprRuns } from './ops/apr-ppr/prod.mjs';
+import { activate, activeTitle, aprRuns, dflash2 as D } from './ops/apr-ppr/prod.mjs';
 import { probe } from './bench/refusal-probe.mjs';
 
 const host = process.env.PS5_HOST || '192.168.1.44';
@@ -21,7 +21,7 @@ const root = '/data/PS5LM';
 const enc = encodeURIComponent;
 const [LABEL = 'apr-iq2-spec-01', ...selected] = process.argv.slice(2);
 const SEED = 3662892709;
-const A = 'PPSA99581', B = 'PPSA99587', C = 'PPSA99588', D = 'PPSA99589';
+const A = 'PPSA99581', B = 'PPSA99587', C = 'PPSA99588';
 const candidates = { b: B, c: C, d: D };
 const keys = selected.length ? selected : Object.keys(candidates);
 assert.ok(keys.every(k => Object.hasOwn(candidates, k)) && new Set(keys).size === keys.length,
@@ -31,7 +31,7 @@ const SHARDS = {
   [A]: 'deploy-162/apr-model-02/shards.json',
   [B]: 'ops/mtp-abc/build-iq2-b/shards.json',
   [C]: 'ops/mtp-abc/build-iq2-c/shards.json',
-  [D]: 'ops/mtp-abc/build-iq2-d/shards.json',
+  [D]: 'ops/mtp-abc/build-iq2-d2/shards.json',
 };
 const sha = data => createHash('sha256').update(data).digest('hex');
 

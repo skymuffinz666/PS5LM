@@ -14,7 +14,7 @@
 // The compact default view centres on throughput: current prefill/decode
 // tok/s from consecutive /slots progress samples (idle gaps and task
 // changes show '-' instead of diluting the rate), the active task's
-// progress, queue depth, ngram speculation acceptance and /data free
+// progress, queue depth, draft acceptance and /data free
 // space. The full view (--full) adds the model, APR verdict, storage
 // details and the running log tail.
 import { aprRuns, activeTitle } from './prod.mjs';
@@ -51,7 +51,7 @@ const yellow = s => paint('\x1b[33m', s);
 const red = s => paint('\x1b[31m', s);
 const dim = s => paint('\x1b[2m', s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const clock = () => new Date().toTimeString().slice(0, 8);
+const clock = () => new Date().toLocaleTimeString('en-US', { hour12: true });
 const trunc = (s, n = 158) => (s.length > n ? `${s.slice(0, n - 3)}...` : s);
 const num = v => { const x = +v; return Number.isFinite(x) ? x : null; };
 const fmtRate = v => (v === null || v === undefined ? '-' : v.toFixed(1));
@@ -234,7 +234,7 @@ function renderFull(s, rate) {
       L.push(`tokens:   prompt=${m.prompt}   predicted=${m.predicted}`);
       L.push(`speed:    prefill ${fmtRate(rate?.prefill)} tok/s   decode ${fmtRate(rate?.decode)} tok/s`);
       if (m.specDraft > 0) {
-        L.push(`spec:     ngram drafts=${m.specDraft} accepted=${m.specAcc} (${((100 * (m.specAcc ?? 0)) / m.specDraft).toFixed(1)}%)`);
+        L.push(`spec:     drafts=${m.specDraft} accepted=${m.specAcc} (${((100 * (m.specAcc ?? 0)) / m.specDraft).toFixed(1)}%)`);
       }
     }
     L.push(...slotLines(s));
