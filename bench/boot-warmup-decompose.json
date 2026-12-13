@@ -1,0 +1,52 @@
+{
+ "ts": "2026-12-13T03:11:18.837Z",
+ "change": "lever 5 decomposition: what warmup captures the ~3 s cold tax",
+ "baselines": {
+  "no_warmup_a_ms": 9864.5,
+  "full_similar_b_ms": 6854
+ },
+ "boots": [
+  {
+   "boot": 3,
+   "boot_s": 15.1,
+   "warm_label": "short-450w-stride2",
+   "warm_ttft_ms": 3489,
+   "a_ttft_ms": 7292,
+   "a_vs_no_warmup_ms": -2572.5,
+   "a_vs_full_similar_ms": 438,
+   "prompt_tokens": {
+    "before": 0,
+    "after_warm": 493,
+    "after_a": 4536,
+    "warm_added": 493,
+    "a_added": 4043
+   }
+  },
+  {
+   "boot": 4,
+   "boot_s": 15.1,
+   "warm_label": "full-repeated-prose",
+   "warm_ttft_ms": 10005,
+   "a_ttft_ms": 7133,
+   "a_vs_no_warmup_ms": -2731.5,
+   "a_vs_full_similar_ms": 279,
+   "prompt_tokens": {
+    "before": 0,
+    "after_warm": 4544,
+    "after_a": 8587,
+    "warm_added": 4544,
+    "a_added": 4043
+   }
+  }
+ ],
+ "warmup_prefix_divergence": {
+  "short": 6,
+  "full_diff": 6
+ },
+ "interpretation": [
+  "boot 3: SHORT warmup partial (A3 7292, between 6854 and 9864.5)",
+  "boot 4: FULL different-content warmup captures the tax (A4 7133) -> content match does NOT matter"
+ ],
+ "verdict": "boot 3: SHORT warmup partial (A3 7292, between 6854 and 9864.5) | boot 4: FULL different-content warmup captures the tax (A4 7133) -> content match does NOT matter",
+ "final_state": "APR production running"
+}

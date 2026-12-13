@@ -2164,3 +2164,56 @@ clock/thermal bound; the plateau is architectural) (2026-12-12).**
   promptTokens 4104 / predictedTokens 3072 = the two probe rounds).
   Evidence: bench/clock-thermal-probe.json. Script:
   bench/clock-thermal-probe.js.
+
+**Lever #5: boot warmup - DONE, COLD TAX CONFIRMED (~3.0 s on the first
+request); a warmup captures 85-91% of it (2026-12-13).**
+- Question (lever menu 5): does the first request after boot pay a cold
+  tax a boot-time warmup could shift? Measurement-first: boot -> request
+  A (first novel prompt) -> request B (second novel); retire #5 if B is
+  not meaningfully faster than A.
+- Probe (bench/boot-warmup-probe.js): 2 fresh boots (title restart = the
+  cold event; the app's ready point main.cpp:1353-1356 is the would-be
+  hook). A = standard mkPrefix(4000) one-word prompt (knob-sweep
+  construction, max_tokens 8, first-delta TTFT); B = same length,
+  stride+1 prefix (verified 6-word common prefix -> no cache confound).
+  First-request guard each boot (A must be the first request).
+- Results: A 9875/9854 ms, B 6852/6856 ms -> delta -3023/-2998 ms (the
+  two boots agree within 25 ms). prompt_tokens_total advanced +4043 for
+  BOTH A and B -> B fully recomputed; the speedup is real warm-engine
+  prefill (~590 tok/s vs ~410 cold), not a cache artifact. COLD TAX
+  CONFIRMED, 10x the pre-registered 300 ms adoption bar.
+- Decomposition (bench/boot-warmup-decompose.js): what kind of warmup
+  captures the tax?
+    boot 3 SHORT warmup (493 tok, stride+2, warmup TTFT 3489 ms):
+      A3 7292 ms -> captures 2572 ms (85%); the warmup itself is
+      init-dominated (493 tok took 3.5 s).
+    boot 4 FULL different-content warmup (4544 tok repeated prose,
+      warmup TTFT 10005 ms): A4 7133 ms -> captures 2731 ms (91%).
+    -> the tax is ~85-91% content-independent one-time init + general
+    engine warmup; content match (expert-cache distribution) adds only
+    a ~200-450 ms residual on top.
+- VERDICT: #5 JUSTIFIED. A ~500-token synthetic warmup at the ready
+  point captures ~85% of the ~3 s tax for ~3.5 s of boot-time cost; the
+  first user request drops 9.9 -> ~7.3 s.
+- Tradeoff: a user querying within ~3.5 s of boot is ~0.9 s WORSE (the
+  request defers behind the warmup: 3.5 + 7.3 = 10.8 vs 9.9 without);
+  users querying later - the always-on home-server pattern - are ~2.6 s
+  better. Net win for the target deployment.
+- Side finding: warm-engine novel-prompt prefill ran ~590 tok/s (B
+  baseline), ABOVE the previously recorded 456.5 tok/s prefill and the
+  466.9 tok/s "compute floor" - the floor estimate is wrong or was
+  measured under different conditions; it deserves a dedicated
+  re-measurement. After a full different-content warmup, P1 still runs
+  567 tok/s (the content-similarity residual).
+- Implementation options: (a) zero-rebuild ops warmup - fire a synthetic
+  ~500-token request at health after title launch (adoptable on the lab
+  console today, reversible, no package rebuild); (b) in-app hook at
+  main.cpp:1353-1356 (upstream PR material; needs a package rebuild +
+  gate). Blocking-vs-background is a design choice: background keeps
+  ready fast but defers an immediate query; blocking guarantees a warm
+  first request but delays ready ~3.5 s.
+- Final state: APR production running, independently verified after both
+  probes (no env changes, no console reboot; env.txt = base 3 lines, no
+  quit files). Evidence: bench/boot-warmup-probe.json +
+  bench/boot-warmup-decompose.json. Scripts: bench/boot-warmup-probe.js
+  + bench/boot-warmup-decompose.js.
