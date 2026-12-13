@@ -1,0 +1,223 @@
+{
+ "ts": "2026-12-13T01:28:28.407Z",
+ "change": "speculation A/B on G1 (ngram-mod vs off vs n-max 32)",
+ "samples": [
+  {
+   "config": "A-ngram128",
+   "round": 1,
+   "boot_s": 39.6,
+   "ttft_ms": 16475,
+   "wall_s": 28.51,
+   "pred_tok_s": 21.27,
+   "rate_source": "server-timings",
+   "server_timings": {
+    "cache_n": 0,
+    "prompt_n": 4071,
+    "prompt_ms": 16471.145,
+    "prompt_per_token_ms": 4.045970277573078,
+    "prompt_per_second": 247.1595022689679,
+    "predicted_n": 256,
+    "predicted_ms": 12035.95,
+    "predicted_per_token_ms": 47.19980392156863,
+    "predicted_per_second": 21.186528691129492
+   },
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 4071,
+    "total_tokens": 4327,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   },
+   "content_chars": 1214
+  },
+  {
+   "config": "B-spec-off",
+   "round": 1,
+   "boot_s": 34.6,
+   "ttft_ms": 16597,
+   "wall_s": 28.66,
+   "pred_tok_s": 21.22,
+   "rate_source": "server-timings",
+   "server_timings": {
+    "cache_n": 0,
+    "prompt_n": 4071,
+    "prompt_ms": 16589.129,
+    "prompt_per_token_ms": 4.074951854581184,
+    "prompt_per_second": 245.4016723843669,
+    "predicted_n": 256,
+    "predicted_ms": 12061.906,
+    "predicted_per_token_ms": 47.301592156862746,
+    "predicted_per_second": 21.140937427302116
+   },
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 4071,
+    "total_tokens": 4327,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   },
+   "content_chars": 1214
+  },
+  {
+   "config": "C-ngram32",
+   "round": 1,
+   "boot_s": 39.6,
+   "ttft_ms": 16584,
+   "wall_s": 28.61,
+   "pred_tok_s": 21.28,
+   "rate_source": "server-timings",
+   "server_timings": {
+    "cache_n": 0,
+    "prompt_n": 4071,
+    "prompt_ms": 16580.625,
+    "prompt_per_token_ms": 4.07286293294031,
+    "prompt_per_second": 245.52753590410492,
+    "predicted_n": 256,
+    "predicted_ms": 12028.397,
+    "predicted_per_token_ms": 47.17018431372549,
+    "predicted_per_second": 21.199832363364795
+   },
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 4071,
+    "total_tokens": 4327,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   },
+   "content_chars": 1214
+  },
+  {
+   "config": "C-ngram32",
+   "round": 2,
+   "boot_s": 39.6,
+   "ttft_ms": 16548,
+   "wall_s": 28.54,
+   "pred_tok_s": 21.35,
+   "rate_source": "server-timings",
+   "server_timings": {
+    "cache_n": 0,
+    "prompt_n": 4071,
+    "prompt_ms": 16540.7,
+    "prompt_per_token_ms": 4.063055760255466,
+    "prompt_per_second": 246.12017629241808,
+    "predicted_n": 256,
+    "predicted_ms": 11991.879,
+    "predicted_per_token_ms": 47.02697647058824,
+    "predicted_per_second": 21.264390676390246
+   },
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 4071,
+    "total_tokens": 4327,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   },
+   "content_chars": 1214
+  },
+  {
+   "config": "B-spec-off",
+   "round": 2,
+   "boot_s": 39.6,
+   "ttft_ms": 16479,
+   "wall_s": 28.46,
+   "pred_tok_s": 21.36,
+   "rate_source": "server-timings",
+   "server_timings": {
+    "cache_n": 0,
+    "prompt_n": 4071,
+    "prompt_ms": 16477.05,
+    "prompt_per_token_ms": 4.047420781134856,
+    "prompt_per_second": 247.0709259242401,
+    "predicted_n": 256,
+    "predicted_ms": 11985.733,
+    "predicted_per_token_ms": 47.002874509803924,
+    "predicted_per_second": 21.27529455228145
+   },
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 4071,
+    "total_tokens": 4327,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   },
+   "content_chars": 1214
+  },
+  {
+   "config": "A-ngram128",
+   "round": 2,
+   "boot_s": 34.6,
+   "ttft_ms": 16532,
+   "wall_s": 28.62,
+   "pred_tok_s": 21.17,
+   "rate_source": "server-timings",
+   "server_timings": {
+    "cache_n": 0,
+    "prompt_n": 4071,
+    "prompt_ms": 16524.749,
+    "prompt_per_token_ms": 4.059137558339474,
+    "prompt_per_second": 246.35775103149828,
+    "predicted_n": 256,
+    "predicted_ms": 12090.606,
+    "predicted_per_token_ms": 47.41414117647059,
+    "predicted_per_second": 21.09075425996017
+   },
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 4071,
+    "total_tokens": 4327,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   },
+   "content_chars": 1214
+  }
+ ],
+ "original_args": "-m\n/data/PS5LM/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf\n--mmproj\n/data/PS5LM/models/mmproj-F16.gguf\n-ngl\n999\n-fit\noff\n-lm\nnone\n-lzm\noff\n--moe-stream\n--moe-cache-mib\n7168\n-c\n69632\n-fa\non\n-ctk\nq8_0\n-ctv\nq4_0\n-b\n512\n-ub\n512\n--spec-type\nngram-mod\n--spec-ngram-mod-n-max\n128\n--spec-ngram-mod-n-min\n32\n-np\n1\n-ctxcp\n1\n-cram\n0\n--host\n0.0.0.0\n--port\n8081\n",
+ "g1_boot_s": 39.6,
+ "results": {
+  "A-ngram128": {
+   "pred_tok_s": [
+    21.27,
+    21.17
+   ],
+   "ttft_ms": [
+    16475,
+    16532
+   ],
+   "mean_pred": 21.22
+  },
+  "B-spec-off": {
+   "pred_tok_s": [
+    21.22,
+    21.36
+   ],
+   "ttft_ms": [
+    16597,
+    16479
+   ],
+   "mean_pred": 21.29
+  },
+  "C-ngram32": {
+   "pred_tok_s": [
+    21.28,
+    21.35
+   ],
+   "ttft_ms": [
+    16584,
+    16548
+   ],
+   "mean_pred": 21.32
+  }
+ },
+ "verdict": [
+  "spec off vs ngram128: 0.07 tok/s",
+  "ngram32 vs ngram128: 0.10 tok/s"
+ ],
+ "apr_boot_s": 25.1,
+ "final_state": "APR production running; app-args.txt restored"
+}

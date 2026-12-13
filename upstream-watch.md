@@ -2059,3 +2059,47 @@ bench/apr-ea5fa51d38cddee6-launch.json. No confirmed platform-specific cause.
 - Final state: base env restored + APR production running, independently
   verified. Evidence: bench/apr-knob-sweep.json. Script:
   bench/apr-knob-sweep.js (pre-registered protocol + safety fixes).
+
+**Lever #2: speculation A/B on G1 - DONE, NET ZERO (speculation is inert)
+(2026-12-12).**
+- Question (lever menu 2b): is ngram-mod NET-NEGATIVE at this model's
+  draft-acceptance rate? Prod APR log shows acceptance 0.0-13.3% (one
+  request 0/128 drafted) - speculation contributes ~nothing.
+- Testbed: G1 (PPSA99575), zero rebuild - G1 reads llama-server args from
+  /data/PS5LM/app-args.txt at runtime (main.cpp:10). APR bakes its args
+  into the 23.4 GB package, so an A/B on APR itself would need 3 rebuilds.
+  Confirmed empirically that APR ignores app-args.txt (it was running the
+  /app0 model while app-args.txt pointed at /data). CAVEAT: G1's decode
+  path (pread, ~35 tok/s warm) differs from APR's (DMA, ~41 tok/s), so
+  this measures the overhead on a proxy; the APR acceptance data
+  independently supports "speculation is not helping".
+- Design: A = ngram-mod n-max 128 (prod), B = spec removed, C = n-max 32.
+  2 rounds (A,B,C / C,B,A reversed). Sustained-decode prompt (>=300 words
+  asked, max_tokens 256) so ngram-mod n-min 32 activates. Instrument
+  verified: chars 1214 = 256 tokens. (First run's one-word prompt produced
+  ~2 tokens, leaving ngram-mod dormant - killed and fixed before data.)
+- Results (predicted tok/s, 2-round mean; all chars 1214):
+    A-ngram128  21.22 (21.27/21.17)   ttft 16475/16532 ms
+    B-spec-off  21.29 (21.22/21.36)   ttft 16597/16479 ms
+    C-ngram32   21.32 (21.28/21.35)   ttft 16584/16548 ms
+    spec off vs ngram128: +0.07 tok/s (0.3%) - noise
+    ngram32 vs ngram128: +0.10 tok/s (0.5%) - noise
+  TTFT identical across configs (~16.5 s) - sanity check passes (spec
+  does not touch prefill).
+- VERDICT: NET ZERO. ngram-mod neither helps nor hurts; decode is identical
+  with spec on/off/32. At 0-13% acceptance the draft+verify overhead is a
+  wash: the verify pass is near-free (GPU headroom) but the benefit needs
+  accepted drafts, which are rare.
+- Decision: LEAVE ngram-mod as-is (removal = package rebuild for zero
+  perf gain). The speculation direction is CLOSED: ngram-mod net zero,
+  n-max tuning net zero, MTP a documented dead end (2.4x slower, ~858 MiB
+  draft bank squeezes the MoE cache below the 5.7 GiB working set). No
+  speculation lever pays on this model.
+- Caveats: (1) G1 proxy - a direct APR overhead measurement needs a
+  rebuild; not done (prod acceptance data suffices). (2) G1's minimal
+  llama.log (93 lines, no spec stats) could not confirm drafting on the
+  benchmark; relied on the prod 0/128-drafted evidence instead. (3) The
+  first A/B run was killed (one-word prompt -> 2-token generation).
+- Final state: APR production running, app-args.txt restored to prod
+  ARGS_A, independently verified. Evidence: bench/spec-ab-g1.json.
+  Script: bench/spec-ab-g1.js. Restore utility: bench/restore-apr.js.
