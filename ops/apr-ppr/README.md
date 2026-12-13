@@ -158,11 +158,11 @@ active one. All arms use the same Huihui shards, 69632 context and projector.
 | Arm | Title | `prod.mjs` command | Draft | Expert cache (MiB) |
 | --- | --- | --- | --- | ---: |
 | A | PPSA99581 | `huihui` | ngram-mod 32/128 | 7168 |
-| B | PPSA99587 | `mtp2` | internal MTP, max 2 | 6656 |
-| C | PPSA99588 | `mtp1` | internal MTP, max 1 | 6656 |
+| B | PPSA99592 | `mtp2` | internal MTP R2, max 2 | 5888 |
+| C | PPSA99591 | `mtp1` | internal MTP R2, max 1 | 5888 |
 | D | PPSA99590 | `dflash2` | DFlash2 R2 Q8_0, max 7 | 5888 |
 
-Use `ops/mtp-abc/in-iq2-b`, `in-iq2-c` and `in-iq2-d2` as the
+Use `ops/mtp-abc/in-iq2-b2`, `in-iq2-c2` and `in-iq2-d2` as the
 `model-build.sh` argument sources for B, C and D, respectively. The original
 DFlash2 title (PPSA99589) failed to load the dense draft because it inherited
 `--moe-stream`. R2 relinks a private `speculative.cpp` to clear that flag
@@ -172,7 +172,9 @@ draft is `/data/PS5LM/models/dflash-Qwen4-35B-A3B-Q8_0.gguf`. On activation,
 context and 0.75 GiB ready floor before reporting success.
 
 Both original MTP titles fell below that floor and exited on subsequent long
-prompts. The default remains A. After each `install`,
+prompts. MTP R2 also skips an optional prompt checkpoint if its allocation
+fails. It does not suppress allocation failures during inference. The default
+remains A. After each `install`,
 `node ops/apr-ppr/console.mjs <build-dir> unstage` removes the temporary
 package and retains the launcher. Use the build's `verified.json` for the
 installed size and `status.elf` for the launcher digest in `prod.mjs`.

@@ -27,6 +27,8 @@ case "$id" in
     PPSA99588) name="PS5LM APR Uncensored IQ2 MTP1" ;;
     PPSA99589) name="PS5LM APR Uncensored IQ2 DFLASH2" ;;
     PPSA99590) name="PS5LM APR Uncensored IQ2 DFLASH2 R2" ;;
+    PPSA99591) name="PS5LM APR Uncensored IQ2 MTP1 R2" ;;
+    PPSA99592) name="PS5LM APR Uncensored IQ2 MTP2 R2" ;;
     *) echo "Unexpected APR model title: $id" >&2; exit 1 ;;
 esac
 run=$(openssl rand -hex 8)
@@ -102,6 +104,19 @@ if "--spec-type\ndraft-dflash2\n" in args:
         // per-seq output positions:''')
     (work / "speculative.cpp").write_text(spec)
     compile_private("common/CMakeFiles/llama-common.dir/speculative.cpp.o")
+if tid in ("PPSA99591", "PPSA99592"):
+    # The prompt batch is already populated here. An optional snapshot
+    # must not release the slot before slot_batched is assigned.
+    server = (root / "third_party/llama.cpp/tools/server/server-context.cpp").read_text()
+    call = "create_checkpoint(slot, n_tokens_cur, pos_min, pos_max, sys_ckpt, sys_ckpt);"
+    server = one(server, call, r'''try {
+                            create_checkpoint(slot, n_tokens_cur, pos_min, pos_max, sys_ckpt, sys_ckpt);
+                        } catch (const std::bad_alloc &) {
+                            if (sys_ckpt) throw;
+                            SLT_WRN(slot, "skipping optional prompt checkpoint at %d: allocation failed\n", (int) n_tokens_start);
+                        }''')
+    (work / "server-context.cpp").write_text(server)
+    compile_private("tools/server/CMakeFiles/server-context.dir/server-context.cpp.o")
 PY
 cp "$build/llama/src/libllama.a" "$work/"
 "$sdk/bin/llvm-ar" rcs "$work/libllama.a" "$work/llama-model.cpp.o"
@@ -119,6 +134,12 @@ for f in "${radv_link_flags[@]}"; do
 done
 for f in sceAgcInit printf fprintf vprintf vfprintf puts fputs fputc putc putchar fwrite abort; do flags+=("--wrap=$f"); done
 mapfile -t libs < <(find "$build/llama" -name '*.a' ! -name libllama.a | sort)
+if [[ -f "$work/server-context.cpp.o" ]]; then
+    server="$build/llama/tools/server/libserver-context.a"
+    cp "$server" "$work/libserver-context.a"
+    "$sdk/bin/llvm-ar" rcs "$work/libserver-context.a" "$work/server-context.cpp.o"
+    libs=("${libs[@]/#"$server"/"$work/libserver-context.a"}")
+fi
 if [[ -f "$work/speculative.cpp.o" ]]; then
     common="$build/llama/common/libllama-common.a"
     cp "$common" "$work/libllama-common.a"

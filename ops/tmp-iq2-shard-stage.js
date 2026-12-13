@@ -3,7 +3,7 @@
 // src/models/ and write shards.json per build dir (Pack.cs input).
 // Run from the repo root AFTER model-build.sh has created the build dirs.
 // Usage: node ops/tmp-iq2-shard-stage.js [build-dir ...]
-// Defaults to fresh ops/mtp-abc/build-iq2-b, -c, -d2 directories.
+// Defaults to fresh ops/mtp-abc/build-iq2-b2, -c2, -d2 directories.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -32,7 +32,7 @@ for (const [p, want, size] of EXPECT) {
 
 let dirs = process.argv.slice(2);
 if (!dirs.length)
-  dirs = ['ops/mtp-abc/build-iq2-b', 'ops/mtp-abc/build-iq2-c', 'ops/mtp-abc/build-iq2-d2']
+  dirs = ['ops/mtp-abc/build-iq2-b2', 'ops/mtp-abc/build-iq2-c2', 'ops/mtp-abc/build-iq2-d2']
     .filter(d => fs.existsSync(path.join(d, 'run.txt')) && !fs.existsSync(path.join(d, 'shards.json')));
 if (!dirs.length) { console.log('No new build dirs; run model-build.sh first.'); process.exit(1); }
 

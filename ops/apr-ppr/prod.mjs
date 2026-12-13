@@ -8,15 +8,15 @@ const host = process.env.PS5_HOST || '192.168.1.44';
 const mgr = `http://${host}:8888/api/`, api = `http://${host}:8081/`;
 const root = '/data/PS5LM';
 const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581', iq3 = 'PPSA99582',
-  iq4 = 'PPSA99583', iq4nl = 'PPSA99584', iq1s = 'PPSA99585', iq1m = 'PPSA99586',
-  mtp2 = 'PPSA99587', mtp1 = 'PPSA99588';
-export const dflash2 = 'PPSA99590';
+  iq4 = 'PPSA99583', iq4nl = 'PPSA99584', iq1s = 'PPSA99585', iq1m = 'PPSA99586';
+export const dflash2 = 'PPSA99590', mtp1 = 'PPSA99591', mtp2 = 'PPSA99592';
 const production = huihui;
 export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec',
   [iq3]: '3077b023c6bcef5b', [iq4]: '7c8f27a8727f96ef', [iq4nl]: '1e6aeb1f0396f353',
   [iq1s]: '013564f4499793b6', [iq1m]: '9dfee4de60c9230b',
-  [mtp2]: 'e53f0b342f14693a', [mtp1]: '793d03b1e4107e3f',
-  PPSA99589: 'bb1f0a9dfce24c8e', // R1 is still installed; recognize its sandbox but never launch it.
+  // R1 titles remain installed; recognize their sandboxes but never launch them.
+  PPSA99587: 'e53f0b342f14693a', PPSA99588: '793d03b1e4107e3f', PPSA99589: 'bb1f0a9dfce24c8e',
+  [mtp2]: '398c6ef0f0d9dab4', [mtp1]: '16371f8472aaf861',
   [dflash2]: '2ad9fa5e61342012' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
@@ -26,8 +26,8 @@ const launcherHashes = {
   [iq4nl]: 'b65958197ed0d4acfc48f7792ca44f11b27742c07515800b9390ee4bb6cdedd2',
   [iq1s]: 'b43ff0186233039984ee101b1c94c3472db16f370195894ffcd8a739f251adcd',
   [iq1m]: 'd37eef26a49c0beffe0fc4f5352881ed21a1216ebd91ed03ff9390df27862eb3',
-  [mtp2]: 'd6d2214163cdfebcc1391d6e32f4d3a9dbda5ac06dddf56549da43ccbb945aaa',
-  [mtp1]: 'c4c65f4c54d1a90cff976a048ad8fb0b5228c3fde0e90cb4c23478d0480a4d59',
+  [mtp2]: 'b1a838cecd3f37d711051a514ef0b9aa71c4767a82add56af150d645ea09cca7',
+  [mtp1]: '95ac6709e8a859c9b92944e2e7442112b9e3eefdef1276273f0a904670bdc524',
   [dflash2]: 'ba064ef33ba3b4fb66cfa3d05c211fabbdb326f6b16d8a445cd063c61bbd105c',
   [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
 };
@@ -142,11 +142,11 @@ async function checkServer(id) {
 
 // A failed speculator can leave a healthy target-only server. Check the
 // current boot before a warmup or handover, without sending an inference.
-async function checkDflashBoot() {
+async function checkSpecBoot(id) {
   const props = JSON.parse(await request(api + 'props'));
-  assert.equal(props.default_generation_settings?.n_ctx, 69632, 'Unexpected DFlash2 context');
-  assert.equal(props.modalities?.vision, true, 'DFlash2 booted without the projector');
-  const report = await text(`${root}/apr-${aprRuns[dflash2]}-engine.txt`);
+  assert.equal(props.default_generation_settings?.n_ctx, 69632, 'Unexpected IQ2 context');
+  assert.equal(props.modalities?.vision, true, 'IQ2 booted without the projector');
+  const report = await text(`${root}/apr-${aprRuns[id]}-engine.txt`);
   assert.match(report, /VERDICT: ACTIVE \(2\/2 files/, 'IQ2 target streaming inactive');
   let boot, pool;
   const ready = await waitFor(async () => {
@@ -157,12 +157,21 @@ async function checkDflashBoot() {
     pool = boot.match(/memory when ready: .*?pool free ([\d.]+) GiB/);
     return !!pool;
   }, 12);
-  assert.ok(ready, 'Missing memory reading for DFlash2 startup');
-  assert.ok(boot.includes('dense block draft: moe_stream=0 (target=1)'), 'Missing draft-only streaming fix');
-  assert.ok(boot.includes("adding speculative implementation 'draft-dflash2'"), 'DFlash2 did not initialize');
-  assert.doesNotMatch(boot, /failed to initialize speculative decoding context/);
-  console.log('DFlash2 initialized; IQ2 APR active, vision loaded, pool free:', pool[1], 'GiB');
-  assert.ok(Number(pool[1]) >= 0.75, 'DFlash2 below 0.75 GiB ready floor');
+  assert.ok(ready, 'Missing memory reading for IQ2 startup');
+  const args = boot.split(/\r?\n/).filter(l => l.includes('ps5lm-app: arg ')).map(l => l.split('ps5lm-app: arg ')[1]);
+  const value = flag => args[args.lastIndexOf(flag) + 1];
+  assert.equal(value('--moe-cache-mib'), '5888');
+  assert.equal(value('--spec-draft-n-max'), id === mtp1 ? '1' : id === mtp2 ? '2' : '7');
+  if (id === dflash2) {
+    assert.ok(boot.includes('dense block draft: moe_stream=0 (target=1)'), 'Missing draft-only streaming fix');
+    assert.ok(boot.includes("adding speculative implementation 'draft-dflash2'"), 'DFlash2 did not initialize');
+  } else {
+    assert.ok(boot.includes('creating MTP draft context against the target model'), 'Missing MTP context');
+  }
+  assert.ok(!/failed to initialize speculative decoding context|speculative decoding not supported/.test(boot),
+    'Speculative decoding unavailable');
+  console.log(id, 'IQ2 APR active, vision loaded, pool free:', pool[1], 'GiB');
+  assert.ok(Number(pool[1]) >= 0.75, `${id} below 0.75 GiB ready floor`);
 }
 
 async function stop(id) {
@@ -220,7 +229,7 @@ export async function activate(id, { restart = false, warm = true, switchTitle =
     assert.ok(await waitFor(healthy, 125), `${id} did not become ready`);
   }
   await checkServer(id);
-  if (id === dflash2) await checkDflashBoot();
+  if ([dflash2, mtp1, mtp2].includes(id)) await checkSpecBoot(id);
   console.log(id, running ? 'already running' : 'ready');
   if (warm && id !== G1) return warmupApr();
 }
