@@ -5,8 +5,9 @@ Status: PROVEN, CONFIRMED AND ADOPTED as production on the lab console
 inference gate passed; the pre-registered paired confirmation confirmed the
 win: G1 15630.5 ms vs APR 9880.5 ms cold-TTFT averages, delta -5750 ms
 (criterion -100 ms), drift ruled out (`bench/paired-apr-model.json`).
-Production is now PPSA99580 (APR-served, packaged model); G1 (PPSA99575)
-is the verified rollback. Session history: `upstream-watch.md` (ASCII).
+Production is now PPSA99581 (Huihui Qwen4-35B-A3B Abliterated, UD-IQ2_XXS).
+PPSA99580 and the loose G1 weights were retired on 2026-12-13 UTC.
+Session history: `upstream-watch.md` (ASCII).
 Workflow commands: `ops/apr-ppr/README.md`.
 
 ## What was unlocked
@@ -136,8 +137,8 @@ The engine keeps a POSIX pread fallback when resolution yields 0 files.
    pkg and the title relaunched, served the model and passed the regression
    battery. The installed image is self-contained; the local pkg stays only
    as a rebuild artifact.
-6. ONE TITLE AT A TIME. PPSA99575 (production), PPSA99579 (diagnostic),
-   PPSA99580 (model candidate) cannot run simultaneously. FPKG launch needs
+6. ONE TITLE AT A TIME. PPSA99575 (G1), PPSA99579 (diagnostic) and the APR
+   model titles (PPSA99580/99581) cannot run simultaneously. FPKG launch needs
    the kstuff FPKG patch active. Never force-close production; wait for a
    quiet window (20 s idle, zero processing/deferred, stable counters).
 7. TIMING HONESTY: microbenchmark timings exclude warmup, byte comparison and
@@ -164,9 +165,8 @@ The engine keeps a POSIX pread fallback when resolution yields 0 files.
 - `paired-apr-model.js` - paired G1-vs-candidate TTFT confirmation
 - Evidence: `bench/apr-*-launch.json`, `bench/apr-model-01.json`,
   `bench/paired-apr-model.json`
-- Rollback: `deploy-162/apr-rollback-1797112563383/` (verified G1 eboot,
-  launcher, env, args, model selection - restore and verify before/after any
-  title experiment)
+- G1 configuration archive: `deploy-162/apr-rollback-1797112563383/`
+  (verified eboot, launcher, env, args and model selection; no weights)
 
 ## Reuse checklist for other workloads ("the rest of the console")
 
@@ -178,28 +178,36 @@ The engine keeps a POSIX pread fallback when resolution yields 0 files.
 5. Gate any adoption: correctness battery first, then matched rate
    measurements against a same-session baseline, then paired confirmation.
 
-## Adoption status: ADOPTED 2026-12-12
+## Production: Huihui APR, 2026-12-13 UTC
 
-- Production: PPSA99580, launched via /data/PS5LM/launch-apr-production.elf
-  (byte-identical copy of the run's status.elf, SHA-256 06973677...981f07).
-  Model served from /app0/models via APR. Control surface:
-  `node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch`.
-- Adoption verification: quiet-window switch, health + model-path check,
-  fresh engine report ACTIVE 2/2, regression battery passed twice - once
-  after the switch (bench/battery-159-apr-prod-adopt.json) and once after
-  deleting the staged source pkg and relaunching
-  (bench/battery-159-apr-prod-nopkg.json). Build b12641-d2bceda3d.
-- Rollback: PPSA99575 (G1) untouched; `prod.mjs rollback` restores it via
-  launch-PPSA99575.elf. G1 backup set:
-  deploy-162/apr-rollback-1797112563383/. The /data/PS5LM/models GGUF
-  shards are KEPT until APR production has soaked (G1 rollback dependency);
-  mmproj-F16.gguf is used by BOTH paths - never delete it.
+- PPSA99581, run `1af61b5b344742ec`, launched via
+  `/data/PS5LM/launch-apr-production.elf` (launcher SHA-256 `a61ff71b...7a4ceff5`).
+  Control with `node ops/apr-ppr/prod.mjs status|start|stop|switch|warmup`.
+- The original APR speedup above was measured with the stock model. The
+  owner accepted the separate weight comparison: hot decode +11.02%, cold
+  unchanged, prefill -0.51%, warm decode -2.29% versus stock APR
+  (`bench/apr-huihui-02.json`). The strict rate gate remains recorded as HOLD.
+- The staged package passed SHA-256; the installed image was checked by
+  metadata and size only. After removing the installer, stock title and loose
+  shards, the production launcher booted with APR ACTIVE 2/2, 0.86 GiB free
+  at ready, and math, tool calls and vision passed
+  (`bench/battery-159-apr-huihui-02-clean.json`).
+- Current PC artifacts: `deploy-162/apr-model-02/`. The original package and
+  all three stock weight sets were removed from the PC. G1 needs the loose
+  shards reacquired, and PPSA99580 needs a rebuild and reinstall. Both APR
+  and G1 use `/data/PS5LM/models/mmproj-F16.gguf` for vision.
 - Operational deltas vs the G1 era: logs are apr-app.log / apr-llama.log,
   quit signal is apr-quit, args are packaged (read-only; changing them
   needs a package rebuild), env.txt + optional apr-tune.txt still apply,
   settings auto_load=false so nothing autostarts at boot - start production
-  with `prod.mjs start` after a console reboot. Do not launch PPSA99575
-  while APR production runs (port 8081 conflict); use `prod.mjs rollback`.
+  with `prod.mjs start` after a console reboot.
+
+## Initial APR adoption: 2026-12-12
+
+- PPSA99580 was the original production title. The quiet-window switch,
+  health, model path and APR ACTIVE 2/2 checks passed. Regression evidence:
+  `bench/battery-159-apr-prod-adopt.json` and, after removal of the staged
+  installer and relaunch, `bench/battery-159-apr-prod-nopkg.json`.
 - Console cleanup (2026-12-12): staged source pkg (23.47 GB, delete tested
   safe), four diagnostic run pkgs/elfs/reports, old probe files, qsa_kv
   captures (680 MB) and MoE trace scratch removed; ~219 GiB free. Old

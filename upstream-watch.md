@@ -2314,3 +2314,41 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   /data/PS5LM/apr-1af61b5b344742ec.pkg (23471081142 bytes, task 238).
   Verified its absence, both installed app.pkg sizes, both loose original
   model shards and mmproj-F16.gguf present, no quit signals, 196.1 GiB free.
+
+**Huihui APR (2026-12-13 UTC) - ADOPTED by explicit owner decision.**
+- Accepted the measured rate tradeoff after both pairs. The original
+  no-regression gate result is still HOLD. Production is PPSA99581, run
+  1af61b5b344742ec, package 01.000.000. Launcher /data/PS5LM/launch-apr-production.elf
+  SHA-256 a61ff71b33c4629601ac570114058d886e6c487482fe9e188f940a317a4ceff5.
+- Verified launch without the staged pkg, then through the production
+  launcher, then after removing the old model. Each passed math (391),
+  tools (get_weather) and vision (red, green); see bench/battery-159-apr-
+  huihui-02-{adopt,stable,clean}.json. Warmups 3477/3470/3477 ms, 493
+  tokens each. Final launch ACTIVE 2/2, wave rc=0, free pool 0.86 GiB,
+  69632 context. Live launcher matches apr-model-02/status.elf. Live env,
+  settings, G1 args and model selection match pre-switch copies.
+- The first uninstall helper produced no status; both titles were still
+  installed. The package service retry returned 0 for PPSA99580. Confirmed
+  absence from /user/app and /user/appmeta. Removed the two loose G1 GGUFs
+  after checking exact lengths and sampled bytes against the original,
+  including two offsets where the Huihui weights differ. Removed temporary
+  helpers. Old image plus weights: 46843334944 bytes (43.63 GiB logical).
+  Manager reported 245.8 GiB free. Shared mmproj-F16.gguf retained.
+- PC: rehashed and removed only the old PPSA99580 pkg and three sets of
+  original weights (models/, apr-model-01/src and its check extraction),
+  93661428246 bytes (87.23 GiB). Verified the new package, shards and
+  projector remain. G1 now needs reacquired weights; original APR requires
+  rebuild and reinstall. Switch preflight checks before quitting production.
+
+**OpenCode PS5 profile (2026-12-13 UTC) - PASS.**
+- Global ps5/qwen4-35b-a3b-iq2-xxs catalog entry: huihui-ai Qwen4-35B-A3B
+  Abliterated, Unsloth UD-IQ2_XXS, PLE IQ4_NL (GGML type 20). Both files'
+  last weight revision is 4aded338580c9fde0c4c6521833733d39cb7cbaf
+  (2026-12-10); f7b1234e is the repository snapshot. Wire modelID matches
+  /v1/models. OpenCode catalog active with none, low, high and xhigh.
+- /apply-template: default high; top-level reasoning_effort=off returned
+  HTTP 500 (conflicts with thinking enabled); none correctly rendered off.
+  All four variant request bodies rendered the expected effort and streamed
+  1081 for 47 * 23 with finish_reason=stop. reasoning_content was present
+  for low, high and xhigh only. Kept 61440 input / 8192 output, tools,
+  vision, stable selector and the existing global default.

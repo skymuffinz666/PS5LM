@@ -5,8 +5,9 @@ status): [`APR-DMA.md`](../../APR-DMA.md). This README is the workflow.
 
 `PPSA99579` is a standalone diagnostic. It resolves marked fixtures from
 `/app0`, checks their sizes and tests actual APR DMA reads against `pread`.
-`PPSA99580` and `PPSA99581` are the original and Huihui APR packages.
-`PPSA99575` is the G1 fallback. Only one title can run at a time.
+`PPSA99581` is [production](#production-huihui-apr). The original APR
+`PPSA99580` has been uninstalled. G1 (`PPSA99575`) requires reacquiring its
+loose model files before use. Only one title can run at a time.
 
 ## Build
 
@@ -90,7 +91,7 @@ from staging. The main thread limits the worker to 20 s. The working set is
 small and warmed; the microbenchmark measures neither cold SSD bandwidth nor
 inference. See [run b35606772cf3d247](../../bench/apr-b35606772cf3d247-launch.json).
 
-## Packaged model
+## Reproducing the original G1 to APR experiment
 
 Use the existing k6c + v8 probe build tree and G1 rollback directory. The
 private relink uses the two existing source files as templates and fails on
@@ -112,7 +113,7 @@ node ops/apr-ppr/console.mjs $out verify
 node ops/apr-ppr/console.mjs $out gate $backup apr-model-01 --wait-idle
 ```
 
-`shards.mjs` copies the two production GGUFs over the LAN; package verification
+`shards.mjs` copies the two loose G1 GGUFs over the LAN; package verification
 compares extracted shards with those SHA-256 digests. Allow space for the input,
 package and extraction on the PC, and staging plus installation on the console.
 The model install requires a free ID. `verify` hashes the installed image and
@@ -121,7 +122,7 @@ Use a fresh `apr-...` label per test. The runner checks for active APR on both
 shards, pool headroom, cold 4043-token TTFT, a completed wave, correctness,
 prefill and two consecutive depth screens, then returns to G1.
 
-### Comparing the two APR packages
+## Huihui package
 
 `PPSA99581` uses the [Huihui UD-IQ2_XXS shards](https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/tree/f7b1234e80a023894ee468295b74b9660edbd48e/unsloth/UD-IQ2_XXS).
 Put both shards under a new build's `src/models/` and record their filenames,
@@ -131,7 +132,6 @@ do not use it for Huihui. For a new build:
 
 ```powershell
 wsl -e bash ops/apr-ppr/model-build.sh $out $backup PPSA99581
-python bench/gguf-header-diff.py deploy-162/apr-model-01 $out
 ```
 
 Use the same pack, stage, install and verify steps as above. Each new build
@@ -140,13 +140,24 @@ SHA-256 in `prod.mjs` before a switch. The lab pair uses builds `apr-model-01`
 and `apr-model-02`. Both report the same `/app0` model path, so `status` uses
 the sandbox title ID to select the engine report.
 
-`compare` starts and ends on **original APR**. Save the original `installed.json`,
-`verified.json`, `shards.json` and `src/apr-args.txt` alongside binary copies
-of the live `launch-apr-production.elf`, `env.txt`, `app-args.txt`, `model.txt`
-and `settings.json` in the APR rollback directory. Use a fresh label:
+### Reproducing the paired comparison
+
+This requires both installed titles. The optional structural diff also needs
+the original GGUFs restored under `deploy-162/apr-model-01/src/models/`:
 
 ```powershell
-node ops/apr-ppr/console.mjs deploy-162/apr-model-02 compare deploy-162/apr-rollback-99580-1af61b5b344742ec apr-huihui-01
+python bench/gguf-header-diff.py deploy-162/apr-model-01 $out
+```
+
+`compare` starts and ends on **original APR**. Save the original `installed.json`,
+`verified.json`, `shards.json` and `src/apr-args.txt` in the APR rollback
+directory, alongside binary copies of the live `env.txt`, `app-args.txt`,
+`model.txt` and `settings.json`. Save the original build's `status.elf` there
+as `launch-apr-production.elf`; the live production launcher now targets
+Huihui. Use a fresh label:
+
+```powershell
+node ops/apr-ppr/console.mjs deploy-162/apr-model-02 compare $originalBackup apr-huihui-03 --metadata-only
 ```
 
 For a shorter comparison, `verify --metadata-only` checks the installed
@@ -168,20 +179,19 @@ This reuses the first run's prefill seed, runs Huihui first, and compares the
 two runs' mean rates for each title. The original per-run measurements remain
 in the two evidence files. Only the original APR title is restored afterward.
 
-## Production (since 2026-12-12)
+## Production: Huihui APR
 
-PPSA99580 is the production title; see [`APR-DMA.md`](../../APR-DMA.md).
-Control it with `prod.mjs`:
+`PPSA99581` runs huihui-ai's Qwen4-35B-A3B Abliterated (Unsloth
+UD-IQ2_XXS, PLE IQ4_NL). The package and source shards are in
+`deploy-162/apr-model-02/`. The launcher `launch-apr-production.elf` is
+the verified copy of that build's `status.elf`. See [`APR-DMA.md`](../../APR-DMA.md).
 
 ```powershell
 node ops/apr-ppr/prod.mjs status    # active/default title, health, model, metrics, APR and space
 node ops/apr-ppr/prod.mjs start     # start production from idle and auto-warm
 node ops/apr-ppr/prod.mjs stop      # quiet window, normal apr-quit
-node ops/apr-ppr/prod.mjs original  # switch to the original APR (PPSA99580)
-node ops/apr-ppr/prod.mjs huihui    # switch to the Huihui APR (PPSA99581)
 node ops/apr-ppr/prod.mjs warmup    # explicit one-request warmup on idle APR
-node ops/apr-ppr/prod.mjs rollback  # idle-check, stop APR, launch G1 (PPSA99575)
-node ops/apr-ppr/prod.mjs switch    # switch back to the production APR
+node ops/apr-ppr/prod.mjs switch    # switch to production (also: huihui)
 ```
 
 Operational deltas: logs are `apr-app.log`/`apr-llama.log`, the quit signal is
@@ -189,4 +199,17 @@ Operational deltas: logs are `apr-app.log`/`apr-llama.log`, the quit signal is
 needed to change them). `env.txt` plus optional `apr-tune.txt` still apply.
 `settings.json` has `auto_load=false`, so start production with `prod.mjs
 start` after a console reboot. Never run two titles at once (port 8081).
-`original` and `huihui` select a running title without changing the boot default.
+`original` requires a rebuilt and reinstalled PPSA99580 with matching launcher
+pins. `rollback` requires the original G1 shards in `/data/PS5LM/models/`.
+Both preflight the target before stopping the running server.
+
+### OpenCode
+
+The global PS5 profile keeps the selector `ps5/qwen4-35b-a3b-iq2-xxs`.
+Its display name identifies huihui-ai and weight revision `4aded338`.
+The API model ID is the `/app0/models/` path from `/v1/models`. Context is
+69,632 tokens (61,440 input + 8,192 output), with tools and image input.
+Variants are `#none`, `#low`, `#high` (server default), and `#xhigh`.
+Use the variant ID as the top-level `reasoning_effort` value. This server
+translates `none` to disabled thinking; sending `off` directly conflicts
+with the template's default and returns HTTP 500.

@@ -1,0 +1,33 @@
+{
+ "label": "apr-huihui-02-clean",
+ "started_utc": "2026-12-13T06:09:00.359Z",
+ "phases": [
+  "reg"
+ ],
+ "n_ctx": 69632,
+ "build_info": "b12641-d2bceda3d",
+ "reg": {
+  "c391": "391",
+  "tools": "get_weather",
+  "vision": "Red, Green",
+  "status": "passed"
+ },
+ "metrics": {
+  "prompt_tokens_total": 773,
+  "prompt_tokens_cached_total": 0,
+  "prompt_seconds_total": 8.19816,
+  "tokens_predicted_total": 102,
+  "tokens_predicted_seconds_total": 2.72162,
+  "n_decode_total": 111,
+  "n_tokens_max": 493,
+  "spec_decode_num_draft_tokens_total": 0,
+  "spec_decode_num_accepted_tokens_total": 0,
+  "spec_decode_num_drafts_total": 0,
+  "prompt_tokens_seconds": 0,
+  "predicted_tokens_seconds": 39.3602,
+  "requests_processing": 0,
+  "requests_deferred": 0,
+  "n_busy_slots_per_decode": 1
+ },
+ "finished_utc": "2026-12-13T06:09:07.846Z"
+}

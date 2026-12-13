@@ -8,7 +8,7 @@ const host = process.env.PS5_HOST || '192.168.1.44';
 const mgr = `http://${host}:8888/api/`, api = `http://${host}:8081/`;
 const root = '/data/PS5LM';
 const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581';
-const production = original;
+const production = huihui;
 export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
@@ -145,9 +145,11 @@ export async function activate(id, { restart = false, warm = true, switchTitle =
       const { entries } = await get('list?path=' + enc(`${root}/models`));
       for (const [part, size] of [[1, 11876524128], [2, 11520258240]]) {
         const name = `Qwen4-35B-A3B-UD-IQ2_XXS-0000${part}-of-00002.gguf`;
-        assert.equal(entries.find(e => e.name === name)?.size, size, `Restore ${name} from the PC before G1 rollback`);
+        assert.equal(entries.find(e => e.name === name)?.size, size, `Reacquire ${name} before G1 rollback`);
       }
     } else {
+      const installed = await get('list?path=' + enc('/user/app'));
+      assert.ok(installed.entries.some(e => e.name === id), `${id} is not installed; reinstall before switching`);
       const meta = JSON.parse(await text(`/user/appmeta/${id}/param.json`));
       assert.equal(meta.contentId, `UP9000-${id}_00-PS5LMAPRMODEL001`);
       const { entries } = await get('list?path=' + enc(`/user/app/${id}`));
