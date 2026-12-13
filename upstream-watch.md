@@ -2296,3 +2296,21 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   the mixed speed result run one reverse-order confirmation, same seed.
   Apply the same no-regression / at least one improvement rule to both
   pairs' arithmetic means for each of the four rates, with no exclusions.
+
+**Huihui APR (2026-12-13 UTC) - REVERSE PAIR CONFIRMED, HOLD.**
+- bench/apr-huihui-02.json: Huihui first, original second, same seed
+  3662892709 and 2532 uncached tokens. All four launches across the two
+  pairs passed math, tools and vision, APR 2/2, wave rc=0, pool free
+  0.84-0.86 GiB. Same per-model responses in both orders. Fewer refusals
+  on the tested history and satire prompts; not a guarantee of accuracy.
+- Combined original -> Huihui means (tok/s): prefill 458.00 -> 455.65
+  (-0.51%), cold 41.1 -> 41.1, hot 36.75 -> 40.8 (+11.02%), second
+  screen warm average 41.40 -> 40.45 (-2.29%). TTFT 9834.5 -> 9869.5
+  ms (+35 ms). Both prefill and warm misses repeated in reverse order.
+  Do not adopt or retire the old package under the no-regression rule.
+- Final state: original APR PPSA99580 healthy, idle and warm. Live launcher,
+  env, args, model.txt and settings match the backup. Huihui PPSA99581 is
+  installed as an alternate. Removed only the staged transfer copy
+  /data/PS5LM/apr-1af61b5b344742ec.pkg (23471081142 bytes, task 238).
+  Verified its absence, both installed app.pkg sizes, both loose original
+  model shards and mmproj-F16.gguf present, no quit signals, 196.1 GiB free.
