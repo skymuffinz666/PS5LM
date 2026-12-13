@@ -2518,3 +2518,14 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   prod.mjs huihui). Production PPSA99581 untouched, still the default. If
   revisited, price moe 6912/7168 variants (floor waiver or a ctx offset)
   against the thrash signature first - outside this campaign's mandate.
+- Fork publication: 3f2b98d + e00ade1 on skymuffinz666/PS5LM main, parent
+  9f29b8a. Published the IQ3 verdict digest (docs/APR-DMA.md), paired gate
+  tooling (gate-iq3-pair.js + the three test fixtures its preflight needs),
+  IQ3-wired packaging/title tooling (Pack.cs, console.mjs, prod.mjs,
+  model-build.sh), the live console monitor (watch.mjs, ps5lm-watch.bat,
+  README section), campaign receipts (apr-model-03 shards/verified/
+  installed-metadata, deploy-162/apr-model-02/shards.json) and the
+  apr-iq3-01 bench evidence (7 JSONs). No GGUF/PKG, private logs or
+  secrets. Verified: heading order, README link form, published
+  gate-iq3-pair.js sha256 matches the working copy, ls-remote matches
+  both pushes (3f2b98d, e00ade1).
