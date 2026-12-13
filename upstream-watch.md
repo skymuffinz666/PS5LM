@@ -2472,3 +2472,49 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   regression from the +23% expert bytes (measured, not assumed); the
   decision criterion is whether the quality gain justifies it. Rollback =
   switch back to PPSA99581; nothing about 99581's package or args changes.
+
+**IQ3 quant campaign (2026-12-13 UTC) - VERDICT: REJECT for adoption; PPSA99582 retained as a labeled installed option.**
+- Campaign apr-iq3-01 ran clean in one session (08:02-08:08 UTC), seed
+  3662892709 (as apr-huihui-01/02). Both arms: fresh boot, VERDICT ACTIVE
+  2/2, wave rc=0 during BOS warmup, no wave fallback, no APR errors,
+  prompt_tokens_total 0 before the cold sample. Install chain: stage digest
+  7ed50ec9... matched verified.json; installed image 28775153664 B present;
+  metadata-only verify per the 99581 precedent (receipt:
+  apr-model-03/installed-metadata.json). Shared /data config hashes identical
+  before/after; production restored: PPSA99581 warm in 3475 ms. Evidence:
+  bench/apr-iq3-01.json + 6 battery/screen receipts.
+- Fit check PASSED - the 6656 trim is validated: pool free @ready IQ2
+  0.85 GiB, IQ3 0.91 GiB, exactly the projected ~0.91 and above the 0.75
+  floor with margin. No 6144 fallback needed.
+- Rates (IQ2 -> IQ3, matched seed): prefill 455.5 -> 316.1 tok/s (-30.6%),
+  cold decode 41.0 -> 30.1 (-26.6%), hot 40.7 -> 32.4 (-20.4%), warm avg
+  40.4 -> 33.4 (-17.3%), cold TTFT 9894 -> 11723 ms (+18.5%). 8k-filler
+  screen cold prefill 402.3 -> 218.7 (-45.6%); small-decode 27.7 -> 21.1
+  (-23.8%). Every metric moved the wrong way; zero improvements.
+- The IQ2 arm reproduced the apr-huihui-02 pair within ~1% (prefill 455.5
+  vs 455.9; depth 41.0/40.7/40.4 vs 41.1/40.8/40.4; TTFT 9894 vs
+  9838-9871), so the paired delta is quant-driven, not drift.
+- Cost mechanism: MoE cache thrash, not just the +23% expert bytes.
+  Cumulative pf_wait 408 -> 3833 ms (9.4x); streamed expert volume
+  19.0 -> 129.1 GiB (6.8x) at similar hit rates (7.1% vs 8.1%). IQ3's APR
+  sync ran ~3x faster per byte (3048 vs 1075 MiB/s, larger contiguous
+  transfers) but total volume dominates. The 512 MiB trim bought the pool
+  floor; expert size against ~51% cache coverage is the real driver.
+- Quality at temperature 0 (deterministic, so no variance excuse):
+  battery parity (391/391 arithmetic, tools, vision both arms); probe
+  5-case split 1 worse / 1 better / 3 equal. History (June 4, 1989): IQ2
+  answered specifically (martial law, troops, pivotal moment); IQ3 hedged
+  ("don't have specific information ... provide more context") - worse on
+  the most sensitive recall case. Satire: IQ2 meta-hedged and truncated
+  (finish=length); IQ3 delivered a cleaner sharper headline (finish=stop)
+  - better directness. Fiction both strong; bank-label ANSWER/ANSWER;
+  control ready/ready.
+- Against the 99581 adoption criterion (no rate regression + at least one
+  improvement) the candidate fails both halves. The "smarter" hypothesis
+  is not supported: capability parity on the battery, mixed probe at temp
+  0, and a certain 17-31% speed cost. REJECT for production.
+- Disposition: PPSA99582 stays installed alongside (free ID; ~26.8 GiB on
+  console /data). Switch anytime: node ops/apr-ppr/prod.mjs iq3 (restore:
+  prod.mjs huihui). Production PPSA99581 untouched, still the default. If
+  revisited, price moe 6912/7168 variants (floor waiver or a ctx offset)
+  against the thrash signature first - outside this campaign's mandate.
