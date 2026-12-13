@@ -2860,3 +2860,25 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   standalone draft mtp-Qwen4-35B-A3B-Q4_K.gguf is base-derived
   (unsloth/Qwen4-35B-A3B-GGUF MTP/ folder) and is NOT on the
   console (models dir holds mmproj-F16.gguf only).
+- User hand-test verdict, rung 1 (2026-12-13, ~2:50 PM local):
+  PPSA99585 UD-IQ1_S reported "bordering about 45 tokens per
+  second" on the user's own test traffic - consistent with the
+  modest speed-gain projection (+3-4 tok/s vs the ~41 IQ2
+  baseline at shallow context; the deep-context agent turn had
+  measured 37.7). IQ1_S quality verdict: user moves on to test
+  rung 2 before judging ("next one please"). Switch to PPSA99586
+  UD-IQ1_M issued ~2:50 PM via prod.mjs iq1m (quiet-window
+  guarded); sanity (ACTIVE 2/2, pool floor, arithmetic 391) to be
+  recorded with the IQ1_M numbers.
+- Rung 2 live (2026-12-13, 2:52-2:53 PM local): PPSA99586
+  UD-IQ1_M switched in (RC=0), ready, warmup 3225 ms (prompt 493
+  tok). Sanity ALL PASS: engine VERDICT ACTIVE (2/2 files);
+  "memory when ready: pool 12.1875 GiB, pool free 1.03 GiB" -
+  above the 0.75 floor; IQ1_S measured 1.15 vs IQ1_M 1.03, the
+  0.12 GiB delta consistent with the rung size difference and the
+  same-shape 7168 comparison clean. Arithmetic 17*23 -> 391 PASS
+  (2:52 PM). Model serves from
+  /app0/models/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf.
+  /data free 155.6 GiB. IQ1_M left ACTIVE for user hand-testing
+  per the directive; IQ1_S (99585) and IQ2 prod (99581) remain
+  installed and switchable via prod.mjs iq1s|huihui.
