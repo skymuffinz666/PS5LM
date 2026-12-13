@@ -6,13 +6,17 @@
 //   --interval MS  poll period (default 2000)
 //   --tail N       log lines kept in the view (default 25)
 //   --log NAME     tail a specific file in /data/PS5LM (e.g. apr-llama.log)
+//   --full         detailed dashboard instead of the compact tok/s view
 //   --once         print one sample and exit
 //   --follow       append-only: stream new log lines (no screen redraws)
 //   --for MS       stop after this long (default: run until Ctrl+C)
 //
-// The dashboard shows the active title, health, request counters, per-slot
-// prefill/decode progress, cumulative token rates, ngram speculation
-// acceptance, the APR verdict, /data free space and the app.log tail.
+// The compact default view centres on throughput: current prefill/decode
+// tok/s from consecutive /slots progress samples (idle gaps and task
+// changes show '-' instead of diluting the rate), the active task's
+// progress, queue depth, ngram speculation acceptance and /data free
+// space. The full view (--full) adds the model, APR verdict, storage
+// details and the running log tail.
 import { aprRuns, activeTitle } from './prod.mjs';
 
 const argv = process.argv.slice(2);
@@ -30,6 +34,7 @@ const forMs = parseInt(arg('for', '0'), 10) || 0;
 const deadline = forMs > 0 ? Date.now() + forMs : 0;
 const once = flag('once');
 const follow = flag('follow');
+const full = flag('full');
 const logArg = argv.indexOf('--log');
 const logOverride = logArg >= 0 && argv[logArg + 1] !== undefined && !argv[logArg + 1].startsWith('--')
   ? argv[logArg + 1] : null;
@@ -49,7 +54,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clock = () => new Date().toTimeString().slice(0, 8);
 const trunc = (s, n = 158) => (s.length > n ? `${s.slice(0, n - 3)}...` : s);
 const num = v => { const x = +v; return Number.isFinite(x) ? x : null; };
-const rateStr = v => (v === null ? '      -    ' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}/s`);
+const fmtRate = v => (v === null || v === undefined ? '-' : v.toFixed(1));
+const pct = (done, total) => (total > 0 ? `${Math.round((100 * done) / total)}%` : '-');
 
 async function grab(url) {
   try {
@@ -117,19 +123,31 @@ async function sample() {
   };
 }
 
-// Cumulative counters -> per-second rates over the polling window. A restart
-// (counters going backwards) resets the baseline and shows '-' for one tick.
-let prev = null;
+// Current phase speed from consecutive /slots samples: the engine's own
+// progress counters divided by wall-clock time. Decode takes precedence
+// when its counter moves; prefill when only the prompt counter moves.
+// Note: n_prompt_tokens grows with generated tokens on this build, so the
+// phase must be read from which counter moves, not from pp < pt.
+const processingSlot = s => (Array.isArray(s.slots) ? s.slots : []).find(x => x.is_processing) ?? null;
+let prevSlot = null;
 function rates(s) {
-  const m = s.metrics;
-  if (!m || m.prompt === null || m.predicted === null) { prev = null; return null; }
+  const sl = processingSlot(s);
+  if (!sl) { prevSlot = null; return null; }
+  const nt = Array.isArray(sl.next_token) ? sl.next_token[0] : null;
+  const cur = {
+    task: sl.id_task,
+    pp: sl.n_prompt_tokens_processed || 0,
+    dec: nt?.n_decoded ?? 0,
+    t: s.t,
+  };
   let out = null;
-  if (prev) {
-    const dt = (s.t - prev.t) / 1000;
-    const d = (a, b) => (b >= a ? (b - a) / dt : null);
-    out = { prompt: d(prev.prompt, m.prompt), predicted: d(prev.predicted, m.predicted) };
+  if (prevSlot && prevSlot.task === cur.task && cur.t > prevSlot.t) {
+    const dt = (cur.t - prevSlot.t) / 1000;
+    const ddec = cur.dec - prevSlot.dec, dpp = cur.pp - prevSlot.pp;
+    if (ddec > 0) out = { decode: ddec / dt };
+    else if (dpp > 0) out = { prefill: dpp / dt };
   }
-  prev = { t: s.t, prompt: m.prompt, predicted: m.predicted };
+  prevSlot = cur;
   return out;
 }
 
@@ -146,18 +164,58 @@ function slotLines(s) {
   return s.slots.map(sl => {
     const head = `slot ${sl.id ?? '?'}: ` + (sl.is_processing ? `task ${sl.id_task ?? '?'}` : dim('idle'));
     if (!sl.is_processing) return head;
-    const pt = sl.n_prompt_tokens || 0, pp = sl.n_prompt_tokens_processed || 0;
-    if (pt > 0 && pp < pt) {
-      return `${head}  prefill ${bar(pp, pt)}  ${pp}/${pt} tok (cache ${sl.n_prompt_tokens_cache || 0})`;
-    }
     const nt = Array.isArray(sl.next_token) ? sl.next_token[0] : null;
     const dec = nt?.n_decoded ?? 0, rem = nt?.n_remain ?? 0;
-    const total = rem > 0 ? dec + rem : (sl.params?.n_predict ?? 0);
-    return `${head}  decode  ${bar(dec, total)}  ${dec}${total ? `/${total}` : ''} tok`;
+    const pt = sl.n_prompt_tokens || 0, pp = sl.n_prompt_tokens_processed || 0;
+    if (dec > 0) {
+      const total = rem > 0 ? dec + rem : (sl.params?.n_predict ?? 0);
+      return `${head}  decode  ${bar(dec, total)}  ${dec}${total ? `/${total}` : ''} tok`;
+    }
+    return `${head}  prefill ${bar(pp, pt)}  ${pp}/${pt} tok (cache ${sl.n_prompt_tokens_cache || 0})`;
   });
 }
 
-function render(s, rate) {
+// Compact default: three short lines centred on tok/s. Sized for the small
+// window ps5lm-watch.bat opens (mode con cols=60 lines=12).
+function renderCompact(s, rate) {
+  const ts = clock();
+  const head = st => `PS5LM ${s.title ?? '-'} ${st} ${ts}`;
+  const m = s.metrics;
+  const stats = [
+    m ? `queue ${m.processing ?? '?'}/${m.deferred ?? '?'}` : null,
+    m && m.specDraft > 0 ? `spec ${((100 * (m.specAcc ?? 0)) / m.specDraft).toFixed(1)}%` : null,
+    s.freeGiB !== null ? `/data ${s.freeGiB.toFixed(0)}G` : null,
+  ].filter(Boolean).join('  ');
+  if (!s.up) {
+    const why = !s.mgrUp ? `console ${host} not responding`
+      : s.title ? `${s.title} in sandbox but /health not ok`
+      : 'no title running';
+    const state = !s.mgrUp ? red('DOWN') : s.title ? yellow('unhealthy') : yellow('stopped');
+    return [
+      head(state),
+      red(`  ${why}`),
+      dim(`  retrying every ${intervalMs / 1000}s (Ctrl+C quits)`),
+    ].join('\n');
+  }
+  const sl = processingSlot(s);
+  if (!sl) {
+    return [head(green('idle')), dim(`  ${stats}`)].join('\n');
+  }
+  const nt = Array.isArray(sl.next_token) ? sl.next_token[0] : null;
+  const dec = nt?.n_decoded ?? 0, rem = nt?.n_remain ?? 0;
+  const pt = sl.n_prompt_tokens || 0, pp = sl.n_prompt_tokens_processed || 0;
+  const L = [head(yellow('serving'))];
+  if (dec > 0) {
+    const total = rem > 0 ? dec + rem : (sl.params?.n_predict ?? 0);
+    L.push(`  decode  ${fmtRate(rate?.decode).padStart(7)} tok/s  ${dec}/${total} (${pct(dec, total)})`);
+  } else {
+    L.push(`  prefill ${fmtRate(rate?.prefill).padStart(7)} tok/s  ${pp}/${pt} (${pct(pp, pt)})`);
+  }
+  if (stats) L.push(dim(`  ${stats}`));
+  return L.join('\n');
+}
+
+function renderFull(s, rate) {
   const L = [];
   L.push(`${dim('='.repeat(30))} PS5LM LIVE ${clock()} ${host} ${dim(`(${intervalMs / 1000}s poll, Ctrl+C quits)`)} ${dim('='.repeat(20))}`);
   if (!s.up) {
@@ -173,7 +231,8 @@ function render(s, rate) {
     if (m) {
       const busy = (m.processing ?? 0) > 0 || (m.deferred ?? 0) > 0;
       L.push(`requests: processing=${busy ? yellow(String(m.processing)) : m.processing} deferred=${m.deferred}`);
-      L.push(`tokens:   prompt=${m.prompt} ${rateStr(rate?.prompt ?? null)}   predicted=${m.predicted} ${rateStr(rate?.predicted ?? null)}`);
+      L.push(`tokens:   prompt=${m.prompt}   predicted=${m.predicted}`);
+      L.push(`speed:    prefill ${fmtRate(rate?.prefill)} tok/s   decode ${fmtRate(rate?.decode)} tok/s`);
       if (m.specDraft > 0) {
         L.push(`spec:     ngram drafts=${m.specDraft} accepted=${m.specAcc} (${((100 * (m.specAcc ?? 0)) / m.specDraft).toFixed(1)}%)`);
       }
@@ -198,7 +257,7 @@ async function dashboardLoop() {
     try {
       const s = await sample();
       if (tty) process.stdout.write('\x1b[2J\x1b[H');
-      console.log(render(s, rates(s)));
+      console.log(full ? renderFull(s, rates(s)) : renderCompact(s, rates(s)));
       if (once || (deadline && Date.now() >= deadline)) break;
       await sleep(Math.max(100, intervalMs - (Date.now() - s.t)));
     } catch (e) {
@@ -246,7 +305,7 @@ async function followLoop() {
       const m = s.metrics;
       const st = s.up
         ? `${green('up')} proc=${m?.processing ?? '?'} prompt=${m?.prompt ?? '?'} predicted=${m?.predicted ?? '?'}` +
-          (rate ? ` (${(rate.prompt ?? 0).toFixed(1)}/${(rate.predicted ?? 0).toFixed(1)} tok/s)` : '')
+          (rate ? ` (prefill ${fmtRate(rate.prefill)}/decode ${fmtRate(rate.decode)} tok/s)` : '')
         : red('down');
       console.log(dim(`[${clock()}] ${st}`));
     }

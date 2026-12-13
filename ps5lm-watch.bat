@@ -7,6 +7,7 @@ rem   ps5lm-watch.bat --tail 50     bigger log tail
 rem   ps5lm-watch.bat --once        single sample
 setlocal
 title %~n0
+mode con cols=60 lines=12 >nul 2>nul
 where node >nul 2>nul
 if errorlevel 1 (
     echo [ps5lm-watch] node was not found in PATH.
