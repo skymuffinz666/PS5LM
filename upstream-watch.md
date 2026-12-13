@@ -3018,3 +3018,18 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   adoption floor. The net free-space drop vs A is 0.61 GiB despite the
   512 MiB cache trim. Logs do not isolate the draft allocation. Left B
   live for the user's hand-test; A remains the production default.
+- Incident (2026-12-13, 4:01-4:03 PM PDT): N2 (PPSA99587) exited on
+  user traffic. Task 246 reached 14563 prompt tokens (83%) then slot
+  iterate reported std::bad_alloc. After cancel/release the server hit
+  server-context.cpp:4163 GGML_ASSERT(batch.slot_batched ||
+  batch.size() == 0). Port 8081 refused connections; sandbox absent.
+  The log identifies the failed allocation and subsequent assertion,
+  not which allocator or object exhausted memory. APR last reported
+  ACTIVE 2/2, wave rc=0. Treat this N2 build as failed for long prompts.
+- Relaunched stable A (PPSA99581) at 4:02 PM. Manager returned ok on
+  launch but the post-launch sandbox read got 409 active_task during
+  the other deployment. Direct /health, /v1/models and /props were
+  HTTP 200, ctx 69632. Live slot 22 reached 16099 prompt tokens by
+  4:03 PM, beyond B's failure point. No benchmark or synthetic retry.
+  No C or D launch. N1 also bakes a 6656 MiB expert cache; reducing
+  draft length alone is not evidence of sufficient memory headroom.
