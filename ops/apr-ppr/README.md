@@ -28,7 +28,9 @@ dotnet "$art\bin\Pack\release\Pack.dll" $out
 ```
 
 The runner requires `verified.json`, written after full verification and file
-comparison. Fixtures must be identical. For the modules the writer may add
+comparison. The packer then removes only that run's temporary `check-<id>`
+extraction. Failed comparisons leave the files available for diagnosis.
+Fixtures must be identical. For the modules the writer may add
 zero padding immediately before the version trailer, aligning it to the
 declared SELF boundary. Keep `downloadDataSize=256`: 16 MiB failed to launch
 on firmware 13.00 with `0x80a40087`.

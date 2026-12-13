@@ -94,6 +94,12 @@ var manifest = new {
     report.OuterBlocksVerified, report.NapsChunksDecoded, report.FilesDecoded
 };
 File.WriteAllText(Path.Combine(output, "verified.json"), JsonSerializer.Serialize(manifest) + "\n");
+// This run's round-trip copy can be another 22 GiB. Keep it on verification failure.
+try {
+    Directory.Delete(extracted, recursive: true);
+} catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+    Console.Error.WriteLine($"Verified package; could not clean up {extracted}: {e.Message}");
+}
 Console.WriteLine(result.OutputPath);
 
 // The native tool can start .sceversion in the final 15 bytes of SELF padding.

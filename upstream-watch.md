@@ -2352,3 +2352,13 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   1081 for 47 * 23 with finish_reason=stop. reasoning_content was present
   for low, high and xhigh only. Kept 61440 input / 8192 output, tools,
   vision, stable selector and the existing global default.
+
+**PC verification scratch cleanup (2026-12-13 UTC) - PASS.**
+- Removed only the check-<id> extractions from apr-model-01/02 and
+  apr-ppr-03/04/05 after checking their verification receipts and contents.
+  Rehashed the retained Huihui installer, source shards and extracted shards.
+  Removed 74 files, 23647113706 bytes (22.02 GiB). D: now 2401.3 GiB free.
+- Pack.cs removes its own extraction after writing verified.json. Rebuilt
+  the packer and tested a disposable copy of apr-ppr-05: all 8 files verified,
+  package hash matched its receipt, source and an existing check directory
+  survived, and the new temporary extraction was gone.
