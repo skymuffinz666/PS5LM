@@ -2217,3 +2217,36 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   quit files). Evidence: bench/boot-warmup-probe.json +
   bench/boot-warmup-decompose.json. Scripts: bench/boot-warmup-probe.js
   + bench/boot-warmup-decompose.js.
+
+**Lever #5 ADOPTION: boot warmup - ops-level live + in-app hook PR #166
+(2026-12-13).**
+- Ops warmup (zero rebuild, adopted on the lab console today):
+  prod.mjs startApr() now fires a one-shot ~500-token synthetic request
+  after launch/health; a standalone 'warmup' action was added. Smart-skip:
+  never interrupts an active request; idempotent (skips once any request
+  has been served). Verified end-to-end through the real launch path:
+  cold first request ~9864 ms -> 7375 ms after warmup (novel stride-1
+  prompt, no cache artifact); the warmup itself ran 3485 ms / 493 tok,
+  matching the measured boot-3 condition. First-request TTFT -2.5 s
+  (~25%). Committed afdac16; rollback = git revert (the warmup call in
+  startApr).
+- In-app hook (upstream PR #166, cobanov/PS5LM): boot_warmup() fires the
+  same synthetic request from the serving && !was_serving ready
+  transition, once per process (g_warmup_fired atomic), on a detached
+  thread via the existing http_post helper; 3x retry (2 s apart);
+  best-effort (on failure the tax remains). +18/-0 on ps5/app/main.cpp,
+  branch boot-warmup (commit 8edfef5), based on upstream tip 95dc512 =
+  the current upstream main. mergeable: true (state 'blocked' = awaiting
+  review). Compile-verified: g++ -std=c++20 -fsyntax-only -Wall clean on
+  the extracted function; integration points (kPort :153 < boot_warmup
+  :545 < fire :1374; http_post via stats.hpp; <thread>/<atomic>/<chrono>)
+  checked against source. A full in-context build needs the native
+  toolchain (.deps/src not set up here). PR body carries the full
+  measurement table. https://github.com/cobanov/PS5LM/pull/166
+- Both vehicles implement the same measured change; the ops one is live
+  on the lab console now, the in-app one is the upstream contribution.
+  The in-app version, once merged + built, would make the warmup part of
+  the title itself (no external trigger needed).
+- Console state after adoption: APR production running and WARM (served
+  the warmup + one verify request). env.txt = base 3 lines (unchanged).
+  No console reboot (a title stop/start only, during an idle window).
