@@ -21,13 +21,15 @@ const local = name => fs.readFileSync(path.join(dir, name));
 const manifest = JSON.parse(local('src/sce_sys/param.json'));
 const title = manifest.titleId;
 const model = ['PPSA99580', 'PPSA99581', 'PPSA99582', 'PPSA99583', 'PPSA99584',
-  'PPSA99585', 'PPSA99586'].includes(title);
+  'PPSA99585', 'PPSA99586', 'PPSA99587', 'PPSA99588', 'PPSA99589'].includes(title);
 assert.ok(model || title === 'PPSA99579');
 const content = `UP9000-${title}_00-PS5LMAPR${model ? 'MODEL' : 'PROBE'}001`;
 const titleName = { PPSA99579: 'PS5LM APR Probe', PPSA99580: 'PS5LM APR Test',
   PPSA99581: 'PS5LM APR Uncensored', PPSA99582: 'PS5LM APR Uncensored IQ3',
   PPSA99583: 'PS5LM APR Uncensored IQ4', PPSA99584: 'PS5LM APR Uncensored IQ4NL',
-  PPSA99585: 'PS5LM APR Uncensored IQ1S', PPSA99586: 'PS5LM APR Uncensored IQ1M' }[title];
+  PPSA99585: 'PS5LM APR Uncensored IQ1S', PPSA99586: 'PS5LM APR Uncensored IQ1M',
+  PPSA99587: 'PS5LM APR Uncensored IQ2 MTP2', PPSA99588: 'PS5LM APR Uncensored IQ2 MTP1',
+  PPSA99589: 'PS5LM APR Uncensored IQ2 DFLASH2' }[title];
 assert.equal(manifest.contentId, content);
 assert.equal(manifest.localizedParameters['en-US'].titleName, titleName);
 const run = local('run.txt').toString().trim();

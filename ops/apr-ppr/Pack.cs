@@ -27,7 +27,8 @@ var options = new ProsperoBuildOptions {
 bool model = (options.TitleId == "PPSA99580" || options.TitleId == "PPSA99581" ||
     options.TitleId == "PPSA99582" || options.TitleId == "PPSA99583" ||
     options.TitleId == "PPSA99584" || options.TitleId == "PPSA99585" ||
-    options.TitleId == "PPSA99586") &&
+    options.TitleId == "PPSA99586" || options.TitleId == "PPSA99587" ||
+    options.TitleId == "PPSA99588" || options.TitleId == "PPSA99589") &&
     options.ContentId == $"UP9000-{options.TitleId}_00-PS5LMAPRMODEL001";
 if (!model && (options.TitleId != "PPSA99579" || options.ContentId != "UP9000-PPSA99579_00-PS5LMAPRPROBE001"))
     throw new InvalidDataException("Unexpected diagnostic title");

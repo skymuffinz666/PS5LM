@@ -1,5 +1,5 @@
 // The IQ2 APR packages share one /v1/models ID; IQ3, IQ4, IQ4NL, IQ1S and IQ1M differ. Check the live sandbox.
-// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup|original|huihui|iq3|iq4|iq4nl|iq1s|iq1m
+// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup|original|huihui|iq3|iq4|iq4nl|iq1s|iq1m|mtp2|mtp1|dflash2
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -8,7 +8,8 @@ const host = process.env.PS5_HOST || '192.168.1.44';
 const mgr = `http://${host}:8888/api/`, api = `http://${host}:8081/`;
 const root = '/data/PS5LM';
 const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581', iq3 = 'PPSA99582',
-  iq4 = 'PPSA99583', iq4nl = 'PPSA99584', iq1s = 'PPSA99585', iq1m = 'PPSA99586';
+  iq4 = 'PPSA99583', iq4nl = 'PPSA99584', iq1s = 'PPSA99585', iq1m = 'PPSA99586',
+  mtp2 = 'PPSA99587', mtp1 = 'PPSA99588', dflash2 = 'PPSA99589';
 const production = huihui;
 export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec',
   [iq3]: '3077b023c6bcef5b', [iq4]: '7c8f27a8727f96ef', [iq4nl]: '1e6aeb1f0396f353',
@@ -211,6 +212,9 @@ if (import.meta.main) {
   else if (action === 'iq4nl') await activate(iq4nl);
   else if (action === 'iq1s') await activate(iq1s);
   else if (action === 'iq1m') await activate(iq1m);
+  else if (action === 'mtp2') await activate(mtp2);
+  else if (action === 'mtp1') await activate(mtp1);
+  else if (action === 'dflash2') await activate(dflash2);
   else if (action === 'rollback') await activate(G1);
   else if (action === 'stop' || action === 'warmup') {
     const id = await activeTitle();
