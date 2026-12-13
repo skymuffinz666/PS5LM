@@ -1996,3 +1996,27 @@ bench/apr-ea5fa51d38cddee6-launch.json. No confirmed platform-specific cause.
   perms); no gh CLI on either host. Upstream main already carries the engine
   patches 0041/0042; their patch stack ends at 0042, so 0043-0109 + tooling
   stay fork-only until a PR is opened.
+
+**PR opened upstream (2026-12-12): cobanov/PS5LM#165 - k1 patch proposed.**
+- Branch k1-iq-gridtables-storage-buffer (fork, commit 519c5c1, based on
+  origin/main 95dc512) adds patches/0109-vulkan-iq-gridtables-storage-buffer.patch
+  (1 file, +1348). PR: https://github.com/cobanov/PS5LM/pull/165
+- 0109 = k1 = backport of llama.cpp 04586184c (#32915): IQ1/IQ2/IQ3 grid
+  tables uploaded once per device into a storage buffer instead of GLSL
+  constant arrays (no divergent constant loads in init_iq_shmem). Adopted:
+  sustained decode +17.5%, prefill neutral, battery passed; ships in the
+  current production eboot.
+- Pre-PR verification: fresh worktree at d2bceda3d, all 32 upstream patches
+  applied in order (0 failures), then 0109 applies clean on top; iq_grid
+  storage-buffer read present in types.glsl. No dependency on 0043-0108
+  (the 0033/0042 types.glsl overlap does not conflict).
+- Excluded from the PR (stated in the body, offered on request): 0095-0105
+  = edemir206's #159 PR patches (tested here, gate-failed, field data
+  already posted on #159); 0043 (MTP compact-kpool assert fix), 0102/0106
+  (anthropic header strip), 0107 (QSA NVMe KV LRU), 0108 (hybrid-idx
+  compact state). Numbering kept at 0109 for provenance (fork stamps and
+  build logs reference it).
+- Fact recorded for later: the LLAMA_PREAD_THREADS knob is already in
+  upstream 0042, so the k6a N=4 adoption needs no patch (env-only). The k6c
+  span-merge code (G1, adopted via paired A/B) is still tree state, not a
+  numbered patch - not in this PR.
