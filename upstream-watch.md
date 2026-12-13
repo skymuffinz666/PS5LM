@@ -2900,3 +2900,121 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   spec_mtp_moe fix) is most comfortable there, and MTP on IQ1_S
   stacks on the highest measured baseline (~45). Awaiting user's
   quality verdict + base-rung pick before setting up the A/B.
+- Pivot to the IQ2_XXS spec ladder (2026-12-13, ~3:20 PM PDT): user
+  cleared the IQ1 campaign ("just delete the IQ1 builds from the
+  PS5 and all remaining data from them and on the PC. focus on
+  iq2_xxs improvements with mtp and dflash2. get creative."). This
+  supersedes the queued MTP A/B base-rung pick above: the base
+  rung is IQ2_XXS (PPSA99581) and both IQ1 rungs are gone.
+  - Console teardown: PPSA99585/PPSA99586 titles + appmeta removed
+    and staged IQ1 artifacts deleted (ops/tmp-iq1-teardown.mjs; 32
+    files; 409 backoff added for the manager's single task slot).
+    /data free 179.5 -> 246.6 GiB. PPSA99581 untouched: ACTIVE +
+    warm on 8081 through the whole operation (prod.mjs huihui
+    relaunched it after the IQ1_M session ended).
+  - PC teardown: apr-model-06 (IQ1_S) + apr-model-07 (IQ1_M) build
+    dirs removed (70.9 GiB; D: 2,448 GiB free), stale ops/mtp-abc
+    IQ1 arm dirs removed. Tracked scripts/receipts kept per the
+    README precedent. The IQ2 source shards were already gone from
+    the PC (deploy-162/apr-model-02/src has no models/), so
+    re-acquisition completed: pinned rev f7b1234e, unsloth/UD-
+    IQ2_XXS, shard 1 471d06ab... (11876524128 B) and shard 2
+    419b9385... (11520258240 B) both verified against the published
+    LFS oids on download; staged in PC models/.
+- DFlash2 verdict recorded (research closed): this fork compiles
+  draft-dflash2 (speculative.cpp:1507 impl; docs/speculative.md:
+  -md <drafter>, --spec-draft-n-max clamped to the trained block
+  size, example 7; optional --spec-draft-p-min / probabilistic
+  sampling). No abliterated DFlash2 drafter exists anywhere; the
+  only GGUF sources are unsloth's conversions of RadixArk's
+  base-derived checkpoint (Apache-2.0, "not otherwise modified").
+  Desktop Basalt already pairs the base-derived DFlash2 drafter
+  with the abliterated targets (basalt_abliterated*.json "drafter":
+  "dflash2"), so the purity caveat is documented, not blocking;
+  MTP self-spec remains the clean arm and DFlash2 runs as an
+  explicit experimental arm. Drafters acquired with published LFS
+  oids verified: dflash-Qwen4-35B-A3B-Q8_0.gguf 431124544 B
+  (641fb784...), dflash-Qwen4-35B-A3B-Q4_K_M.gguf 240357440 B
+  (6105d544...); uploaded to /data/PS5LM/models
+  (ops/tmp-dflash-upload.ps1, overwrite-safe re-runs).
+- Campaign architecture: four-title IQ2_XXS spec ladder, all
+  carrying the same UD-IQ2_XXS shards, sharing the /v1/models ID,
+  installed side by side so switching is instant and comparisons
+  need no reinstall (console.mjs install requires a free title id
+  for models). A = PPSA99581 ngram-mod 32/128 @ moe-cache 7168
+  (incumbent, untouched); B = PPSA99587 self-MTP n-max 2 @ 6656;
+  C = PPSA99588 self-MTP n-max 1 @ 6656 (edemir's proven 55.1
+  shape); D = PPSA99589 DFlash2 Q8_0 -md n-max 7 @ 6656. moe-cache
+  6656 on the spec arms because the IQ2 baseline pool reading is
+  0.85 GiB at 7168 (apr-iq3-01) and the 0.75 GiB floor leaves no
+  room for a 0.3-0.5 GiB drafter; 6656 banks ~0.5 GiB. MTP arms
+  need no -md (self-speculation off the target's blk.40.nextn
+  heads under the spec_mtp_moe fix).
+- Tooling extended (same pattern as the IQ1S/IQ1M wiring):
+  model-build.sh case branches 99587/99588/99589 ("PS5LM APR
+  Uncensored IQ2 MTP2/MTP1/DFLASH2"); Pack.cs model list + Pack.dll
+  rebuilt (0 warnings, embedded title ids verified by byte search);
+  console.mjs model list + titleName map (default installed floor
+  23396782368 covers the IQ2 arms); prod.mjs mtp2/mtp1/dflash2
+  arms + usage; ops/tmp-iq2-shard-stage.js (oid verify + hardlink
+  into build dirs + shards.json); ops/tmp-iq2-repin.mjs (pins
+  run/launcher/installed size into prod.mjs post-install);
+  gate-iq2-spec.js (four-arm paired gate, label apr-iq2-spec-01,
+  seed 3662892709, per-arm pool floor + acceptance capture from
+  apr-llama.log, comparison vs arm A). Args inputs
+  ops/mtp-abc/in-iq2-b|c|d/app-args.txt (LF, /data-form -m; baked
+  shape with the ngram block replaced, moe-cache 6656). Three
+  parallel WSL relinks launched ~3:22 PM completed ~3:26 PM
+  (eboots 105487616 B; logs ops/mtp-abc/build-b|c|d.log;
+  status.elf sha256 B bde24d14..., C a4d6f836..., D 9f1e6d8f...);
+  next: shard staging -> Pack -> stage -> install -> repin ->
+  sanity -> gate.
+- Arm builds verified (2026-12-13, ~3:40 PM PDT): three parallel WSL
+  relinks completed; build dirs ops/mtp-abc/build-iq2-b|c|d carry
+  eboot.bin 105487616 B + status.elf 110312 B each; runs B
+  e53f0b342f14693a, C 793d03b1e4107e3f, D bb1f0a9dfce24c8e. Baked
+  apr-args.txt differ from the staged inputs ONLY in the -m /data ->
+  /app0 rewrite (model-build.sh line 52, as designed). Shard
+  staging verified both oids through the hardlinks (shards.json per
+  build dir); three Kraken packs launched ~3:31 PM in parallel.
+- Drafter/target metadata verified (ops/tmp-gguf-meta.js, GGUF
+  header parse): dflash-Qwen4-35B-A3B Q8_0 and Q4_K_M both carry
+  general.architecture "dflash" (the spec impl gate at
+  speculative.cpp:2881), dflash.block_size 8 (so --spec-draft-n-max
+  7 is in range), candidate selector present (selector_rank 256,
+  selector_top_k 16 - the draft-dflash2 head-match requirement),
+  conv_kernel_size 2, target_layers 20/24/28/32/36 (all inside the
+  target's 41 blocks), inherited qwen35 tokenizer with identical
+  EOS/padding ids. Target shard 1 confirms qwen4exp, block_count
+  41, nextn_predict_layers 1 - the MTP self-speculation source is
+  present in every arm pkg (shared shards). D arm readiness: the
+  only remaining unknown is runtime acceptance, not initialization.
+- Correction and progress (2026-12-13, 3:37 PM PDT): timestamps from the
+  build files place the relinks at 3:21 PM, shard staging at 3:22 PM and
+  all three pack starts at 3:22:51 PM. The 3:40 PM estimate above was
+  incorrect. The bde24d14/a4d6f836/9f1e6d8f digests are eboot.bin, not
+  status.elf. Actual launcher prefixes: B d6d22141, C c4c65f4c, D 374bc96b;
+  pins set directly in prod.mjs. Shard 2's download command printed a
+  method reference; the subsequent staging hash established the match.
+  A compatible GGUF header alone does not establish PS5 initialization,
+  available pool or acceptance. Those are runtime tests.
+- Local packaging PASS at 3:36:53-3:36:55 PM PDT. Each package is
+  23471081142 B, installed image 23446552576 B. Per package: 357585
+  outer blocks, 89724 chunks, 27 files and both round-trip shard hashes
+  passed. Package SHA-256 prefixes: B dbbaa52b, C 767da0ea, D 237fedf8.
+  Started serial stage/install/unstage, B -> C -> D. The gate now uses
+  per-request draft_n and draft_n_accepted on the four decode screens,
+  not the first logged acceptance line. A vs B/C/D includes the 512 MiB
+  cache change; B vs C isolates the self-MTP draft length.
+- Handover change (2026-12-13, 3:58 PM PDT): user requested install only,
+  no benchmark, then a manual switch to B. Hold C and D launches until
+  requested. B (PPSA99587) installed at 3:49 PM, 23446552576 B; removed
+  its temporary upload. At 3:58 PM the normal quiet-window switch to
+  mtp2 completed. Healthy on 8081, APR ACTIVE 2/2, wave rc=0. Runtime
+  args: draft-mtp n-max 2, cache 6656, ctx 69632, /data projector.
+  Server logged MTP draft context creation against the Huihui target.
+  Startup warmup 4112 ms (493 tokens); no benchmark or acceptance result.
+  Pool free at ready 0.24 GiB out of 12.1875 GiB: FAIL the 0.75 GiB
+  adoption floor. The net free-space drop vs A is 0.61 GiB despite the
+  512 MiB cache trim. Logs do not isolate the draft allocation. Left B
+  live for the user's hand-test; A remains the production default.
