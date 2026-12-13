@@ -3041,3 +3041,19 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   benchmark. Pool free at ready 0.31 GiB (largest 322 MiB), 0.07 GiB
   above N2 but 0.44 GiB below the 0.75 GiB adoption floor. User traffic
   was already processing on slot 0, task 12. DFlash2 not launched.
+- N1 field results and crash (2026-12-13, 4:13-4:14 PM PDT): the
+  reported 53 tok/s is sustained in the server timings. Task 449
+  completed 2457 generated tokens in 45662.95 ms, 53.79 tok/s, 1186
+  of 1270 drafts accepted (93.39%), mean length 1.93. Peak reported
+  3-second rate 56.62 tok/s. Nine completed requests: 3233 generated
+  tokens, 62978.59 ms decode, 1537/1690 drafts accepted (90.95%).
+  User traffic, no paired benchmark. Shorter replies ranged from
+  38.33 to 48.70 tok/s. These numbers do not establish a paired gain.
+- Subsequent task 2373: prefill reached 14563 tokens (54%), then
+  std::bad_alloc, slot release and server-context.cpp:4163 assertion.
+  Sandbox gone, port 8081 refused connections. Same last prompt count
+  and error sequence as N2. N1 task 12 had successfully processed
+  20370 prompt tokens, later logging eviction of a 63.126 MiB checkpoint
+  at 14563. Investigate checkpoint allocation during repeated prefill;
+  this is not a fixed context limit or proof of the failing allocator.
+  Restored A (PPSA99581) at 4:14 PM; /health ok and /props ctx 69632.
