@@ -179,11 +179,17 @@ async function runSample(round, conf) {
   const content = BASE_ENV + (conf.env ? conf.env + '\n' : '') + '\n';
   await uploadEnv(content);
   const bootS = await restartApr();
-  // first-request guard: our request must be the first after boot; one retry.
+  // first-request guard: our request must be the first after boot. If a user
+  // request beat us, wait for idle, then reboot once more (never quit a
+  // running request); persistent activity or a still-busy console skips it.
   for (let attempt = 1; attempt <= 2; attempt++) {
     if ((await metric('prompt_tokens_total')) === '0') break;
-    log(`  ${conf.name} r${round}: user request detected first (attempt ${attempt}); rebooting`);
-    if (attempt === 2) throw new Error('first-request guard failed twice (console busy)');
+    log(`  ${conf.name} r${round}: user request first (attempt ${attempt}); waiting for idle`);
+    const wEnd = Date.now() + 600000;
+    let quiet = false;
+    while (Date.now() < wEnd) { if (await idle()) { quiet = true; break; } await sleep(3000); }
+    if (!quiet) throw new Error('console stayed busy 10 min; sample skipped');
+    if (attempt === 2) throw new Error('user activity persists after idle retry; sample skipped');
     await restartApr();
   }
   const rep = await engineReport();
@@ -252,11 +258,15 @@ async function runSample(round, conf) {
       winners.length ? `WINNERS: ${winners.join(', ')}` : 'no config beats base beyond -100 ms';
     log(out.verdict);
 
-    // --- restore: base env + production up ---
-    await quietWindow();
+    // --- restore: base env (safe anytime, only affects next boot) +
+    // production up (idle-window enforced; never quit a running request) ---
     await uploadEnv(BASE_ENV);
-    if (!(await health()) || (await modelId()) !== APR_MODEL) await restartApr();
-    else { const rep = await engineReport(); if (!rep.active) await restartApr(); }
+    if (!(await health())) {
+      await restartApr(); // down: launching is always safe
+    } else if ((await modelId()) !== APR_MODEL || !(await engineReport()).active) {
+      if (!await quietWindow(1800000)) log('restore: still busy after 30 min; leaving running instance alone');
+      else await restartApr();
+    }
     const envEnd = await readEnv();
     out.final_env = envEnd;
     out.final_state = (await health()) && (await modelId()) === APR_MODEL ? 'APR production running, base env restored' : 'RESTORE VERIFY FAILED';
