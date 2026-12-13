@@ -3057,3 +3057,7 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   at 14563. Investigate checkpoint allocation during repeated prefill;
   this is not a fixed context limit or proof of the failing allocator.
   Restored A (PPSA99581) at 4:14 PM; /health ok and /props ctx 69632.
+- Install queue complete (2026-12-13, 4:15 PM PDT): DFlash2 Q8_0
+  (PPSA99589, task 353) installed at 23446552576 B. All three staging
+  packages removed. D remains unlaunched pending user request. Standard
+  IQ2 PPSA99581 healthy, APR ACTIVE 2/2, /data free 177.3 GiB.
