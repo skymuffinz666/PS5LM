@@ -3061,3 +3061,18 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   (PPSA99589, task 353) installed at 23446552576 B. All three staging
   packages removed. D remains unlaunched pending user request. Standard
   IQ2 PPSA99581 healthy, APR ACTIVE 2/2, /data free 177.3 GiB.
+- DFlash2 first launch (2026-12-13, ~4:29 PM PDT): PPSA99589 opened
+  and target APR resolved 2/2, first wave rc=0. The server returned 1
+  during draft loading and never served /health. The app sandbox stayed
+  open. Confirmed the exit, closed via apr-quit and restored PPSA99581
+  at 4:31 PM. /props confirmed ctx 69632 and vision; ready pool 0.86 GiB.
+- Cause: common_base_params_to_speculative copies target params and
+  clears the non-MTP cache budget, but retains moe_stream. The dense
+  DFlash2 model has no routed experts; llama-model.cpp rejects streaming
+  in that case. R2 (PPSA99590, run 2ad9fa5e61342012) uses a private
+  speculative.cpp.o in a private libllama-common.a. Only the block draft
+  loses streaming. Baked args vs D: expert cache 6656 -> 5888 MiB to
+  reserve 768 MiB more headroom; same IQ2 shards, context, projector,
+  Q8_0 draft and n-max 7. Launcher SHA-256 prefix ba064ef3, eboot.bin
+  a9272ddd. Verify draft initialization separately from target health;
+  the server can keep serving without a speculator after an init error.
