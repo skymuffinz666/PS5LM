@@ -192,10 +192,19 @@ The engine keeps a POSIX pread fallback when resolution yields 0 files.
   shards, the production launcher booted with APR ACTIVE 2/2, 0.86 GiB free
   at ready, and math, tool calls and vision passed
   (`bench/battery-159-apr-huihui-02-clean.json`).
-- Current PC artifacts: `deploy-162/apr-model-02/`. The original package and
-  all three stock weight sets were removed from the PC. G1 needs the loose
-  shards reacquired, and PPSA99580 needs a rebuild and reinstall. Both APR
-  and G1 use `/data/PS5LM/models/mmproj-F16.gguf` for vision.
+- PC artifacts: `deploy-162/apr-model-02/` retains configuration, receipts
+  and launcher, not its 21.86 GiB package or source GGUFs. The original
+  package and all three stock weight sets were removed earlier. On 2026-12-13
+  the remaining Huihui shards, MTP and projector GGUFs, diagnostic/model
+  PKGs and both app ZIPs were also removed. No PC model or package weights
+  are retained. G1 and original APR need their weights reacquired; original
+  APR also needs a rebuild and reinstall. Production stays unchanged.
+  Console vision continues to use `/data/PS5LM/models/mmproj-F16.gguf`;
+  the PC copy is no longer needed to run the console.
+- Removal checksums are recorded in ignored
+  `deploy-162/pc-artifact-checksums.sha256`. Documents, source, launchers,
+  configuration and benchmark evidence stay; GitHub receives no GGUF/PKG
+  binaries. Rebuilding needs the source GGUFs downloaded again.
 - Operational deltas vs the G1 era: logs are apr-app.log / apr-llama.log,
   quit signal is apr-quit, args are packaged (read-only; changing them
   needs a package rebuild), env.txt + optional apr-tune.txt still apply,

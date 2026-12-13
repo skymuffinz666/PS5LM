@@ -9,6 +9,13 @@ status): [`APR-DMA.md`](../../APR-DMA.md). This README is the workflow.
 `PPSA99580` has been uninstalled. G1 (`PPSA99575`) requires reacquiring its
 loose model files before use. Only one title can run at a time.
 
+Removing the PC's weights and packages does not remove production from the
+console. Rebuilding requires reacquiring Huihui's two source GGUF shards;
+G1 also needs its own source shards. Retain the tracked documentation, scripts
+and benchmark evidence. `deploy-162/apr-model-02/src/` remains the build's
+source directory, but is now empty apart from non-model build inputs; the
+original G1 source shards are no longer present either.
+
 ## Build
 
 From the repository root in PowerShell, with the WSL PS5LM toolchain already
@@ -184,9 +191,19 @@ in the two evidence files. Only the original APR title is restored afterward.
 ## Production: Huihui APR
 
 `PPSA99581` runs huihui-ai's Qwen4-35B-A3B Abliterated (Unsloth
-UD-IQ2_XXS, PLE IQ4_NL). The package and source shards are in
-`deploy-162/apr-model-02/`. The launcher `launch-apr-production.elf` is
-the verified copy of that build's `status.elf`. See [`APR-DMA.md`](../../APR-DMA.md).
+UD-IQ2_XXS, PLE IQ4_NL). `deploy-162/apr-model-02/` retains the build's
+scripts, configuration, verification receipts and `status.elf`; its package
+and source GGUFs have been removed from the PC. The console's installed
+package is self-contained. `launch-apr-production.elf` is the verified copy
+of that build's `status.elf`. See [`APR-DMA.md`](../../APR-DMA.md).
+
+The 16 removed files total 49482320632 bytes (46.08 GiB); their SHA-256
+digests are listed in `deploy-162/pc-artifact-checksums.sha256` (ignored;
+not pushed to GitHub). The original G1, Huihui, MTP and projector weights,
+all local model/app packages and both app ZIPs have been removed. The
+SHA-256 sidecars for the ZIPs remain tracked. Source code, documents,
+launcher/configuration records and benchmark evidence stay in the Windows
+working tree.
 
 ```powershell
 node ops/apr-ppr/prod.mjs status    # active/default title, health, model, metrics, APR and space

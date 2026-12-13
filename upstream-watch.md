@@ -2362,3 +2362,15 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   the packer and tested a disposable copy of apr-ppr-05: all 8 files verified,
   package hash matched its receipt, source and an existing check directory
   survived, and the new temporary extraction was gone.
+
+**Remaining PC weights/packages retired (2026-12-13 UTC) - PASS.**
+- Removed the two Huihui GGUF shards, MTP Q4_K and projector F16 weights,
+  nine local PKGs and both PS5LM app ZIPs. No PC model or app package remains.
+  Documents, source, launchers, settings, verification receipts and bench
+  evidence stay. Ignored pc-artifact-checksums.sha256 records their hashes.
+- Removed 49482320632 bytes (46.08 GiB) across 16 files. D: free is now
+  2447.4 GiB. SHA-256 checks passed before deletion, including the installer
+  against verified.json and Huihui against publisher LFS digests. Console
+  untouched; production remains PPSA99581 with APR ACTIVE 2/2.
+- Rebuilding needs a fresh Huihui GGUF download; source assets and build
+  scripts remain. The README and APR-DMA.md record the replacement steps.
