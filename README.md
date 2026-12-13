@@ -185,7 +185,7 @@ names, and the cost of each option.
 C++ on [ps5-homebrew-ui](https://github.com/blackbearreloaded/ps5-homebrew-ui), llama.cpp with
 ggml-vulkan on [PS5_Vulkan](https://github.com/mihawk-99/PS5_Vulkan)'s RADV, built on Linux.
 
-[Building](docs/BUILDING.md) · [Console notes](docs/CONSOLE.md) · [APR Turbo](docs/APR-TURBO.md) · [Porting](docs/PORTING.md) ·
+[Building](docs/BUILDING.md) · [Console notes](docs/CONSOLE.md) · [APR Turbo](docs/APR-TURBO.md) · [Hardware APR DMA](docs/APR-DMA.md) · [Porting](docs/PORTING.md) ·
 [Research](docs/RESEARCH.md) · [Models that fit](docs/MODELS.md) · [Roadmap](docs/ROADMAP.md) ·
 [Changelog](CHANGELOG.md) · [The original payload](docs/PAYLOAD.md)
 

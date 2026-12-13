@@ -1,0 +1,33 @@
+{
+  "title": "PPSA99579",
+  "run": "b35606772cf3d247",
+  "pkgHash": "787bbe47d8ebb3df9499e3cfe65abe5adaf8999330082ea0a0b8c9e21961e75d",
+  "prodHash": "5cd87cfd8610ae454a46d140f27dc782ed500405e16815a9cd37a8fcc7c4798d",
+  "started": "2026-12-12T22:53:54.139Z",
+  "launch": "{\"ok\":true}",
+  "launchStatus": "start=0 (0x00000000)\ninit=0 (0x00000000)\nforeground=0 (0x00000000)\nlaunch=24 (0x00000018)\n",
+  "slot": "PPSA99579_000",
+  "report": "APR b35606772cf3d247\n/app0/models/apr.bin stat=1048576 stat_errno=0 marker=1 rc=0 errno=0 id=0 bad=4294967295 size_rc=0 size_errno=0 apr_size=1048576\n/app0/apr_v8_probe.bin stat=4096 stat_errno=0 marker=1 rc=0 errno=0 id=0x1 bad=4294967295 size_rc=0 size_errno=0 apr_size=4096\n/app0/eboot.bin stat=16002 stat_errno=0 marker=-1 rc=0 errno=0 id=0x2 bad=4294967295 size_rc=0 size_errno=0 apr_size=16002\n/app0/sce_module/libc.prx stat=1284682 stat_errno=0 marker=-1 rc=0 errno=0 id=0x3 bad=4294967295 size_rc=0 size_errno=0 apr_size=1284682\n/app0/models/no_such_file.bin stat=-1 stat_errno=2 marker=-1 rc=-1 errno=2 id=0xffffffff bad=0 size_rc=-1 size_errno=0 apr_size=0\n/data/PS5LM/env.txt stat=66 stat_errno=0 marker=-1 rc=-1 errno=25 id=0xffffffff bad=0 size_rc=-1 size_errno=0 apr_size=0\n/download0/apr-b35606772cf3d247.txt stat=788 stat_errno=0 marker=-1 rc=-1 errno=25 id=0xffffffff bad=0 size_rc=-1 size_errno=0 apr_size=0\n/app0/models/dma.bin stat=16777216 stat_errno=0 marker=1 rc=0 errno=0 id=0x4 bad=4294967295 size_rc=0 size_errno=0 apr_size=16777216\nallocating command and data buffers\nreference ready\nsubmitted; waiting\nwarmup bytes verified\nsample n=1 round=0 dma_us=520 copy_us=17 pread_us=241\nsample n=1 round=1 dma_us=211 copy_us=18 pread_us=887\nsample n=1 round=2 dma_us=3679 copy_us=18 pread_us=227\nsample n=1 round=3 dma_us=244 copy_us=20 pread_us=478\nsample n=1 round=4 dma_us=453 copy_us=17 pread_us=194\nsample n=1 round=5 dma_us=253 copy_us=18 pread_us=478\nsample n=1 round=6 dma_us=479 copy_us=18 pread_us=219\nsample n=1 round=7 dma_us=275 copy_us=19 pread_us=476\nsample n=1 round=8 dma_us=483 copy_us=17 pread_us=205\nsample n=1 round=9 dma_us=254 copy_us=19 pread_us=474\nsample n=1 round=10 dma_us=485 copy_us=18 pread_us=223\nsample n=1 round=11 dma_us=211 copy_us=18 pread_us=444\nsample n=1 round=12 dma_us=488 copy_us=25 pread_us=241\nsample n=1 round=13 dma_us=247 copy_us=19 pread_us=509\nsample n=1 round=14 dma_us=455 copy_us=18 pread_us=204\nsample n=1 round=15 dma_us=245 copy_us=18 pread_us=463\nsubmitted; waiting\nwarmup bytes verified\nsample n=16 round=0 dma_us=1291 copy_us=275 pread_us=7606\nsample n=16 round=1 dma_us=1546 copy_us=283 pread_us=7073\nsample n=16 round=2 dma_us=1373 copy_us=272 pread_us=7588\nsample n=16 round=3 dma_us=1367 copy_us=283 pread_us=7629\nsample n=16 round=4 dma_us=1340 copy_us=314 pread_us=8020\nsample n=16 round=5 dma_us=1361 copy_us=272 pread_us=7710\nsample n=16 round=6 dma_us=1356 copy_us=272 pread_us=7141\nsample n=16 round=7 dma_us=1468 copy_us=277 pread_us=7521\nsample n=16 round=8 dma_us=1284 copy_us=273 pread_us=6973\nsample n=16 round=9 dma_us=1397 copy_us=289 pread_us=7601\nsample n=16 round=10 dma_us=1432 copy_us=278 pread_us=7654\nsample n=16 round=11 dma_us=1357 copy_us=297 pread_us=7573\nsample n=16 round=12 dma_us=1560 copy_us=281 pread_us=7611\nsample n=16 round=13 dma_us=1516 copy_us=279 pread_us=7807\nsample n=16 round=14 dma_us=1481 copy_us=279 pread_us=7591\nsample n=16 round=15 dma_us=1793 copy_us=282 pread_us=7652\nDMA PASS\nEND\n",
+  "path": "/data/PS5LM/apr-b35606772cf3d247.txt",
+  "timings": [
+    {
+      "count": 1,
+      "bytes": 262144,
+      "preadWorkers": 1,
+      "aprWithCopyMedianUs": 382,
+      "preadMedianUs": 342.5,
+      "aprWins": 8
+    },
+    {
+      "count": 16,
+      "bytes": 4194304,
+      "preadWorkers": 4,
+      "aprWithCopyMedianUs": 1670,
+      "preadMedianUs": 7603.5,
+      "aprWins": 16
+    }
+  ],
+  "verdict": "DMA pass: both read shapes verified against POSIX data",
+  "bootSeconds": 31.88,
+  "healthy": true
+}

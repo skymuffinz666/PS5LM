@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Relink the existing k6c+probe objects with private copies of main and llama-model.
+# No edits to the WSL checkout, its build outputs, or the production title.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+out=$(realpath -m "${1:?output directory}")
+backup=$(realpath "${2:?G1 backup directory}")
+root=${PS5LM_ROOT:-$HOME/PS5LM}
+export PS5_VULKAN_ROOT=${PS5_VULKAN_ROOT:-$root/.deps/native-ci-src/PS5_Vulkan}
+vk=$PS5_VULKAN_ROOT
+export PS5_PAYLOAD_SDK="$vk/.deps/native/ps5-payload-sdk"
+sdk=$PS5_PAYLOAD_SDK
+export PATH=/usr/lib/llvm-19/bin:$PATH LLVM_CONFIG=/usr/bin/llvm-config-19
+tool=$vk/build/host/ps5-native-tool
+build=$root/build/app-ps5
+title=$build/title/PPSA99575
+id=${3:-PPSA99580}
+case "$id" in
+    PPSA99580) name="PS5LM APR Test" ;;
+    PPSA99581) name="PS5LM APR Uncensored" ;;
+    *) echo "Unexpected APR model title: $id" >&2; exit 1 ;;
+esac
+run=$(openssl rand -hex 8)
+test ! -e "$out/run.txt"
+mkdir -p "$out/src"/{sce_sys,sce_module}
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cp -r "$title/assets" "$out/src/"
+cp "$title/sce_sys/icon0.png" "$out/src/sce_sys/"
+cp "$title/sce_module/libc.prx" "$out/src/sce_module/"
+python3 - "$root" "$work" "$out/src" "$backup" "$run" "$id" "$name" <<'PY'
+import json, pathlib, shlex, subprocess, sys
+root, work, src, backup = map(pathlib.Path, sys.argv[1:5])
+run = sys.argv[5]
+tid, tname = sys.argv[6], sys.argv[7]
+def one(text, a, b):
+    if text.count(a) != 1:
+        raise ValueError("Unexpected source for " + a)
+    return text.replace(a, b)
+meta = json.loads((root / "ps5/app/sce_sys/param.json").read_text())
+meta.update(titleId=tid, conceptId=tid.removeprefix("PPSA"),
+            contentId=f"UP9000-{tid}_00-PS5LMAPRMODEL001",
+            contentVersion="01.000.000", downloadDataSize=256)
+meta["localizedParameters"]["en-US"]["titleName"] = tname
+(src / "sce_sys/param.json").write_text(json.dumps(meta, indent=2) + "\n")
+args = (backup / "app-args.txt").read_text()
+(src / "apr-args.txt").write_text(one(args, "-m\n/data/PS5LM/models/", "-m\n/app0/models/"))
+main = (root / "ps5/app/main.cpp").read_text()
+main = one(main, 'args(root + "/app-args.txt")', 'args("/app0/apr-args.txt")')
+for name in ("app.log", "llama.log", "quit", "model.txt", "text-only"):
+    main = one(main, f'root + "/{name}"', f'root + "/apr-{name}"')
+main = one(main, 'for (const auto & line : read_lines(g_files.env)) {',
+    '''for (const auto & env_file : { g_files.env, data_path("apr-tune.txt") })
+    for (const auto & line : read_lines(env_file)) {''')
+(work / "main.cpp").write_text(main)
+model = (root / "third_party/llama.cpp/src/llama-model.cpp").read_text()
+# Keep only the passive init report, removing v8's scratch-file and empty-submit tests.
+i = model.index("        // probe v6: characterize")
+j = model.index("        if (n_resolved == 0)", i)
+model = model[:i] + model[j:]
+model = one(model, 'std::getenv("LLAMA_APR_PROBE")', '"1"')
+report = f'"/data/PS5LM/apr-{run}-engine.txt"'
+model = one(model, '"/data/PS5LM/apr-probe.txt"', report)
+anchor = "void finish_wave_copy_locked(size_t wi, int bank, int rc, const llama_files & files) {"
+model = one(model, anchor, anchor + '''
+        static bool completed = false, failed = false;
+        if ((rc == 0 && !completed) || (rc != 0 && !failed)) {
+            if (FILE * f = fopen(''' + report + ''', "a")) {
+                fprintf(f, "wave rc=%d wait_us=%llu\\n", rc, (unsigned long long) apr_sync_us);
+                fclose(f);
+            }
+            (rc == 0 ? completed : failed) = true;
+        }''')
+(work / "llama-model.cpp").write_text(model)
+build = root / "build/app-ps5/llama"
+cmd = subprocess.check_output(["ninja", "-C", build, "-t", "commands",
+    "src/CMakeFiles/llama.dir/llama-model.cpp.o"], text=True).splitlines()[-1]
+flags = shlex.split(cmd)
+subprocess.run(flags[:flags.index("-MD")] + ["-c", work / "llama-model.cpp", "-o", work / "llama-model.cpp.o"],
+               cwd=build, check=True)
+PY
+cp "$build/llama/src/libllama.a" "$work/"
+"$sdk/bin/llvm-ar" rcs "$work/libllama.a" "$work/llama-model.cpp.o"
+gl=$root/third_party/ps5-homebrew-ui
+"$root/ps5/app/ps5cxx" -std=c++20 -O2 -ffunction-sections -fdata-sections \
+    -I "$build/sdk-heap/include" -DPS5LM_PATCHED_HEAP=1 -fexceptions -fcxx-exceptions -frtti \
+    -I "$root/.deps/ps5-vk-headers/include" -I "$root/third_party/llama.cpp/ggml/include" \
+    -I "$gl/src" -I "$gl/.deps/ps5-opengl/ps5-opengl-sdk-1.0.0/sdk/include" \
+    -I "$root/ps5/app" -DGL_GLEXT_PROTOTYPES=1 -c "$work/main.cpp" -o "$work/main.o"
+source "$vk/tools/radv-link.sh"
+PS5_CLANG="$root/.deps/clang-shim/clang" radv_link_recipe "$vk" "$sdk" "$vk/.deps/native/radv-release/lib/libvulkan_radeon.ps5.a"
+flags=()
+for f in "${radv_link_flags[@]}"; do
+    case $f in --defsym=getaddrinfo=*|--defsym=freeaddrinfo=*) ;; *) flags+=("$f") ;; esac
+done
+for f in sceAgcInit printf fprintf vprintf vfprintf puts fputs fputc putc putchar fwrite abort; do flags+=("--wrap=$f"); done
+mapfile -t libs < <(find "$build/llama" -name '*.a' ! -name libllama.a | sort)
+obj=$build/obj
+stubs=$build/stubs
+"$sdk/bin/prospero-lld" "${radv_linker_script[@]}" --eh-frame-hdr "${flags[@]}" \
+    --version-script "$vk/tooling/native/app-symbols.map" --exclude-libs=ALL -e _start -o "$work/pie.elf" \
+    "$obj/app_crt.o" "$obj/app_cpp_runtime.o" "$work/main.o" \
+    "$obj"/{display,model_plan,fleet_worker,settings,report,storage,log_sink,probes,fetch,market,ftp_writer,rpc_cache_writer,rpc_park_writer,prompt_cache_writer,heap_info,activity,sha256,dashboard,stats,usb_input}.o \
+    --start-group "${libs[@]}" "$work/libllama.a" "$obj/libps5lm_kit.a" "$obj/libps5app_compat.a" \
+    "$build/sdk-heap/libps5lm_heap.a" "$build/gl/libps5lm_gl.a" --end-group \
+    "$stubs"/libSce{Agc,AgcDriver,Ampr,Mouse}.so "${radv_link_inputs[@]}" --as-needed "$sdk"/target/lib/*.so
+"$tool" link --in "$work/pie.elf" --out "$work/eboot.elf" --stub-dir "$sdk/target/lib" \
+    --stub "$stubs/libSceAgc.so" --stub "$stubs/libSceAgcDriver.so" --stub "$stubs/libSceAmpr.so" \
+    --stub "$stubs/libSceMouse.so" --module-sdk 0x02000009 --companion-sdk 0x08050001 --file-name eboot.elf
+"$tool" self --sign --in "$work/eboot.elf" --out "$out/src/eboot.bin" --magic 0xEEF51454
+"$tool" self --inspect --file "$out/src/eboot.bin" >/dev/null
+"$sdk/bin/prospero-clang" -Wall -Werror -O2 -DTITLE_ID="\"$id\"" -DRUN_ID="\"$run\"" \
+    -o "$out/status.elf" "$here/launch-status.c" -lSceSystemService -lSceUserService
+printf '%s\n' "$run" > "$out/run.txt"

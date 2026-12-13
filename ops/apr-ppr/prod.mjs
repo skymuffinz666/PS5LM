@@ -1,0 +1,198 @@
+// The two APR packages expose the SAME /v1/models ID. Check the live sandbox.
+// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup|original|huihui
+import { setTimeout as delay } from 'node:timers/promises';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+
+const host = process.env.PS5_HOST || '192.168.1.44';
+const mgr = `http://${host}:8888/api/`, api = `http://${host}:8081/`;
+const root = '/data/PS5LM';
+const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581';
+const production = huihui;
+export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec' };
+const launcherHashes = {
+  [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
+  [huihui]: 'a61ff71b33c4629601ac570114058d886e6c487482fe9e188f940a317a4ceff5',
+  [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
+};
+const APR_MODEL = '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf';
+const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
+const enc = encodeURIComponent;
+
+// Boot warmup (lever #5, upstream-watch.md): the first request after boot pays a
+// ~3 s cold tax (one-time engine init + general warmup). A ~500-token synthetic
+// request captures 85-91% of it, content-independently. Warm only a COLD, IDLE
+// title: never interrupt active generation, and skip once any request has been
+// served (idempotent). Prompt mirrors the measured 493-token boot-3 warmup.
+const WARMUP_WORDS = ('ability able about above across act add admit affect afford agree air allow almost alone along already also always among amount animal another answer appear area argue arm around arrive art article ask attention away ball bank base beautiful begin below benefit between billion bit body book born budget build business buy call camera campaign cancer candidate capital car career carry center century certain chair challenge chance change character charge check child choice choose church citizen city claim class clean clear client clock close coach cold collect college color come common community company compare computer concern condition conference confirm consider contain content continue control cool corner cost could count country course cover create credit crime cultural current customer cut damage danger dark data daughter dead deal death decide decision deep defense degree demand democracy describe design desire detail determine develop device die difference difficult dinner direct doctor dog door doubt draw dream drive drop dry during each early earth ease east easy edge education effort egg eight either electric strong street structure student study stuff style subject success sudden suffer summer sun supply support sure surface sweet system table talk tax teacher team technology television tell ten term terrible text than thank theory there thick thin thing think third those though thought thousand threat three through throw thus ticket time tiny tip tired title today together token tomorrow tone tonight too tool top topic total touch tour toward town track trade traditional training travel treat tree trip trouble true trust try turn twelve twenty type typical unable under understand union unit university upon use used useful user usual value various very view village visit voice vote wait walk wall want war watch water wave way weak weapon wear weather week weight welcome west western what when whether which while white whole whose wide wife wild will win wind window wine wing winner winter wish within without woman wonder wood word work world worry worth write yard year yellow yes yesterday yet you young your yourself').split(/\s+/);
+const warmupPrompt = () => {
+  const w = [];
+  for (let i = 0; i < 450; i++) w.push(WARMUP_WORDS[(i * 7919) % WARMUP_WORDS.length]);
+  return 'You are a helpful coding agent. ' + w.join(' ');
+};
+async function warmupApr(force = false) {
+  try {
+    const m = await metrics();
+    if (m.processing !== '0' || m.deferred !== '0') { console.log('Warmup skipped: server busy (active request)'); return { skipped: 'busy' }; }
+    if (!force && m.promptTokens !== '0') { console.log('Warmup skipped: already served a request (warm)'); return { skipped: 'warm' }; }
+    const body = JSON.stringify({
+      model: 'x',
+      messages: [{ role: 'system', content: warmupPrompt() }, { role: 'user', content: 'Reply with exactly one word: ready.' }],
+      max_tokens: 1, temperature: 0, chat_template_kwargs: { enable_thinking: false },
+    });
+    const t0 = Date.now();
+    const r = await fetch(api + 'v1/chat/completions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(120000),
+    });
+    const txt = await r.text();
+    if (!r.ok) { console.log(`Warmup failed: HTTP ${r.status} ${txt.slice(0, 120)}`); return { error: r.status }; }
+    let usage = null; try { usage = JSON.parse(txt).usage; } catch {}
+    const ms = Date.now() - t0;
+    console.log(`Warmup complete in ${ms} ms${usage && usage.prompt_tokens ? ` (prompt ${usage.prompt_tokens} tok)` : ''}`);
+    return { ms, prompt_tokens: usage && usage.prompt_tokens };
+  } catch (e) { console.log(`Warmup error (non-fatal): ${e.message}`); return { error: e.message }; }
+}
+
+async function request(url, opts = {}) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(15000), ...opts });
+  const body = await r.text();
+  if (!r.ok) throw Object.assign(Error(`${url} ${r.status}: ${body.slice(0, 200)}`), { status: r.status });
+  return body;
+}
+const post = (route, fields) => request(mgr + route, { method: 'POST', body: new URLSearchParams(fields) });
+const get = async route => JSON.parse(await request(mgr + route));
+const text = p => request(mgr + 'text?path=' + enc(p));
+const launch = name => post('launch-elf', { path: `${root}/${name}` });
+const healthy = async () => {
+  try { return JSON.parse(await request(api + 'health')).status === 'ok'; } catch { return false; }
+};
+const modelId = async () => (JSON.parse(await request(api + 'v1/models'))).data[0].id;
+const metrics = async () => {
+  const m = await request(api + 'metrics');
+  const pick = k => m.split('\n').find(l => l.startsWith(`llamacpp:${k} `))?.split(' ')[1];
+  return { processing: pick('requests_processing'), deferred: pick('requests_deferred'),
+    promptTokens: pick('prompt_tokens_total'), predictedTokens: pick('tokens_predicted_total') };
+};
+async function waitFor(predicate, seconds) {
+  const end = Date.now() + seconds * 1000;
+  do {
+    if (await predicate()) return true;
+    await delay(2000);
+  } while (Date.now() < end);
+  return false;
+}
+export async function activeTitle() {
+  const { entries } = await get('list?path=' + enc('/mnt/sandbox'));
+  const active = entries.map(e => e.name.split('_')[0]).filter(id => Object.hasOwn(launcherHashes, id) || id === 'PPSA99579');
+  assert.ok(active.length <= 1, `Multiple PS5LM titles: ${active}`);
+  return active[0] ?? null;
+}
+
+async function idleQuiet() {
+  const end = Date.now() + 300000;
+  let since, counters;
+  for (;;) {
+    const [m, slots] = await Promise.all([metrics(), request(api + 'slots').then(JSON.parse)]);
+    assert.ok(m.promptTokens && m.predictedTokens, 'Missing activity counters');
+    const activity = `${m.promptTokens}/${m.predictedTokens}/${slots[0]?.id_task}`;
+    const quiet = m.processing === '0' && m.deferred === '0' && slots.length === 1 && slots[0].is_processing === false;
+    if (activity !== counters) since = undefined;
+    counters = activity;
+    if (quiet) {
+      since ??= Date.now();
+      if (Date.now() - since >= 20000) return;
+    } else since = undefined;
+    if (Date.now() >= end) throw Error('Server busy; no idle window');
+    await delay(3000);
+  }
+}
+async function checkServer(id) {
+  assert.ok(Object.hasOwn(launcherHashes, id), 'Unknown server title');
+  assert.equal(await activeTitle(), id, 'Unexpected PS5LM sandbox');
+  assert.equal(await modelId(), id === G1 ? G1_MODEL : APR_MODEL, 'Unexpected model');
+}
+
+async function stop(id) {
+  await checkServer(id);
+  await idleQuiet();
+  await checkServer(id);
+  const name = id === G1 ? 'quit' : 'apr-quit';
+  const m = await metrics();
+  assert.ok(m.processing === '0' && m.deferred === '0', 'Server became busy');
+  await post('text/create?path=' + enc(root) + '&name=' + name, {});
+  assert.ok(await waitFor(async () => !await activeTitle() && !await healthy(), 120), `Title did not exit via ${name}`);
+  await delay(3000);
+  const { entries } = await get('list?path=' + enc(root));
+  if (entries.some(e => e.name === name)) await post('delete', { paths: `${root}/${name}` });
+}
+
+// Benchmarks can request a fresh, cold launch. Normal starts always auto-warm APR.
+export async function activate(id, { restart = false, warm = true, switchTitle = true } = {}) {
+  assert.ok(Object.hasOwn(launcherHashes, id));
+  const current = await activeTitle();
+  if (current === id && !restart) {
+    await checkServer(id);
+    console.log(id, 'already running');
+  } else {
+    assert.ok(!current || switchTitle, `${current} running; use switch`);
+    const name = id === G1 ? `launch-${G1}.elf` :
+      id === production ? 'launch-apr-production.elf' : `apr-${aprRuns[id]}.elf`;
+    const binary = await fetch(`http://${host}:8888/fs?path=${enc(`${root}/${name}`)}`, { signal: AbortSignal.timeout(10000) });
+    assert.equal(binary.status, 200, `Missing launcher ${name}`);
+    assert.equal(createHash('sha256').update(new Uint8Array(await binary.arrayBuffer())).digest('hex'),
+      launcherHashes[id], `Wrong launcher ${name}`);
+    if (id === G1) {
+      const { entries } = await get('list?path=' + enc(`${root}/models`));
+      for (const [part, size] of [[1, 11876524128], [2, 11520258240]]) {
+        const name = `Qwen4-35B-A3B-UD-IQ2_XXS-0000${part}-of-00002.gguf`;
+        assert.equal(entries.find(e => e.name === name)?.size, size, `Reacquire ${name} before G1 rollback`);
+      }
+    } else {
+      const installed = await get('list?path=' + enc('/user/app'));
+      assert.ok(installed.entries.some(e => e.name === id), `${id} is not installed; reinstall before switching`);
+      const meta = JSON.parse(await text(`/user/appmeta/${id}/param.json`));
+      assert.equal(meta.contentId, `UP9000-${id}_00-PS5LMAPRMODEL001`);
+      const { entries } = await get('list?path=' + enc(`/user/app/${id}`));
+      assert.equal(entries.find(e => e.name === 'app.pkg')?.size, 23446552576, `${id} installation incomplete`);
+    }
+    if (current) await stop(current);
+    assert.ok(!await activeTitle() && !await healthy(), 'PS5LM is still running');
+    const { entries } = await get('list?path=' + enc(root));
+    assert.ok(!entries.some(e => e.name === (id === G1 ? 'quit' : 'apr-quit')), 'Quit signal present');
+    console.log('Launch:', id, await launch(name));
+    assert.ok(await waitFor(healthy, 125), `${id} did not become ready`);
+    await checkServer(id);
+    console.log(id, 'ready');
+  }
+  if (warm && id !== G1) return warmupApr();
+}
+
+async function status() {
+  const [up, title] = await Promise.all([healthy(), activeTitle()]);
+  const out = { healthy: up, title, production, model: up ? await modelId() : null,
+    metrics: up ? await metrics() : null, engineVerdict: null };
+  if (up && aprRuns[title]) {
+    const report = await text(`${root}/apr-${aprRuns[title]}-engine.txt`);
+    out.engineVerdict = report.split('\n').find(l => l.startsWith('VERDICT:')) ?? null;
+  }
+  const space = (await get('space')).spaces.find(e => e.path === '/data');
+  out.freeGiB = +(space.free / 2 ** 30).toFixed(1);
+  console.log(JSON.stringify(out, null, 1));
+}
+
+if (import.meta.main) {
+  const action = process.argv[2];
+  if (action === 'status') await status();
+  else if (action === 'start' || action === 'switch') await activate(production, { switchTitle: action === 'switch' });
+  else if (action === 'original') await activate(original);
+  else if (action === 'huihui') await activate(huihui);
+  else if (action === 'rollback') await activate(G1);
+  else if (action === 'stop' || action === 'warmup') {
+    const id = await activeTitle();
+    assert.ok(aprRuns[id], 'No APR server running');
+    if (action === 'stop') await stop(id);
+    else { await checkServer(id); await warmupApr(true); }
+  } else {
+    throw Error('Expected status, start, stop, rollback, warmup, switch, original or huihui');
+  }
+}

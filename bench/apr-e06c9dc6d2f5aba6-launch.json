@@ -1,0 +1,15 @@
+{
+  "title": "PPSA99579",
+  "run": "e06c9dc6d2f5aba6",
+  "pkgHash": "e1976c33f2376f51ca8c535f294aa419add39cf9856b01fd5ad65fe60b6e9ef7",
+  "prodHash": "5cd87cfd8610ae454a46d140f27dc782ed500405e16815a9cd37a8fcc7c4798d",
+  "started": "2026-12-12T22:47:10.876Z",
+  "launch": "{\"ok\":true}",
+  "launchStatus": "start=0 (0x00000000)\ninit=0 (0x00000000)\nforeground=0 (0x00000000)\nlaunch=49176 (0x0000c018)\n",
+  "slot": "PPSA99579_000",
+  "report": "APR e06c9dc6d2f5aba6\n/app0/models/apr.bin stat=1048576 stat_errno=0 marker=1 rc=0 errno=0 id=0 bad=4294967295 size_rc=0 size_errno=0 apr_size=1048576\n/app0/apr_v8_probe.bin stat=4096 stat_errno=0 marker=1 rc=0 errno=0 id=0x1 bad=4294967295 size_rc=0 size_errno=0 apr_size=4096\n/app0/eboot.bin stat=8750 stat_errno=0 marker=-1 rc=0 errno=0 id=0x2 bad=4294967295 size_rc=0 size_errno=0 apr_size=8750\n/app0/sce_module/libc.prx stat=1284682 stat_errno=0 marker=-1 rc=0 errno=0 id=0x3 bad=4294967295 size_rc=0 size_errno=0 apr_size=1284682\n/app0/models/no_such_file.bin stat=-1 stat_errno=2 marker=-1 rc=-1 errno=2 id=0xffffffff bad=0 size_rc=-1 size_errno=0 apr_size=0\n/data/PS5LM/env.txt stat=66 stat_errno=0 marker=-1 rc=-1 errno=25 id=0xffffffff bad=0 size_rc=-1 size_errno=0 apr_size=0\n/download0/apr-e06c9dc6d2f5aba6.txt stat=786 stat_errno=0 marker=-1 rc=-1 errno=25 id=0xffffffff bad=0 size_rc=-1 size_errno=0 apr_size=0\nEND\n",
+  "path": "/mnt/sandbox/PPSA99579_000/download0/apr-e06c9dc6d2f5aba6.txt",
+  "verdict": "resolver pass: packaged data file and size verified",
+  "bootSeconds": 31.929,
+  "healthy": true
+}
