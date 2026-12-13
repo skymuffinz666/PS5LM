@@ -1,5 +1,5 @@
-// The two APR packages expose the SAME /v1/models ID. Check the live sandbox.
-// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup|original|huihui
+// The IQ2 APR packages share one /v1/models ID; IQ3 differs. Check the live sandbox.
+// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup|original|huihui|iq3
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -7,15 +7,20 @@ import { createHash } from 'node:crypto';
 const host = process.env.PS5_HOST || '192.168.1.44';
 const mgr = `http://${host}:8888/api/`, api = `http://${host}:8081/`;
 const root = '/data/PS5LM';
-const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581';
+const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581', iq3 = 'PPSA99582';
 const production = huihui;
-export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec' };
+export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec',
+  [iq3]: '3077b023c6bcef5b' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
   [huihui]: 'a61ff71b33c4629601ac570114058d886e6c487482fe9e188f940a317a4ceff5',
+  [iq3]: 'a295125956a56800676e316f72af874a0f0daed58d73a8c69ed43975ed4caf00',
   [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
 };
 const APR_MODEL = '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf';
+const APR_MODEL_IQ3 = '/app0/models/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf';
+const installedSizes = { [original]: 23446552576, [huihui]: 23446552576,
+  [iq3]: 28775153664 };
 const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
 const enc = encodeURIComponent;
 
@@ -109,7 +114,8 @@ async function idleQuiet() {
 async function checkServer(id) {
   assert.ok(Object.hasOwn(launcherHashes, id), 'Unknown server title');
   assert.equal(await activeTitle(), id, 'Unexpected PS5LM sandbox');
-  assert.equal(await modelId(), id === G1 ? G1_MODEL : APR_MODEL, 'Unexpected model');
+  assert.equal(await modelId(), id === G1 ? G1_MODEL : id === iq3 ? APR_MODEL_IQ3 : APR_MODEL,
+    'Unexpected model');
 }
 
 async function stop(id) {
@@ -153,7 +159,8 @@ export async function activate(id, { restart = false, warm = true, switchTitle =
       const meta = JSON.parse(await text(`/user/appmeta/${id}/param.json`));
       assert.equal(meta.contentId, `UP9000-${id}_00-PS5LMAPRMODEL001`);
       const { entries } = await get('list?path=' + enc(`/user/app/${id}`));
-      assert.equal(entries.find(e => e.name === 'app.pkg')?.size, 23446552576, `${id} installation incomplete`);
+      assert.equal(entries.find(e => e.name === 'app.pkg')?.size, installedSizes[id],
+        `${id} installation incomplete`);
     }
     if (current) await stop(current);
     assert.ok(!await activeTitle() && !await healthy(), 'PS5LM is still running');
@@ -186,6 +193,7 @@ if (import.meta.main) {
   else if (action === 'start' || action === 'switch') await activate(production, { switchTitle: action === 'switch' });
   else if (action === 'original') await activate(original);
   else if (action === 'huihui') await activate(huihui);
+  else if (action === 'iq3') await activate(iq3);
   else if (action === 'rollback') await activate(G1);
   else if (action === 'stop' || action === 'warmup') {
     const id = await activeTitle();
@@ -193,6 +201,6 @@ if (import.meta.main) {
     if (action === 'stop') await stop(id);
     else { await checkServer(id); await warmupApr(true); }
   } else {
-    throw Error('Expected status, start, stop, rollback, warmup, switch, original or huihui');
+    throw Error('Expected status, start, stop, rollback, warmup, switch, original, huihui or iq3');
   }
 }

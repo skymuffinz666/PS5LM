@@ -213,6 +213,20 @@ node ops/apr-ppr/prod.mjs warmup    # explicit one-request warmup on idle APR
 node ops/apr-ppr/prod.mjs switch    # switch to production (also: huihui)
 ```
 
+`ps5lm-watch.bat` (repository root; a copy with an absolute path lives in
+the desktop StrataModels folder) opens a small live monitor for the console
+(`mode con cols=60 lines=12`). It is read-only and safe to open while the
+model serves or while it is stopped. The default compact view centres on
+throughput: current prefill and decode tok/s (windowed /slots progress
+deltas; the first tick and idle gaps show '-'), the active task's progress,
+queue depth, ngram speculation acceptance and /data free space. `--full`
+adds the model, APR verdict, storage details and the tail of the running
+log (`apr-app.log` for the APR titles, `app.log` for G1, `--log NAME`
+overrides). With no title running the monitor keeps retrying and shows the
+last state. `node ops/apr-ppr/watch.mjs --follow` streams only new log
+lines instead of redrawing. Other options: `--interval MS`, `--tail N`,
+`--host IP`, `--once`, `--for MS`.
+
 Operational deltas: logs are `apr-app.log`/`apr-llama.log`, the quit signal is
 `apr-quit`, and the arguments are packaged (read-only; a package rebuild is
 needed to change them). `env.txt` plus optional `apr-tune.txt` still apply.
