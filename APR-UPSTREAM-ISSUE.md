@@ -113,3 +113,37 @@ Posted as cobanov/PS5LM#164 - https://github.com/cobanov/PS5LM/issues/164
 2026-12-12 by skymuffinz666, state: open, author_association: NONE.
 Body extracted from this file via: title = line 1 after "Title: ", body =
 everything after the first standalone "---" line.
+
+---
+<!-- POSTED RECORD: consolidated lever-verdicts comment (2026-12-13) -->
+Comment posted to #164 as
+https://github.com/cobanov/PS5LM/issues/164#issuecomment-7664884981
+(comment id 7664884981, by skymuffinz666; POST 201, readback verified at
+3484 chars). Covers: lever #1 knob sweep negative, lever #2 speculation
+net zero, lever #3 clock/thermal negative, prefix-cache-live bonus.
+Body preserved below:
+
+Follow-up on the adopted production build: three further improvement levers were tested end-to-end, all negative or net-zero. Sharing the numbers so nobody re-treads this ground.
+
+**1. APR engine knob sweep - defaults are the plateau (negative).**
+10 configs x 2 interleaved rounds against the shipped defaults (`sync_mib=24`, `pf_mib=36`, `pf_banks=4`, `copy_threads=4`, `prefetch_k=1`, `merge_gap_kib=0`, pipeline/pf_post_sync/copy_nt off): cold TTFT on a fixed 4043-token prompt, streaming first-delta, quiet-window + first-request guards, per-boot env verification (engine report ACTIVE 2/2 + knob values). All deltas fell within **-14..+13 ms** of base; base drift r1-vs-r2 was 27 ms; nothing beat a -100 ms adoption bar. Facts worth recording:
+- `MAX_PF_BANKS = 6` is a hard clamp (llama-model.cpp:1424) - the 2 MiB command pool holds 2 sync + 6 pf slots x 256 KiB; `PF_BANKS=8` is silently clamped.
+- `MERGE_GAP_KIB=1` (the DMA-side twin of the adopted G1 span-merge) is inert on the APR path: +41/-15 ms across two rounds, not reproducible.
+
+The residual ~1.2 s cold tax over the compute floor needs a structural answer, not tuning.
+
+**2. Speculation A/B - net zero (direction closed).**
+Prod logs show ngram-mod draft acceptance of 0-13.3% (one request drafted 0/128). A/B/C on the unpackaged title via its runtime args file (zero rebuilds): ngram128 **21.22** / spec-off **21.29** / ngram32 **21.32** tok/s (2-round means, 256-token sustained generation). At this acceptance rate the draft+verify overhead is a wash; TTFT identical across configs (speculation does not touch prefill). MTP remains a dead end on this model (2.4x slower measured; the ~858 MiB draft bank squeezes the MoE cache below the ~5.7 GiB working set -> thrash).
+
+**3. Clock/thermal probe - decode is not throttling-bound (negative).**
+Question: is the ~41-43 tok/s decode plateau clock/thermal limited? ps5-exporter v0.2.0 (Prometheus on 9100; the app auto-loads the payload through the ELF loader) scraped at 1 Hz across two 1536-token sustained decode runs (both finish=length):
+- zero in-run decay - the second half was slightly *faster* (-1.2 to -1.4%)
+- SoC peak **61 C** (+13 C over idle 47-48 C), fan flat at 23%, never ramped
+- SoC power 19 -> 49-66 W on a 350 W system; CPU frequency pinned at 3.2 GHz (static metric)
+
+The plateau is architectural: MoE decode streams expert weights = memory-bandwidth bound (consistent with prefill hitting ~98% of the compute floor while decode is ~10x slower). There is no cooling/power headroom to recover.
+Instrumentation notes: the `soc_power` collector flags `success=0` but its raw value + low-32-bit milliwatt scaling yields realistic watts; `cpu_frequency`/`fan_duty` look static (nominal, not live); no GPU clock telemetry exists - GPU throttling is inferred from the shared APU thermal domain + zero decay.
+
+**Bonus: prefix cache is live in production.** Identical 4104-token prompt: TTFT **10142 ms cold vs 83 ms warm**, and `prompt_tokens_total` advanced only on the first request (0 added on the repeat - the server recomputed nothing). The cold-TTFT tax applies to *novel* prompts only; agent-style same-prefix traffic gets near-zero TTFT. Relevant to whoever picks up prefix-cache hardening.
+
+All measured on the adopted production config (k1 grid-tables patch + N=4 pread threads + `LLAMA_COMPACT_KPOOL=1` + `LLAMA_PREAD_THREADS=4` + `LLAMA_MOE_SPAN_GAP=1`), firmware 13.00, kstuff-ng 1.04, Qwen4-35B-A3B UD-IQ2_XXS (23.5 GB, PPR-packaged).
