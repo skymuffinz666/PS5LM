@@ -195,9 +195,10 @@ async function runSample(round, conf) {
   const rep = await engineReport();
   if (!rep.active || rep.resolved !== 2) throw new Error(`engine not ACTIVE 2/2: ${rep.raw}`);
   if (conf.check && !conf.check(rep)) throw new Error(`env not applied: ${conf.name} report ${rep.raw}`);
-  const cumBefore = await cumul();
   const ttft = await timedStream(`${conf.name} r${round} (boot ${bootS}s)`);
-  const cumAfter = await cumul();
+  // apr-cumul can lag the fresh post-boot log; bounded retry so telemetry lands.
+  let cumAfter = await cumul();
+  for (let i = 0; i < 3 && cumAfter.n === 0; i++) { await sleep(5000); cumAfter = await cumul(); }
   return {
     config: conf.name, round, boot_s: bootS, ttft_ms: ttft,
     report: { sync_mib: rep.sync_mib, pf_mib: rep.pf_mib, pf_banks: rep.pf_banks, copy_threads: rep.copy_threads, wave_rc: rep.wave_rc },
@@ -208,8 +209,19 @@ async function runSample(round, conf) {
 (async () => {
   fs.writeFileSync(`${DIR}/bench/apr-knob-sweep.log`, `APR knob sweep phase 1 start ${out.ts}\n`);
   try {
-    if (!(await health())) throw new Error('start: APR production not healthy');
-    if ((await modelId()) !== APR_MODEL) throw new Error('start: not the APR production model');
+    // Start state: self-heal - if production is down or the wrong title is up,
+    // restore base env and launch APR production (wrong-title case waits for an
+    // idle window first; never quit a running request).
+    if (!(await health())) {
+      log('start: production down; restoring base env + launching APR production');
+      await uploadEnv(BASE_ENV);
+      await restartApr();
+    } else if ((await modelId()) !== APR_MODEL) {
+      log(`start: wrong title running (${await modelId()}); waiting for idle window`);
+      if (!await quietWindow(1800000)) throw new Error('start: wrong title running and console busy');
+      await uploadEnv(BASE_ENV);
+      await restartApr();
+    }
     const env0 = await readEnv();
     out.start_env = env0;
     log(`start state ok; env.txt = ${JSON.stringify(env0)}`);
