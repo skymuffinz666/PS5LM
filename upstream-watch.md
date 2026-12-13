@@ -2396,3 +2396,28 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   deploy-162/pc-temp-cleanup.sha256 receipt. C: free is 733.6 GiB.
 - Console untouched: production remains PPSA99581, APR ACTIVE 2/2,
   pool free 245.8 GiB. No repo changes beyond this entry.
+
+**Context size review (2026-12-13 UTC) - DECISION: stay at 68k.**
+- Question: worth pushing -c 98304 or 131072? Live readback confirmed prod
+  shape unchanged: -c 69632, moe-cache 7168, -b 512 -ub 512, APR PPSA99581,
+  env = compact_kpool/pread4/span_gap1 (QSA NVMe KV off), OpenCode ps5
+  profile context 69632 / input 61440 / output 8192.
+- Headroom math: APR free @ready measured 0.84-0.86 GiB across the four
+  adoption boots vs the 0.75 GiB floor -> ~0.11 GiB slack. KV ~7.8 KiB/token
+  (empirical from the 98k->131k deltas), fully preallocated at boot.
+  Projected free @ready: 98k ~0.63 (FAIL), 98k+moe6656 ~1.13 (pass),
+  128k ~0.37 (FAIL), 128k+moe6656 ~0.87 (thin pass). Neither step fits
+  without an offset.
+- Offsets priced: moe-cache 7168->6656 is args-only but exp#2 found the
+  cache near capacity (~6 GB uploaded into 7 GiB; "keep 7168") - thrash
+  risk. #161 QSA NVMe KV (0107, in-build, env-gated) is the pre-registered
+  G-F value case but PARKED: arm 1 crashed at -ub 512 (256 scratch cap),
+  clean arm-2 shape needs -ub 256, forfeiting the measured +15% prefill of
+  ub512; never proven on the APR build.
+- Demand side: only one recorded >68k session (task 7989, 77k tokens, 98k
+  era). OpenCode compaction fires ~62.7k (keep 24k). Prefix caching makes
+  repeat turns ~0.3 s, so pool size is headroom, not speed.
+- Decision: status quo, no args/env/profile change. Revisit if sessions
+  regularly press the ~62.7k compaction point, or if #161 is re-run (its
+  G-F trigger explicitly includes a -c 98304 follow-up). 128k would need
+  the moe-6656 offset and demand beyond 77k first.
