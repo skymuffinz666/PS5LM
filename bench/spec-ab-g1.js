@@ -206,6 +206,16 @@ const CONFS = [
 
 async function g1Sample(round, conf) {
   await uploadText('app-args.txt', conf.args);
+  // Stop any running G1 so the args just uploaded are loaded at the next boot.
+  // Without this, launchAndWait sees the still-running instance's /health=true and
+  // returns immediately -> stale-args / double-launch. Re-confirm idle right before
+  // stopping (never quit a running request); mirrors the knob sweep's restartApr.
+  if (await health()) {
+    const running = await modelId();
+    if (running !== G1_MODEL) throw new Error(`unexpected running model ${running}; expected G1`);
+    if (!await idle()) throw new Error('console busy before stop; sample skipped');
+    await quitAndWait('quit');
+  }
   const bootS = await launchAndWait(G1_ELF, G1_MODEL, `${conf.name} r${round}`);
   // first-request guard (same safety rule as the knob sweep): never quit a running
   // request; wait for idle, retry once, else skip.
