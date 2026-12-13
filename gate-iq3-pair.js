@@ -2,7 +2,9 @@
 // Arm A: PPSA99581 production (moe-cache 7168), fresh restart.
 // Arm B: PPSA99582 candidate (moe-cache 6656 fit trim), switch.
 // Same seed as the apr-huihui-01/02 pairs (3662892709) so prefill matches.
-// Restores production warm afterwards. Evidence: bench/apr-iq3-01.json.
+// Sequence mirrors console.mjs runModel's paired path: boot checks, cold TTFT,
+// measure (battery + fresh/warm screens), post-measure wave-fallback check,
+// refusal probe, then production restored warm. Evidence: bench/apr-iq3-01.json.
 // Run from the repo root: node gate-iq3-pair.js
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -41,6 +43,8 @@ const configHashes = async () => Object.fromEntries(await Promise.all(
     .map(async f => [f, sha(await request(`http://${host}:8888/fs?path=${enc(`${root}/${f}`)}`))])));
 
 // Fresh-boot checks shared by both arms, mirroring console.mjs runModel.
+// previousEngineTime is captured BEFORE the arm's boot so the mtime check can
+// prove the engine report was rewritten by this boot, not left stale.
 async function armChecks(id, run, shardsFile, previousEngineTime) {
   const prefix = `apr-${run}`;
   const engine = await request(mgr + `text?path=${enc(`${root}/${prefix}-engine.txt`)}`);
@@ -48,43 +52,57 @@ async function armChecks(id, run, shardsFile, previousEngineTime) {
   for (const { file, size } of JSON.parse(fs.readFileSync(shardsFile)))
     assert.ok(engine.split('\n').some(l => l.includes(`RESOLVED '/app0/models/${file}'`) &&
       l.endsWith(`size=${size}`)), `Unresolved shard ${file}`);
-  assert.equal(JSON.parse(await request(api + 'v1/models')).data[0].id, MODELS[id], `${id}: model id`);
-  const files = await list(root);
-  const mtime = files.find(e => e.name === `${prefix}-engine.txt`)?.mtime ?? 0;
-  assert.ok(mtime > previousEngineTime, 'Stale engine report');
-  const lines = (await logText('apr-app.log')).split('\n');
-  const pool = lines.findLast(l => l.includes('memory when ready:'))?.match(/pool free ([\d.]+) GiB/);
-  assert.ok(pool, 'Missing memory reading');
+  // Pool reading: poll briefly and require it postdates the newest env lines,
+  // so a stale reading from the previous session can never pass the floor.
+  let lines, poolIdx, lastEnv;
+  for (let attempt = 0;; attempt++) {
+    lines = (await logText('apr-app.log')).split('\n');
+    lastEnv = lines.findLastIndex(l => l.includes('ps5lm-app: env '));
+    poolIdx = lines.findLastIndex(l => l.includes('memory when ready:'));
+    if (lastEnv >= 0 && poolIdx > lastEnv) break;
+    assert.ok(attempt < 10, 'Missing memory reading for the latest boot');
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  const pool = lines[poolIdx].match(/pool free ([\d.]+) GiB/);
+  assert.ok(pool, 'Malformed memory reading');
   const poolFreeGiB = Number(pool[1]);
   assert.ok(poolFreeGiB >= 0.75, `Insufficient pool headroom: ${poolFreeGiB} GiB`);
   const env = lines.filter(l => l.includes('ps5lm-app: env ')).slice(-12);
   for (const setting of ['LLAMA_COMPACT_KPOOL=1', 'LLAMA_PREAD_THREADS=4', 'LLAMA_MOE_SPAN_GAP=1'])
     assert.ok(env.some(l => l.endsWith(setting)), `Missing baseline flag ${setting}`);
+  const mtime = (await list(root)).find(e => e.name === `${prefix}-engine.txt`)?.mtime ?? 0;
+  assert.ok(mtime > previousEngineTime, 'Stale engine report');
   assert.match(await request(api + 'metrics'), /^llamacpp:prompt_tokens_total 0$/m,
     `${id}: requests served before the cold sample`);
   return { engine, poolFreeGiB, env, engineTime: mtime };
 }
 
-async function runArm(id, run, shardsFile, label, previousEngineTime) {
+async function runArm(key, id, run, shardsFile, label, previousEngineTime) {
   const evidence = { title: id, run, label };
+  results.arms[key] = evidence; // Attach early so intermediate saves persist.
   Object.assign(evidence, await armChecks(id, run, shardsFile, previousEngineTime));
+  // llama-server may complete the first wave during its own BOS warmup.
   evidence.firstWaveDuringWarmup = /^wave rc=0 /m.test(evidence.engine);
-  const save = () => fs.writeFileSync(`bench/${LABEL}.json`, JSON.stringify(results, null, 2) + '\n');
   save();
   evidence.cold = await cold(api);
   evidence.engine = await request(mgr + `text?path=${enc(`${root}/apr-${run}-engine.txt`)}`);
-  assert.match(evidence.engine, /^wave rc=0 /m, 'No successful synchronous APR wave');
   save();
+  assert.match(evidence.engine, /^wave rc=0 /m, 'No successful synchronous APR wave');
   measure(label, evidence, save, Date.now() + 600000, SEED);
-  evidence.responses = await probe(api, Date.now() + 120000);
+  evidence.engine = await request(mgr + `text?path=${enc(`${root}/apr-${run}-engine.txt`)}`);
   const raw = await logText('apr-llama.log');
   evidence.aprStats = raw.split('\n').filter(l => /apr-cumul:|PS5 APR .*failed/i.test(l)).slice(-5);
+  save();
+  assert.doesNotMatch(evidence.engine, /^wave rc=(?!0 )/m, 'APR wave fell back');
   assert.ok(!/PS5 APR .*failed/i.test(raw), 'APR errors in server log');
+  assert.equal(await activeTitle(), id, `${id}: sandbox changed during the arm`);
+  evidence.responses = await probe(api, Date.now() + 120000);
+  assert.equal(await activeTitle(), id);
   save();
   return evidence;
 }
 
-const results = { label: LABEL, started: new Date().toISOString(), seed: SEED, host,
+const results = { label: LABEL, started: new Date().toISOString(), seed: SEED, host, arms: {},
   seedProvenance: 'same seed as bench/apr-huihui-01.json / apr-huihui-02.json' };
 const save = () => fs.writeFileSync(`bench/${LABEL}.json`, JSON.stringify(results, null, 2) + '\n');
 
@@ -94,17 +112,17 @@ assert.equal(await activeTitle(), IQ2, 'Campaign must start on production PPSA99
 const configBefore = await configHashes();
 results.configBefore = configBefore;
 save();
+const engineTime = async run =>
+  (await list(root)).find(e => e.name === `apr-${run}-engine.txt`)?.mtime ?? 0;
 try {
   // Arm A: fresh cold restart of the production IQ2 title, no warmup.
+  const prevA = await engineTime(aprRuns[IQ2]);
   await activate(IQ2, { restart: true, warm: false });
-  const filesA = await list(root);
-  results.arms = { iq2: await runArm(IQ2, aprRuns[IQ2], IQ2_SHARDS, `${LABEL}-iq2`,
-    filesA.find(e => e.name === `apr-${aprRuns[IQ2]}-engine.txt`)?.mtime ?? 0) };
+  await runArm('iq2', IQ2, aprRuns[IQ2], IQ2_SHARDS, `${LABEL}-iq2`, prevA);
   // Arm B: switch to the IQ3 candidate.
+  const prevB = await engineTime(aprRuns[IQ3]);
   await activate(IQ3, { warm: false });
-  const filesB = await list(root);
-  results.arms.iq3 = await runArm(IQ3, aprRuns[IQ3], IQ3_SHARDS, `${LABEL}-iq3`,
-    filesB.find(e => e.name === `apr-${aprRuns[IQ3]}-engine.txt`)?.mtime ?? 0);
+  await runArm('iq3', IQ3, aprRuns[IQ3], IQ3_SHARDS, `${LABEL}-iq3`, prevB);
 } catch (e) {
   results.error = e.message;
   throw e;
@@ -118,13 +136,16 @@ try {
   assert.match(await request(mgr + `text?path=${enc(`${root}/apr-${aprRuns[IQ2]}-engine.txt`)}`),
     /VERDICT: ACTIVE \(2\/2 files/);
   // Paired comparison: candidate vs incumbent on the four rates + TTFT.
-  const rates = ['prefill', 'cold', 'hot', 'warm'];
-  const a = results.arms.iq2.results, b = results.arms.iq3.results;
-  console.table({ iq2: a, iq3: b });
-  results.comparison = Object.fromEntries([...rates, 'ttft'].map(k =>
-    [k, { iq2: a[k], iq3: b[k], pct: +((b[k] / a[k] - 1) * 100).toFixed(2) }]));
-  results.poolFreeGiB = { iq2: results.arms.iq2.poolFreeGiB, iq3: results.arms.iq3.poolFreeGiB };
+  const a = results.arms.iq2?.results, b = results.arms.iq3?.results;
+  if (a && b) {
+    const rates = ['prefill', 'cold', 'hot', 'warm'];
+    console.table({ iq2: a, iq3: b });
+    results.comparison = Object.fromEntries([...rates, 'ttft'].map(k =>
+      [k, { iq2: a[k], iq3: b[k], pct: +((b[k] / a[k] - 1) * 100).toFixed(2) }]));
+  }
+  results.poolFreeGiB = { iq2: results.arms.iq2?.poolFreeGiB, iq3: results.arms.iq3?.poolFreeGiB };
   results.finished = new Date().toISOString();
   save();
-  console.log('Campaign complete. bench/' + LABEL + '.json');
+  console.log(a && b ? 'Campaign complete. bench/' + LABEL + '.json'
+    : 'Campaign ended with an error; partial evidence in bench/' + LABEL + '.json');
 }
