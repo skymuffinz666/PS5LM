@@ -13,7 +13,8 @@ const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581', iq3 = 'PPS
 const production = huihui;
 export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec',
   [iq3]: '3077b023c6bcef5b', [iq4]: '7c8f27a8727f96ef', [iq4nl]: '1e6aeb1f0396f353',
-  [iq1s]: '013564f4499793b6', [iq1m]: '9dfee4de60c9230b' };
+  [iq1s]: '013564f4499793b6', [iq1m]: '9dfee4de60c9230b',
+  [mtp2]: 'e53f0b342f14693a', [mtp1]: '793d03b1e4107e3f', [dflash2]: 'bb1f0a9dfce24c8e' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
   [huihui]: 'a61ff71b33c4629601ac570114058d886e6c487482fe9e188f940a317a4ceff5',
@@ -22,6 +23,9 @@ const launcherHashes = {
   [iq4nl]: 'b65958197ed0d4acfc48f7792ca44f11b27742c07515800b9390ee4bb6cdedd2',
   [iq1s]: 'b43ff0186233039984ee101b1c94c3472db16f370195894ffcd8a739f251adcd',
   [iq1m]: 'd37eef26a49c0beffe0fc4f5352881ed21a1216ebd91ed03ff9390df27862eb3',
+  [mtp2]: 'd6d2214163cdfebcc1391d6e32f4d3a9dbda5ac06dddf56549da43ccbb945aaa',
+  [mtp1]: 'c4c65f4c54d1a90cff976a048ad8fb0b5228c3fde0e90cb4c23478d0480a4d59',
+  [dflash2]: '374bc96b0077b8cd57feb8fdb6bcd3e171697b6cc8fe93143b1ff0c1321b9c0e',
   [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
 };
 const APR_MODEL = '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf';
@@ -32,7 +36,8 @@ const APR_MODEL_IQ1S = '/app0/models/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf'
 const APR_MODEL_IQ1M = '/app0/models/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf';
 const installedSizes = { [original]: 23446552576, [huihui]: 23446552576,
   [iq3]: 28775153664, [iq4]: 32089833472, [iq4nl]: 33131397120,
-  [iq1s]: 21321482240, [iq1m]: 22396469248 };
+  [iq1s]: 21321482240, [iq1m]: 22396469248,
+  [mtp2]: 23446552576, [mtp1]: 23446552576, [dflash2]: 23446552576 };
 const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
 const enc = encodeURIComponent;
 
@@ -168,6 +173,11 @@ export async function activate(id, { restart = false, warm = true, switchTitle =
         assert.equal(entries.find(e => e.name === name)?.size, size, `Reacquire ${name} before G1 rollback`);
       }
     } else {
+      if (id === dflash2) {
+        const { entries } = await get('list?path=' + enc(`${root}/models`));
+        const draft = entries.find(e => e.name === 'dflash-Qwen4-35B-A3B-Q8_0.gguf');
+        assert.equal(draft?.size, 431124544, 'Missing or incomplete DFlash2 Q8_0 drafter');
+      }
       const installed = await get('list?path=' + enc('/user/app'));
       assert.ok(installed.entries.some(e => e.name === id), `${id} is not installed; reinstall before switching`);
       const meta = JSON.parse(await text(`/user/appmeta/${id}/param.json`));
@@ -222,6 +232,6 @@ if (import.meta.main) {
     if (action === 'stop') await stop(id);
     else { await checkServer(id); await warmupApr(true); }
   } else {
-    throw Error('Expected status, start, stop, rollback, warmup, switch, original, huihui, iq3, iq4, iq4nl, iq1s or iq1m');
+    throw Error('Expected status, start, stop, rollback, warmup, switch, original, huihui, iq3, iq4, iq4nl, iq1s, iq1m, mtp2, mtp1 or dflash2');
   }
 }

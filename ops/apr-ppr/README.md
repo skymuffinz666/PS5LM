@@ -149,6 +149,35 @@ SHA-256 in `prod.mjs` before a switch. The lab pair uses builds `apr-model-01`
 and `apr-model-02`. Both report the same `/app0` model path, so `status` uses
 the sandbox title ID to select the engine report.
 
+### IQ2 speculative decoding
+
+The IQ2 experiment uses separate title IDs, with one title running at a time.
+The titles have the same `/v1/models` ID. Use `prod.mjs status` to identify the
+active one. All arms use the same Huihui shards, 69632 context and projector.
+
+| Arm | Title | `prod.mjs` command | Draft | Expert cache (MiB) |
+| --- | --- | --- | --- | ---: |
+| A | PPSA99581 | `huihui` | ngram-mod 32/128 | 7168 |
+| B | PPSA99587 | `mtp2` | internal MTP, max 2 | 6656 |
+| C | PPSA99588 | `mtp1` | internal MTP, max 1 | 6656 |
+| D | PPSA99589 | `dflash2` | DFlash2 Q8_0, max 7 | 6656 |
+
+Use the corresponding `ops/mtp-abc/in-iq2-<arm>` directory (lowercase)
+as the `model-build.sh` arguments source. For D the external draft is
+`/data/PS5LM/models/dflash-Qwen4-35B-A3B-Q8_0.gguf`. After each `install`,
+`node ops/apr-ppr/console.mjs <build-dir> unstage` removes the temporary
+package and retains the launcher. Use the build's `verified.json` for the
+installed size and `status.elf` for the launcher digest in `prod.mjs`.
+
+From production, run `node gate-iq2-spec.js apr-iq2-spec-01` with a fresh
+label. Optional arm letters after the label select a subset (`b c`, for
+example). The control always runs first. The gate compares the live argument
+list to each build, checks APR and pool headroom, then runs the fixed battery
+and depth screens. Acceptance is the ratio of total accepted to total drafted
+tokens across four 512-token requests. A candidate with no drafts cannot
+qualify as a speedup. Compare the full configurations: the control also
+differs in expert cache size. The gate returns to warm production at the end.
+
 ### Reproducing the paired comparison
 
 This requires both installed titles. The optional structural diff also needs

@@ -93,6 +93,7 @@ async function chatFetch(bodyObj, timeoutMs = 600000) {
       prefill_tok_s: t.prompt_per_second ? +t.prompt_per_second.toFixed(1) : null,
       decode_tok_s: t.predicted_per_second ? +t.predicted_per_second.toFixed(1) : null,
       decoded_n: t.predicted_n,
+      ...(t.draft_n > 0 && { draft_n: t.draft_n, draft_n_accepted: t.draft_n_accepted }),
       content_head: r.choices && r.choices[0] ? String(r.choices[0].message.content).slice(0, 40) : null,
     };
     samples.push(s);

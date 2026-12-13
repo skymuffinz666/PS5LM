@@ -6,11 +6,8 @@
 //        drafter /data/PS5LM/models/dflash-Qwen4-35B-A3B-Q8_0.gguf).
 // All four titles carry the same UD-IQ2_XXS shards and share one /v1/models
 // ID; arms differ only in the packaged apr-args.txt (and D's -md reference).
-// prod.mjs must be re-pinned (run + launcher hash + installed size) for each
-// arm title before this gate runs it (ops/tmp-iq2-repin.mjs).
-// Same seed as apr-huihui-01/02, apr-iq3-01 and apr-iq1-01 (3662892709) so
-// prefill matches and the ladder stays consistent.
-// Evidence: bench/apr-iq2-spec-01.json. Run from the repo root.
+// Run from the repo root: node gate-iq2-spec.js [fresh-label] [b c d]
+// Each run starts with the production control, and restores it warm.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -22,10 +19,14 @@ const host = process.env.PS5_HOST || '192.168.1.44';
 const mgr = `http://${host}:8888/api/`, api = `http://${host}:8081/`;
 const root = '/data/PS5LM';
 const enc = encodeURIComponent;
-const LABEL = 'apr-iq2-spec-01';
+const [LABEL = 'apr-iq2-spec-01', ...selected] = process.argv.slice(2);
 const SEED = 3662892709;
 const A = 'PPSA99581', B = 'PPSA99587', C = 'PPSA99588', D = 'PPSA99589';
-const ARMS = [['a', A], ['b', B], ['c', C], ['d', D]];
+const candidates = { b: B, c: C, d: D };
+const keys = selected.length ? selected : Object.keys(candidates);
+assert.ok(keys.every(k => Object.hasOwn(candidates, k)) && new Set(keys).size === keys.length,
+  'Select each of b, c, d at most once');
+const ARMS = [['a', A], ...keys.map(k => [k, candidates[k]])];
 const SHARDS = {
   [A]: 'deploy-162/apr-model-02/shards.json',
   [B]: 'ops/mtp-abc/build-iq2-b/shards.json',
@@ -73,14 +74,19 @@ async function armChecks(id, run, shardsFile, previousEngineTime) {
   assert.ok(pool, 'Malformed memory reading');
   const poolFreeGiB = Number(pool[1]);
   assert.ok(poolFreeGiB >= 0.75, `Insufficient pool headroom: ${poolFreeGiB} GiB`);
-  const env = lines.filter(l => l.includes('ps5lm-app: env ')).slice(-12);
+  const boot = lines.slice(lines.findLastIndex((l, i) => i < lastEnv && l.includes('memory when ready:')) + 1, poolIdx);
+  const env = boot.filter(l => l.includes('ps5lm-app: env '));
   for (const setting of ['LLAMA_COMPACT_KPOOL=1', 'LLAMA_PREAD_THREADS=4', 'LLAMA_MOE_SPAN_GAP=1'])
     assert.ok(env.some(l => l.endsWith(setting)), `Missing baseline flag ${setting}`);
+  const args = boot.filter(l => l.includes('ps5lm-app: arg ')).map(l => l.split('ps5lm-app: arg ')[1]);
+  const baked = fs.readFileSync(shardsFile.replace('shards.json', 'src/apr-args.txt'), 'utf8').trim().split(/\r?\n/);
+  const start = args.lastIndexOf('-m');
+  assert.deepEqual(args.slice(start, start + baked.length), baked, `${id}: runtime args differ from package`);
   const mtime = (await list(root)).find(e => e.name === `${prefix}-engine.txt`)?.mtime ?? 0;
   assert.ok(mtime > previousEngineTime, 'Stale engine report');
   assert.match(await request(api + 'metrics'), /^llamacpp:prompt_tokens_total 0$/m,
     `${id}: requests served before the cold sample`);
-  return { engine, poolFreeGiB, env, engineTime: mtime };
+  return { engine, poolFreeGiB, env, args: baked, engineTime: mtime };
 }
 
 async function runArm(key, id, run, shardsFile, label, previousEngineTime) {
@@ -98,14 +104,17 @@ async function runArm(key, id, run, shardsFile, label, previousEngineTime) {
   evidence.engine = await request(mgr + `text?path=${enc(`${root}/apr-${run}-engine.txt`)}`);
   const raw = await logText('apr-llama.log');
   evidence.aprStats = raw.split('\n').filter(l => /apr-cumul:|PS5 APR .*failed/i.test(l)).slice(-5);
-  // Speculative-decode evidence: every draft/acceptance/dflash/mtp line, plus
-  // a parsed acceptance summary when the server reports one.
+  // Weight acceptance by actual draft tokens from the four 512-token requests.
+  // The log also includes the cold prompt, regression tests and short prefill.
   const specLines = raw.split('\n').filter(l => /spec|draft|accept|dflash|mtp|ngram/i.test(l));
   evidence.specLog = specLines.slice(-40);
-  const acc = specLines.join('\n').match(/([\d.]+)\s*%\s*\((\d+)\/(\d+)[^)]*mean len(?:th)?\s*=?\s*([\d.]+)/i);
-  evidence.acceptance = acc ? { pct: Number(acc[1]), accepted: Number(acc[2]), drafted: Number(acc[3]), meanLen: Number(acc[4]) } : null;
-  const problem = specLines.find(l => /not initialized|failed to (init|load)|no draft/i.test(l));
-  if (problem) evidence.specProblem = problem;
+  const samples = [...evidence.fresh.samples, ...evidence.warm.samples];
+  const drafted = samples.reduce((n, s) => n + (s.draft_n ?? 0), 0);
+  const accepted = samples.reduce((n, s) => n + (s.draft_n_accepted ?? 0), 0);
+  assert.ok(accepted <= drafted);
+  evidence.acceptance = { drafted, accepted, pct: drafted ? +(100 * accepted / drafted).toFixed(2) : null };
+  if (id !== A && !drafted) evidence.specProblem = 'No speculation during the decode screens';
+  console.log(key, evidence.results, evidence.acceptance);
   save();
   assert.doesNotMatch(evidence.engine, /^wave rc=(?!0 )/m, 'APR wave fell back');
   assert.ok(!/PS5 APR .*failed/i.test(raw), 'APR errors in server log');
@@ -117,14 +126,20 @@ async function runArm(key, id, run, shardsFile, label, previousEngineTime) {
 }
 
 const results = { label: LABEL, started: new Date().toISOString(), seed: SEED, host, arms: {},
-  seedProvenance: 'same seed as bench/apr-huihui-01.json / apr-huihui-02.json / apr-iq3-01.json / apr-iq1-01' };
+  seedProvenance: 'same seed as bench/apr-huihui-01.json / apr-huihui-02.json / apr-iq3-01.json' };
 const save = () => fs.writeFileSync(`bench/${LABEL}.json`, JSON.stringify(results, null, 2) + '\n');
 
-for (const [key] of ARMS) preflight(`${LABEL}-${key}`);
+assert.equal(host, '192.168.1.44', 'The battery and depth scripts use the lab host');
+preflight(LABEL);
+for (const [key, id] of ARMS) {
+  assert.ok(aprRuns[id], `Missing run for ${id}`);
+  fs.accessSync(SHARDS[id]);
+  preflight(`${LABEL}-${key}`);
+}
 assert.equal(await activeTitle(), A, 'Campaign must start on production PPSA99581');
 const configBefore = await configHashes();
 results.configBefore = configBefore;
-save();
+fs.writeFileSync(`bench/${LABEL}.json`, JSON.stringify(results, null, 2) + '\n', { flag: 'wx' });
 const engineTime = async run =>
   (await list(root)).find(e => e.name === `apr-${run}-engine.txt`)?.mtime ?? 0;
 try {
@@ -158,7 +173,7 @@ try {
     const comparison = {};
     for (const [key] of ARMS.slice(1)) {
       const b = results.arms[key]?.results;
-      if (!b) continue;
+      if (!b || results.arms[key].specProblem) continue;
       table[key] = b;
       comparison[key] = Object.fromEntries([...rates, 'ttft'].map(k =>
         [k, { a: a[k], [key]: b[k], pct: +((b[k] / a[k] - 1) * 100).toFixed(2) }]));
@@ -174,6 +189,6 @@ try {
     .filter(([, v]) => v?.specProblem).map(([k, v]) => [k, v.specProblem]));
   results.finished = new Date().toISOString();
   save();
-  console.log(a ? 'Campaign complete. bench/' + LABEL + '.json'
+  console.log(!results.error ? 'Campaign complete. bench/' + LABEL + '.json'
     : 'Campaign ended with an error; partial evidence in bench/' + LABEL + '.json');
 }

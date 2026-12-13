@@ -1,5 +1,5 @@
 // node ops/apr-ppr/console.mjs <build-dir> stage|install [--replace <old-build-dir>]
-// node ops/apr-ppr/console.mjs <build-dir> backup|verify [--metadata-only]
+// node ops/apr-ppr/console.mjs <build-dir> backup|unstage|verify [--metadata-only]
 // node ops/apr-ppr/console.mjs <build-dir> run|diagnose <rollback-dir> [--wait-idle]
 // node ops/apr-ppr/console.mjs <model-dir> gate <rollback-dir> <label> [--wait-idle]
 // node ops/apr-ppr/console.mjs <huihui-dir> compare <apr-backup-dir> <label> [--metadata-only] [--reverse-of <label>]
@@ -61,7 +61,19 @@ async function request(url, opts = {}) {
 }
 const post = (route, fields) => request(mgr + route, { method: 'POST', body: new URLSearchParams(fields) });
 const get = async route => JSON.parse(await request(mgr + route));
-const list = async p => (await get('list?path=' + enc(p))).entries;
+async function list(p) {
+  // Upload, install and delete can hold the manager's single task slot
+  // briefly after dispatch. Retry the read only, never the mutation.
+  const deadline = Date.now() + 30000;
+  for (;;) {
+    try {
+      return (await get('list?path=' + enc(p))).entries;
+    } catch (e) {
+      if (e.status !== 409 || !e.message.includes('active_task') || Date.now() >= deadline) throw e;
+      await delay(1000);
+    }
+  }
+}
 const text = p => request(mgr + 'text?path=' + enc(p));
 // A long session can exceed the manager's /api/text size limit (HTTP 413).
 const logText = name => request(`http://${host}:8888/fs?path=${enc(`${root}/${name}`)}`);
@@ -586,6 +598,17 @@ if (action === 'stage') {
     assert.ok(done, 'Installed image did not appear within 30 minutes');
     console.log('Installed image present:', title, verified.installedBytes);
   }
+} else if (action === 'unstage' && model) {
+  // Reclaim only this run's upload. The launcher is needed for subsequent switches.
+  const image = (await list(`/user/app/${title}`)).find(e => e.name === 'app.pkg');
+  assert.equal(image?.size, verified.installedBytes, `${title} installation incomplete`);
+  const staged = (await list(root)).find(e => e.name === pkg);
+  assert.equal(staged?.size, verified.bytes, 'Unexpected staged package');
+  await info();
+  await post('delete', { paths: `${root}/${pkg}` });
+  assert.ok(await waitFor(async () => !(await list(root)).some(e => e.name === pkg), 60),
+    `Staged package still present: ${pkg}`);
+  console.log('Removed staged package:', pkg);
 } else if (action === 'verify' && model) {
   const app = JSON.parse(await text(`/user/app/${title}/app.json`));
   const meta = JSON.parse(await text(`/user/appmeta/${title}/param.json`));
@@ -626,5 +649,5 @@ if (action === 'stage') {
 } else if (model ? action === 'gate' : action === 'run' || action === 'diagnose') {
   await runProbe(process.argv[4]);
 } else {
-  throw Error('Expected stage, install, backup, verify, run, diagnose, gate or compare');
+  throw Error('Expected stage, install, unstage, backup, verify, run, diagnose, gate or compare');
 }
