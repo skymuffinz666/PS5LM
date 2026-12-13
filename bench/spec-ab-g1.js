@@ -11,7 +11,8 @@
 //   C = n-max 32 (shorter draft spans at low acceptance)
 // Protocol: rounds r1 = A,B,C; r2 = C,B,A (order reversed vs drift); per sample:
 // quiet window -> write app-args.txt -> restart G1 (launch-PPSA99575.elf) -> health +
-// model check -> first-request guard -> fixed 4043-tok prompt, max_tokens 256 ->
+// model check -> first-request guard -> fixed 4043-tok prompt + long-form ask
+// (>=300 words, capped at 256 tok decode so ngram-mod n-min 32 activates) ->
 // TTFT (stream first delta) + server-timed predicted tok/s + wall. Final state:
 // original app-args.txt restored, G1 quit, APR production (PPSA99580) running.
 // Run AFTER the knob sweep finishes (console ownership). Saves bench/spec-ab-g1.json.
@@ -32,7 +33,12 @@ const save = () => fs.writeFileSync(`${DIR}/bench/spec-ab-g1.json`, JSON.stringi
 const WORDS = ('ability able about above across act add admit affect afford agree air allow almost alone along already also always among amount animal another answer appear area argue arm around arrive art article ask attention away ball bank base beautiful begin below benefit between billion bit body book born budget build business buy call camera campaign cancer candidate capital car career carry center century certain chair challenge chance change character charge check child choice choose church citizen city claim class clean clear client clock close coach cold collect college color come common community company compare computer concern condition conference confirm consider contain content continue control cool corner cost could count country course cover create credit crime cultural current customer cut damage danger dark data daughter dead deal death decide decision deep defense degree demand democracy describe design desire detail determine develop device die difference difficult dinner direct doctor dog door doubt draw dream drive drop dry during each early earth ease east easy edge education effort egg eight either electric strong street structure student study stuff style subject success sudden suffer summer sun supply support sure surface sweet system table talk tax teacher team technology television tell ten term terrible text than thank theory there thick thin thing think third those though thought thousand threat three through throw thus ticket time tiny tip tired title today together token tomorrow tone tonight too tool top topic total touch tour toward town track trade traditional training travel treat tree trip trouble true trust try turn twelve twenty type typical unable under understand union unit university upon use used useful user usual value various very view village visit voice vote wait walk wall want war watch water wave way weak weapon wear weather week weight welcome west western what when whether which while white whole whose wide wife wild will win wind window wine wing winner winter wish within without woman wonder wood word work world worry worth write yard year yellow yes yesterday yet you young your yourself').split(/\s+/);
 const mkPrefix = (n) => { const w = []; for (let i = 0; i < n; i++) w.push(WORDS[(i * 7919) % WORDS.length]); return w.join(' '); };
 const sys = 'You are a helpful coding agent. ' + mkPrefix(4000);
-const reqBody = { model: 'x', messages: [{ role: 'system', content: sys }, { role: 'user', content: 'Reply with exactly one word: ready.' }], max_tokens: 256, temperature: 0, chat_template_kwargs: { enable_thinking: false } };
+// SUSTAINED-DECODE prompt: ngram-mod (n-min 32) only starts drafting after ~32 generated
+// tokens, so a one-word answer ("ready" -> ~2 tok) leaves speculation dormant and makes
+// A/B/C indistinguishable (first run proved this: chars 5, pred rate from 2 tok = noise).
+// This asks for >=300 words; max_tokens 256 caps it, guaranteeing ~256 tokens of decode
+// for the draft+verify overhead to show up in predicted tok/s.
+const reqBody = { model: 'x', messages: [{ role: 'system', content: sys }, { role: 'user', content: 'Write a detailed technical explanation of at least 300 words covering how transformer attention works, including query, key, and value vectors, multi-head attention, and positional encoding.' }], max_tokens: 256, temperature: 0, chat_template_kwargs: { enable_thinking: false } };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const enc = encodeURIComponent;
