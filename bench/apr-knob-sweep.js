@@ -2,7 +2,7 @@
 // APR engine knob sweep, phase 1 (env-only, zero rebuilds; prod title PPSA99580).
 // Motivation: ~17 engine knobs exist (llama-model.cpp init()); the old "knobs = no gain"
 // verdict (experiment #3) was measured with the engine INERT - invalid. Defaults from
-// source: sync_mib=24 [4..128], pf_mib=36 [0..64], pf_banks=4, copy_threads=4 [1..6],
+// source: sync_mib=24 [4..128], pf_mib=36 [0..64], pf_banks=4 [1..6 = MAX_PF_BANKS], copy_threads=4 [1..6],
 // pf_k=1 [0..16], merge_gap=0 [0..1024 KiB], pipeline/pf_post_sync/copy_nt=false,
 // prio/pf_pf clamped [1..6], pf_prefill_k=12, pf_pre_copy_us=0.
 // Telemetry context (2026-12-12 prod): pf_hit only ~7.4%, apr_sync degrading
@@ -166,7 +166,7 @@ const CONFS = [
   { name: 'base', env: '' },
   { name: 'sync48', env: 'LLAMA_APR_SYNC_MIB=48', check: (r) => r.sync_mib === '48' },
   { name: 'pf64', env: 'LLAMA_APR_PF_MIB=64', check: (r) => r.pf_mib === 64 },
-  { name: 'banks8', env: 'LLAMA_APR_PF_BANKS=8', check: (r) => r.pf_banks === 8 },
+  { name: 'banks6', env: 'LLAMA_APR_PF_BANKS=6', check: (r) => r.pf_banks === 6 }, // MAX_PF_BANKS=6: 2 MiB cmd pool = 2 sync + 6 pf x 256 KiB slots
   { name: 'copy6', env: 'LLAMA_APR_COPY_THREADS=6', check: (r) => r.copy_threads === 6 },
   { name: 'prefetch4', env: 'LLAMA_APR_PREFETCH_K=4' },
   { name: 'merge1', env: 'LLAMA_APR_MERGE_GAP_KIB=1' },
