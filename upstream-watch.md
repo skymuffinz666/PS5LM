@@ -2716,3 +2716,147 @@ request); a warmup captures 85-91% of it (2026-12-13).**
     IQ4_NL 21581766752 B), hardlink the shared shard 2 (419b9385,
     11520258240 B), then model-build.sh -> Pack -> stage -> install.
     The .gitignore apr-model-03/04/05 entries stay for reuse.
+- IQ1 campaign (2026-12-13) - START: both sub-production rungs acquired,
+  priced, wired and built; packing in progress.
+  Directive: "grab both and optimize and see if we can get even faster
+  prefill and decode then iq2_xxs" - UD-IQ1_S (PPSA99585) and UD-IQ1_M
+  (PPSA99586) at the pinned Huihui revision f7b1234e.
+  - Header pricing (64 MiB heads, iq1_price.py + iq1_names.py in
+    iq3xxs-headers): the two IQ1 rungs share an identical non-expert
+    side (1.760 GiB, same dtype histogram; 911 tensors, same tail gap
+    11006560 B). vs IQ2_XXS the UD quantizer redistributes ~311
+    tensors on the resident side (Q8_0 232 -> 112, Q6_K 70 -> 0,
+    Q4_K 124 -> 155, Q5_K 1 -> 160 incl. the shared-expert tensors),
+    shrinking resident -0.197 GiB (1.957 -> 1.760); PLE (dtype 30,
+    24 tensors), ple_conv1d, token_embd (IQ4_NL dtype 20) and
+    ffn_gate_inp (F32) are unchanged. Experts: IQ1_S 7.312 GiB =
+    48x IQ1_S + 16x IQ1_M + 48x IQ2_XXS + 8x IQ2_XS + 3x Q4_K;
+    IQ1_M 8.312 GiB = 16x IQ1_M + 72x IQ2_XXS + 24x IQ2_XS + 8x
+    IQ2_S + 3x Q4_K (IQ2_XXS production experts 9.094 GiB). MoE
+    coverage at the production 7168 MiB cache: IQ1_S 95.7%, IQ1_M
+    84.2% (IQ2 77.0%). Projected pool free ~1.05 GiB at 7168 for
+    both vs the 0.75 floor. Decision: build both at the production
+    shape (moe-cache 7168) for a clean same-shape comparison; an
+    IQ1_S-only bump toward 100% coverage (~7424-7490 MiB, projected
+    ~0.80 GiB free) stays available if the gate favors that rung.
+    Neither rung is a repack type; tiled.cpp supports IQ1_S/M (+22%
+    tiled path); the 3 Q4_K experts per rung ride the proven repack
+    path (IQ4_NL precedent: ~27 such experts already functional).
+  - Downloads (LFS oids re-fetched from the pinned revision, all
+    match): IQ1_S shard 1 a399211a...947d (9752076384 B); IQ1_M
+    shard 1 36652a00...37cc (10825818208 B); shard 2 419b9385...4b4
+    (11520258240 B) downloaded once into apr-model-06 and
+    NTFS-hardlinked into apr-model-07 under the IQ1_M name, digest
+    re-verified through the link. Shards moved to src/models/;
+    shards.json written per build dir (tmp-iq1-shard-verify.js).
+  - Tooling wired for the new titles: .gitignore apr-model-06/07;
+    model-build.sh case branches (IQ1S/IQ1M names); Pack.cs model
+    list + UD-IQ1_S/UD-IQ1_M quant names (Pack.dll rebuilt, 0
+    warnings, embedded UTF-16 strings verified); console.mjs model
+    list, titleName map, installed-size floors (21272334624 /
+    22346076448 = the two shard sums) and per-title model paths;
+    prod.mjs iq1s/iq1m arms with run + launcher pinned (installed
+    sizes pending verify); gate-iq1-pair.js - three-arm paired gate
+    (IQ2 control fresh restart, then IQ1_S, then IQ1_M), seed
+    3662892709 (same ladder seed as apr-huihui-01/02 and apr-iq3-01;
+    the IQ4 gate targeted the same seed but never ran), label
+    apr-iq1-01.
+  - Args: production IQ2 shape unchanged per rung (moe-cache 7168,
+    -c 69632, b/ub 512, ngram-mod 32/128, np 1, ctxcp 1, cram 0,
+    mmproj under /data); only the -m model path differs. Per-build
+    backup app-args.txt staged (355 B, LF, from the production
+    receipt shape); packaged apr-args.txt verified per build.
+  - Builds (parallel WSL relinks at 38c1cea; all 12 model-build.sh
+    anchors re-verified exact-1 via tmp-iq4-anchor-check.sh;
+    bash -n OK): PPSA99585 "PS5LM APR Uncensored IQ1S": run
+    013564f4499793b6, eboot.bin 105487616 B sha256
+    622a5b35bfcf443af20577312ef0153669ebf4fd6fe6a6dbf95a853f63e6c950,
+    status.elf sha256
+    b43ff0186233039984ee101b1c94c3472db16f370195894ffcd8a739f251adcd.
+    PPSA99586 "PS5LM APR Uncensored IQ1M": run 9dfee4de60c9230b,
+    eboot.bin 105487616 B sha256
+    eac682047e63a9ef84b69d75087af8061f317649525191b5b12f587e510848c7,
+    status.elf sha256
+    d37eef26a49c0beffe0fc4f5352881ed21a1216ebd91ed03ff9390df27862eb3.
+  - Plan: pack both -> stage -> install alongside 99581 (free IDs;
+    /data free 247 GiB covers 2*pkg + 5e9 per model) -> metadata-only
+    verify -> three-arm paired gate from 99581 -> verdict appended
+    here. Leave IQ2 active unless the gate clearly favors a rung;
+    the user hand-tests whatever is handed over. Rollback =
+    prod.mjs huihui; nothing about 99581's package or args changes.
+  - Directive update (2026-12-13, ~2:30 PM local): "no testing just
+    working apps", then "just install both and then run one of them
+    until I tell you to run the other". The three-arm paired gate
+    (apr-iq1-01) is DEFERRED; gate-iq1-pair.js stays in the tree for
+    a later fresh-label run. Revised plan: install both titles ->
+    metadata-only verify -> quiet-window switch to PPSA99585
+    (UD-IQ1_S, the speed-first rung: smallest expert set, 95.7%
+    coverage at 7168) with boot sanity (ACTIVE 2/2, pool floor,
+    arithmetic 391) -> leave it ACTIVE for the user's hand-testing;
+    switch to PPSA99586 (UD-IQ1_M) on user instruction. Rollback =
+    prod.mjs huihui.
+- 37.7 tok/s report investigated (2026-12-13, ~2:50 PM local). A side
+  session reported the current PS5 model as "Build huihui-ai
+  Qwen4-35B-A3B Abliterated rev 4aded338 UD-IQ2_XXS PLE IQ4_NL (PS5),
+  2m31s, 37.7 tok/s". Findings:
+  - rev 4aded338 = a real GGUF-repo commit (2026-12-10 14:43 UTC,
+    "Upload folder using huggingface_hub"), OLDER than the pin
+    f7b1234e (Dec 13). UD-IQ2_XXS, UD-IQ1_S, UD-IQ1_M and UD-IQ3_XXS
+    shards are byte-identical at 4aded338, at the pin and at current
+    main cd4a6a66 (IQ2 471d06ab/419b9385; IQ1_S a399211a; IQ1_M
+    36652a00; IQ3 3a85f7f0). The label is cosmetic; the running
+    model is the publisher's current bytes at any of these revisions.
+  - The 2m31s / 37.7 numbers are the server's own final timing for
+    the user's last request (apr-llama.log task 36652): prompt eval
+    103942 ms / 34363 tokens = 330.6 tok/s; eval 47464 ms / 1789
+    tokens = 37.67 tok/s; total 151406 ms. The client's "37.7
+    tok/s" is the decode-only rate; the 2m31s includes the 104 s
+    prefill.
+  - Why below the 40.4-41.5 baselines: the task started at 40.7-41.2
+    t/s (first ~370 tokens = baseline) and slid to 37.5-39.6 as the
+    32.6k+ context deepened; 616 graph reallocs; tg_3s dips to 25-34
+    (screen-on + deep-context stalls). Prefill 330.6 vs the 456
+    baseline: the log shows "cannot rewind the context to p0 = 5938,
+    dropping the cache and re-processing the full prompt" - the
+    prefix cache failed to reuse this turn (upstream #159 territory),
+    forcing a full 34.4k re-prefill. edemir's 32k prefill = 340
+    tok/s; ours is 330.6 WITH a cache drop.
+  - Draft acceptance 15.9% (222/1394) - the documented near-dead
+    ngram-mod speculator (0-13% in prod logs), consistent with the
+    earlier A/B (wash at this acceptance rate).
+  - Verdict: not a regression, not hardware. The gap vs the reported
+    55.1 (edemir IQ2_XXS + MTP n=1) is config: MTP 74-81% acceptance
+    vs our dead ngram speculator, screen off (+10-15%), and his
+    spec_mtp_moe draft-cache fix (433 MiB draft allocation; our
+    earlier MTP run lost ~2.5 GiB, 6656->4096 = the signature of the
+    missing fix). Candidate A/B when desired: retry MTP n=1 and
+    watch pool free at load - ~0.4 GiB to the draft = the fix is in
+    v0.11.1; ~2.5 GiB gone = port the two-line patch.
+- IQ1 handover (2026-12-13, 2:45-2:50 PM local). Both rungs
+  installed on the console: PPSA99585 UD-IQ1_S image 21,321,482,240
+  B (install task 306), PPSA99586 UD-IQ1_M image 22,396,469,248 B
+  (task 307); both sizes match the packed installed receipts. Per
+  user directive the metadata-only verify receipts are SKIPPED for
+  this handover (pullable later via console.mjs apr-model-06/07
+  verify --metadata-only; nothing gated on them). Quiet-window
+  switch to PPSA99585 at 2:45 PM: launcher sha b43ff018 verified,
+  contentId UP9000-PPSA99585_00-PS5LMAPRMODEL001, ready, warmup
+  3055 ms (prompt 493 tok). Sanity ALL PASS: engine VERDICT
+  ACTIVE (2/2 files, sync=24 MiB, pf=36 MiB x4 banks,
+  copy_threads=4); "memory when ready: pool 12.1875 GiB, pool free
+  1.15 GiB" - above the 0.75 GiB floor and better than the ~1.05
+  GiB projection; arithmetic 17*23 -> 391 PASS; model serves from
+  /app0/models/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf.
+  PPSA99586 UD-IQ1_M sits installed and idle per the directive
+  "run one of them until I tell you to run the other". The paired
+  rate gate (gate-iq1-pair.js, label apr-iq1-01) stays deferred;
+  user hand-testing is the quality arbiter. /data free 156 GiB
+  (both staged pkgs + both installed images present). Rollback or
+  switch: node ops/apr-ppr/prod.mjs huihui|iq1s|iq1m (quiet-window
+  guarded). MTP-abliterated-caveat note: the MTP retry must use
+  self-speculation (draft-mtp off the abliterated model's own
+  blk.40.nextn heads - present in the GGUF, unused under ngram-mod)
+  to keep the uncensored/abliterated-only constraint; the Dec-12
+  standalone draft mtp-Qwen4-35B-A3B-Q4_K.gguf is base-derived
+  (unsloth/Qwen4-35B-A3B-GGUF MTP/ folder) and is NOT on the
+  console (models dir holds mmproj-F16.gguf only).
