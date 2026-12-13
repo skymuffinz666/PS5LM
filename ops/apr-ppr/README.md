@@ -5,8 +5,8 @@ status): [`APR-DMA.md`](../../APR-DMA.md). This README is the workflow.
 
 `PPSA99579` is a standalone diagnostic. It resolves marked fixtures from
 `/app0`, checks their sizes and tests actual APR DMA reads against `pread`.
-`PPSA99580` is the separate packaged-model experiment. `PPSA99575` is the
-normal server. Only one of these titles can run at a time.
+`PPSA99580` and `PPSA99581` are the original and Huihui APR packages.
+`PPSA99575` is the G1 fallback. Only one title can run at a time.
 
 ## Build
 
@@ -116,10 +116,45 @@ node ops/apr-ppr/console.mjs $out gate $backup apr-model-01 --wait-idle
 compares extracted shards with those SHA-256 digests. Allow space for the input,
 package and extraction on the PC, and staging plus installation on the console.
 The model install requires a free ID. `verify` hashes the installed image and
-binds the receipt to its host and metadata. Only `gate` switches foreground titles.
+binds the receipt to its host and metadata. `gate` switches from G1 to APR.
 Use a fresh `apr-...` label per test. The runner checks for active APR on both
 shards, pool headroom, cold 4043-token TTFT, a completed wave, correctness,
 prefill and two consecutive depth screens, then returns to G1.
+
+### Comparing the two APR packages
+
+`PPSA99581` uses the [Huihui UD-IQ2_XXS shards](https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/tree/f7b1234e80a023894ee468295b74b9660edbd48e/unsloth/UD-IQ2_XXS).
+Put both shards under a new build's `src/models/` and record their filenames,
+sizes and SHA-256 in `shards.json` as for the original. Verify against the
+publisher's LFS digests. `shards.mjs` downloads the original G1 files, so
+do not use it for Huihui. For a new build:
+
+```powershell
+wsl -e bash ops/apr-ppr/model-build.sh $out $backup PPSA99581
+python bench/gguf-header-diff.py deploy-162/apr-model-01 $out
+```
+
+Use the same pack, stage, install and verify steps as above. Each new build
+has a unique launcher and report ID. Pin the verified run ID and launcher
+SHA-256 in `prod.mjs` before a switch. The lab pair uses builds `apr-model-01`
+and `apr-model-02`. Both report the same `/app0` model path, so `status` uses
+the sandbox title ID to select the engine report.
+
+`compare` starts and ends on **original APR**. Save the original `installed.json`,
+`verified.json`, `shards.json` and `src/apr-args.txt` alongside binary copies
+of the live `launch-apr-production.elf`, `env.txt`, `app-args.txt`, `model.txt`
+and `settings.json` in the APR rollback directory. Use a fresh label:
+
+```powershell
+node ops/apr-ppr/console.mjs deploy-162/apr-model-02 compare deploy-162/apr-rollback-99580-1af61b5b344742ec apr-huihui-01
+```
+
+The paired gate uses fresh launches without the ops warmup, a fixed 4043-token
+cold request, arithmetic/tools/vision, a shared seeded 2.5k-token prompt and
+two consecutive `--screen` runs per title. It records the same short response
+checks for both models after timing. The `bank-label` question measures the
+model's stated choice only. Compare the actual replies to the other prompts
+separately. Results go to `bench/<label>.json`. The final restore auto-warms.
 
 ## Production (since 2026-12-12)
 
@@ -127,17 +162,19 @@ PPSA99580 is the production title; see [`APR-DMA.md`](../../APR-DMA.md).
 Control it with `prod.mjs`:
 
 ```powershell
-node ops/apr-ppr/prod.mjs status    # health, model, metrics, engine verdict, free GiB
-node ops/apr-ppr/prod.mjs start     # launch via launch-apr-production.elf, wait ready
-node ops/apr-ppr/prod.mjs stop      # normal apr-quit
+node ops/apr-ppr/prod.mjs status    # active/default title, health, model, metrics, APR and space
+node ops/apr-ppr/prod.mjs start     # start production from idle and auto-warm
+node ops/apr-ppr/prod.mjs stop      # quiet window, normal apr-quit
+node ops/apr-ppr/prod.mjs original  # switch to the original APR (PPSA99580)
+node ops/apr-ppr/prod.mjs huihui    # switch to the Huihui APR (PPSA99581)
+node ops/apr-ppr/prod.mjs warmup    # explicit one-request warmup on idle APR
 node ops/apr-ppr/prod.mjs rollback  # idle-check, stop APR, launch G1 (PPSA99575)
-node ops/apr-ppr/prod.mjs switch    # idle-check, stop G1, start APR
+node ops/apr-ppr/prod.mjs switch    # switch back to the production APR
 ```
 
 Operational deltas: logs are `apr-app.log`/`apr-llama.log`, the quit signal is
 `apr-quit`, and the arguments are packaged (read-only; a package rebuild is
 needed to change them). `env.txt` plus optional `apr-tune.txt` still apply.
 `settings.json` has `auto_load=false`, so start production with `prod.mjs
-start` after a console reboot. Never run both titles at once (port 8081).
-`console.mjs` still targets G1 as its restore anchor and is the harness for
-further candidate experiments; do not use it to "restore" after adoption.
+start` after a console reboot. Never run two titles at once (port 8081).
+`original` and `huihui` select a running title without changing the boot default.

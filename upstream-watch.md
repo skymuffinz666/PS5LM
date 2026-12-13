@@ -2250,3 +2250,24 @@ request); a warmup captures 85-91% of it (2026-12-13).**
 - Console state after adoption: APR production running and WARM (served
   the warmup + one verify request). env.txt = base 3 lines (unchanged).
   No console reboot (a title stop/start only, during an idle window).
+
+**Huihui Qwen4-35B-A3B UD-IQ2_XXS (2026-12-13 UTC) - LOCAL PACKAGE PASS.**
+- Request: same APR stack and quant, abliterated weights. Separate PPSA99581
+  run 1af61b5b344742ec; saved the live PPSA99580 launcher and config plus its
+  install receipt under deploy-162/apr-rollback-99580-1af61b5b344742ec/.
+- Source huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF, revision
+  f7b1234e80a023894ee468295b74b9660edbd48e, unsloth/UD-IQ2_XXS. Both
+  downloaded shard hashes match the published LFS digests. The first is
+  471d06abd0faea21d9930204739de15d023ddda265b83940dc44ef61e2ddac38;
+  the second is identical to the original 419b9385...808dc4b4.
+- bench/gguf-header-diff.py: both GGUF headers byte-identical (911 + 1
+  tensors, including tokenizer and offsets); 87 changed tensor spans, all
+  in blocks 3-31. NextN block 40 unchanged. Packaged arguments identical
+  (SHA-256 928b55be...c623d696), including ngram-mod and context 69632.
+- LibUltraPkg verified 357585 outer blocks, 89724 NAPS chunks, 27 files,
+  357766 PlayGo CRCs and both extracted GGUFs. Package 23471081142 bytes,
+  SHA-256 61dae7c8d1294bb6e23f5853c715cf510e16b3ab00e54b28795c470cbbea2a27.
+- Gate vs original APR: same-session fresh boots, fixed TTFT, same seeded
+  prefill, cold/hot/warm depth screens, no rate regressions and at least
+  one rate improvement. Require ACTIVE 2/2, wave success, pool >=0.75 GiB
+  and arithmetic/tools/vision. Same short prompts for both after timing.

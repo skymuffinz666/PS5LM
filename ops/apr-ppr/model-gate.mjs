@@ -44,11 +44,12 @@ export function preflight(label) {
     assert.ok(!fs.existsSync(`bench/${file}.json`), 'Use a fresh label');
 }
 
-export function measure(label, evidence, save, deadline) {
+export function measure(label, evidence, save, deadline, seed) {
   function phase(script, args, result) {
     const remaining = deadline - Date.now();
     assert.ok(remaining > 5000, 'Benchmark budget consumed');
-    const r = spawnSync(process.execPath, [script, ...args], { stdio: 'inherit', timeout: remaining });
+    const env = seed == null ? process.env : { ...process.env, PS5LM_PREFILL_SEED: String(seed) };
+    const r = spawnSync(process.execPath, [script, ...args], { stdio: 'inherit', timeout: remaining, env });
     if (r.error) throw r.error;
     assert.equal(r.status, 0, script);
     return JSON.parse(fs.readFileSync(`bench/${result}.json`));
@@ -57,6 +58,12 @@ export function measure(label, evidence, save, deadline) {
   save();
   assert.equal(evidence.battery.n_ctx, 69632);
   assert.equal(evidence.battery.reg?.status, 'passed', 'Correctness gate failed');
+  if (seed != null) {
+    assert.equal(evidence.battery.prefill_seed, seed);
+    assert.equal(evidence.battery.prefill.cached_n, 0);
+    assert.ok(evidence.battery.prefill.prefill_n >= 2500 && evidence.battery.prefill.prefill_tok_s > 0);
+    assert.match(evidence.battery.reg.vision, /red.*green/i);
+  }
   for (const tag of ['fresh', 'warm']) {
     const name = tag === 'fresh' ? label : label + '-warm';
     const screen = phase('depth-proper.js', [name, '--screen'], `bench-depth-screen-${name}`);
@@ -68,10 +75,11 @@ export function measure(label, evidence, save, deadline) {
   const current = { prefill: evidence.battery.prefill.prefill_tok_s,
     cold: evidence.fresh.samples[0].decode_tok_s, hot: evidence.fresh.samples[1].decode_tok_s,
     warm: evidence.warm.avg, ttft: evidence.cold.ttft };
+  evidence.results = current;
+  if (seed != null) return; // Paired APR runs compare directly, not against G1.
   const baseline = { prefill: 89.2, cold: 26.8, hot: 31.5, warm: 35.5, ttft: 15685 };
   console.table({ baseline, current });
   evidence.baseline = baseline;
-  evidence.results = current;
   const rates = ['prefill', 'cold', 'hot', 'warm'];
   return rates.every(key => current[key] >= baseline[key]) && current.ttft <= baseline.ttft &&
     rates.some(key => current[key] > baseline[key]);

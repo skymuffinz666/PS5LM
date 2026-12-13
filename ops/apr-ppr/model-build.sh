@@ -14,7 +14,12 @@ export PATH=/usr/lib/llvm-19/bin:$PATH LLVM_CONFIG=/usr/bin/llvm-config-19
 tool=$vk/build/host/ps5-native-tool
 build=$root/build/app-ps5
 title=$build/title/PPSA99575
-id=PPSA99580
+id=${3:-PPSA99580}
+case "$id" in
+    PPSA99580) name="PS5LM APR Test" ;;
+    PPSA99581) name="PS5LM APR Uncensored" ;;
+    *) echo "Unexpected APR model title: $id" >&2; exit 1 ;;
+esac
 run=$(openssl rand -hex 8)
 test ! -e "$out/run.txt"
 mkdir -p "$out/src"/{sce_sys,sce_module}
@@ -23,18 +28,20 @@ trap 'rm -rf "$work"' EXIT
 cp -r "$title/assets" "$out/src/"
 cp "$title/sce_sys/icon0.png" "$out/src/sce_sys/"
 cp "$title/sce_module/libc.prx" "$out/src/sce_module/"
-python3 - "$root" "$work" "$out/src" "$backup" "$run" <<'PY'
+python3 - "$root" "$work" "$out/src" "$backup" "$run" "$id" "$name" <<'PY'
 import json, pathlib, shlex, subprocess, sys
 root, work, src, backup = map(pathlib.Path, sys.argv[1:5])
 run = sys.argv[5]
+tid, tname = sys.argv[6], sys.argv[7]
 def one(text, a, b):
     if text.count(a) != 1:
         raise ValueError("Unexpected source for " + a)
     return text.replace(a, b)
 meta = json.loads((root / "ps5/app/sce_sys/param.json").read_text())
-meta.update(titleId="PPSA99580", conceptId="99580", contentId="UP9000-PPSA99580_00-PS5LMAPRMODEL001",
+meta.update(titleId=tid, conceptId=tid.removeprefix("PPSA"),
+            contentId=f"UP9000-{tid}_00-PS5LMAPRMODEL001",
             contentVersion="01.000.000", downloadDataSize=256)
-meta["localizedParameters"]["en-US"]["titleName"] = "PS5LM APR Test"
+meta["localizedParameters"]["en-US"]["titleName"] = tname
 (src / "sce_sys/param.json").write_text(json.dumps(meta, indent=2) + "\n")
 args = (backup / "app-args.txt").read_text()
 (src / "apr-args.txt").write_text(one(args, "-m\n/data/PS5LM/models/", "-m\n/app0/models/"))

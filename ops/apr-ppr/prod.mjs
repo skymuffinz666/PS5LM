@@ -1,16 +1,20 @@
-// Production control surface after APR adoption (2026-12-12).
-// Production title: PPSA99580 (APR-served, packaged model under /app0).
-// Rollback title:  PPSA99575 (G1, /data model via pread) - never deleted.
-// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup
+// The two APR packages expose the SAME /v1/models ID. Check the live sandbox.
+// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup|original|huihui
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 
 const host = process.env.PS5_HOST || '192.168.1.44';
 const mgr = `http://${host}:8888/api/`, api = `http://${host}:8081/`;
 const root = '/data/PS5LM';
-const APR_TITLE = 'PPSA99580', G1_TITLE = 'PPSA99575';
-const APR_ELF = `${root}/launch-apr-production.elf`;
-const G1_ELF = `${root}/launch-PPSA99575.elf`;
+const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581';
+const production = original;
+export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec' };
+const launcherHashes = {
+  [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
+  [huihui]: 'a61ff71b33c4629601ac570114058d886e6c487482fe9e188f940a317a4ceff5',
+  [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
+};
 const APR_MODEL = '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf';
 const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
 const enc = encodeURIComponent;
@@ -30,7 +34,7 @@ async function warmupApr(force = false) {
   try {
     const m = await metrics();
     if (m.processing !== '0' || m.deferred !== '0') { console.log('Warmup skipped: server busy (active request)'); return { skipped: 'busy' }; }
-    if (!force && m.promptTokens && m.promptTokens !== '0') { console.log('Warmup skipped: already served a request (warm)'); return { skipped: 'warm' }; }
+    if (!force && m.promptTokens !== '0') { console.log('Warmup skipped: already served a request (warm)'); return { skipped: 'warm' }; }
     const body = JSON.stringify({
       model: 'x',
       messages: [{ role: 'system', content: warmupPrompt() }, { role: 'user', content: 'Reply with exactly one word: ready.' }],
@@ -77,12 +81,23 @@ async function waitFor(predicate, seconds) {
   } while (Date.now() < end);
   return false;
 }
+export async function activeTitle() {
+  const { entries } = await get('list?path=' + enc('/mnt/sandbox'));
+  const active = entries.map(e => e.name.split('_')[0]).filter(id => Object.hasOwn(launcherHashes, id) || id === 'PPSA99579');
+  assert.ok(active.length <= 1, `Multiple PS5LM titles: ${active}`);
+  return active[0] ?? null;
+}
+
 async function idleQuiet() {
   const end = Date.now() + 300000;
-  let since;
+  let since, counters;
   for (;;) {
-    const m = await metrics();
-    const quiet = m.processing === '0' && m.deferred === '0';
+    const [m, slots] = await Promise.all([metrics(), request(api + 'slots').then(JSON.parse)]);
+    assert.ok(m.promptTokens && m.predictedTokens, 'Missing activity counters');
+    const activity = `${m.promptTokens}/${m.predictedTokens}/${slots[0]?.id_task}`;
+    const quiet = m.processing === '0' && m.deferred === '0' && slots.length === 1 && slots[0].is_processing === false;
+    if (activity !== counters) since = undefined;
+    counters = activity;
     if (quiet) {
       since ??= Date.now();
       if (Date.now() - since >= 20000) return;
@@ -91,71 +106,83 @@ async function idleQuiet() {
     await delay(3000);
   }
 }
-async function quitSignal(name) {
-  if (!await healthy()) {
-    try { await post('delete', { paths: `${root}/${name}` }); } catch {}
-    return;
-  }
-  await post('text/create?path=' + enc(root) + '&name=' + name, {});
-  assert.ok(await waitFor(async () => !await healthy(), 120), `Title did not exit via ${name}`);
-  await delay(3000);
-  try { await post('delete', { paths: `${root}/${name}` }); } catch {}
-}
-async function startApr() {
-  if (await healthy()) {
-    assert.equal(await modelId(), APR_MODEL, 'Server healthy but not the APR production model');
-    console.log('APR production already running');
-    await warmupApr();
-    return;
-  }
-  console.log('Launch:', await launch('launch-apr-production.elf'));
-  assert.ok(await waitFor(async () => await healthy(), 300), 'APR production did not become ready');
-  assert.equal(await modelId(), APR_MODEL);
-  console.log('APR production ready');
-  await warmupApr(true);
-}
-async function stopApr() { await quitSignal('apr-quit'); }
-async function rollbackG1() {
-  if (await healthy()) {
-    const id = await modelId();
-    if (id === APR_MODEL) { await idleQuiet(); await stopApr(); }
-    else if (id !== G1_MODEL) throw Error(`Unknown server model ${id}`);
-  }
-  if (await healthy()) { console.log('G1 already running'); return; }
-  console.log('Launch:', await launch('launch-PPSA99575.elf'));
-  assert.ok(await waitFor(async () => await healthy(), 300), 'G1 did not become ready');
-  assert.equal(await modelId(), G1_MODEL);
-  console.log('G1 (rollback) running');
+async function checkServer(id) {
+  assert.ok(Object.hasOwn(launcherHashes, id), 'Unknown server title');
+  assert.equal(await activeTitle(), id, 'Unexpected PS5LM sandbox');
+  assert.equal(await modelId(), id === G1 ? G1_MODEL : APR_MODEL, 'Unexpected model');
 }
 
-const action = process.argv[2];
-if (action === 'status') {
-  const up = await healthy();
-  const out = { healthy: up, model: up ? await modelId() : null, metrics: await metrics().catch(() => null) };
-  try {
-    const report = await text(`${root}/apr-caa3138ab1271e18-engine.txt`);
+async function stop(id) {
+  await checkServer(id);
+  await idleQuiet();
+  await checkServer(id);
+  const name = id === G1 ? 'quit' : 'apr-quit';
+  const m = await metrics();
+  assert.ok(m.processing === '0' && m.deferred === '0', 'Server became busy');
+  await post('text/create?path=' + enc(root) + '&name=' + name, {});
+  assert.ok(await waitFor(async () => !await activeTitle() && !await healthy(), 120), `Title did not exit via ${name}`);
+  await delay(3000);
+  const { entries } = await get('list?path=' + enc(root));
+  if (entries.some(e => e.name === name)) await post('delete', { paths: `${root}/${name}` });
+}
+
+// Benchmarks can request a fresh, cold launch. Normal starts always auto-warm APR.
+export async function activate(id, { restart = false, warm = true, switchTitle = true } = {}) {
+  assert.ok(Object.hasOwn(launcherHashes, id));
+  const current = await activeTitle();
+  if (current === id && !restart) {
+    await checkServer(id);
+    console.log(id, 'already running');
+  } else {
+    assert.ok(!current || switchTitle, `${current} running; use switch`);
+    const name = id === G1 ? `launch-${G1}.elf` :
+      id === production ? 'launch-apr-production.elf' : `apr-${aprRuns[id]}.elf`;
+    const binary = await fetch(`http://${host}:8888/fs?path=${enc(`${root}/${name}`)}`, { signal: AbortSignal.timeout(10000) });
+    assert.equal(binary.status, 200, `Missing launcher ${name}`);
+    assert.equal(createHash('sha256').update(new Uint8Array(await binary.arrayBuffer())).digest('hex'),
+      launcherHashes[id], `Wrong launcher ${name}`);
+    if (id !== G1) {
+      const meta = JSON.parse(await text(`/user/appmeta/${id}/param.json`));
+      assert.equal(meta.contentId, `UP9000-${id}_00-PS5LMAPRMODEL001`);
+    }
+    if (current) await stop(current);
+    assert.ok(!await activeTitle() && !await healthy(), 'PS5LM is still running');
+    const { entries } = await get('list?path=' + enc(root));
+    assert.ok(!entries.some(e => e.name === (id === G1 ? 'quit' : 'apr-quit')), 'Quit signal present');
+    console.log('Launch:', id, await launch(name));
+    assert.ok(await waitFor(healthy, 125), `${id} did not become ready`);
+    await checkServer(id);
+    console.log(id, 'ready');
+  }
+  if (warm && id !== G1) return warmupApr();
+}
+
+async function status() {
+  const [up, title] = await Promise.all([healthy(), activeTitle()]);
+  const out = { healthy: up, title, production, model: up ? await modelId() : null,
+    metrics: up ? await metrics() : null, engineVerdict: null };
+  if (up && aprRuns[title]) {
+    const report = await text(`${root}/apr-${aprRuns[title]}-engine.txt`);
     out.engineVerdict = report.split('\n').find(l => l.startsWith('VERDICT:')) ?? null;
-  } catch { out.engineVerdict = null; }
+  }
   const space = (await get('space')).spaces.find(e => e.path === '/data');
   out.freeGiB = +(space.free / 2 ** 30).toFixed(1);
   console.log(JSON.stringify(out, null, 1));
-} else if (action === 'start') await startApr();
-else if (action === 'stop') await stopApr();
-else if (action === 'rollback') await rollbackG1();
-else if (action === 'warmup') {
-  assert.ok(await healthy(), 'Server not healthy; run start first');
-  assert.equal(await modelId(), APR_MODEL, 'Not the APR production model');
-  await warmupApr(true);
 }
-else if (action === 'switch') {
-  // Adoption switch G1 -> APR production with idle-window enforcement.
-  if (await healthy() && await modelId() === APR_MODEL) console.log('APR production already running');
-  else {
-    if (await healthy()) {
-      assert.equal(await modelId(), G1_MODEL, 'Unknown server model');
-      await idleQuiet();
-      await quitSignal('quit');
-    }
-    await startApr();
+
+if (import.meta.main) {
+  const action = process.argv[2];
+  if (action === 'status') await status();
+  else if (action === 'start' || action === 'switch') await activate(production, { switchTitle: action === 'switch' });
+  else if (action === 'original') await activate(original);
+  else if (action === 'huihui') await activate(huihui);
+  else if (action === 'rollback') await activate(G1);
+  else if (action === 'stop' || action === 'warmup') {
+    const id = await activeTitle();
+    assert.ok(aprRuns[id], 'No APR server running');
+    if (action === 'stop') await stop(id);
+    else { await checkServer(id); await warmupApr(true); }
+  } else {
+    throw Error('Expected status, start, stop, rollback, warmup, switch, original or huihui');
   }
-} else throw Error('Expected status, start, stop, rollback, warmup or switch');
+}

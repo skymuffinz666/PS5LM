@@ -2,6 +2,7 @@
 // node ops/apr-ppr/console.mjs <build-dir> backup|verify
 // node ops/apr-ppr/console.mjs <build-dir> run|diagnose <rollback-dir> [--wait-idle]
 // node ops/apr-ppr/console.mjs <model-dir> gate <rollback-dir> <label> [--wait-idle]
+// node ops/apr-ppr/console.mjs <huihui-dir> compare <apr-backup-dir> <label>
 // Staging and installation are separate from the brief foreground switch.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,6 +10,8 @@ import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { cold, measure, preflight } from './model-gate.mjs';
+import { activate, activeTitle, aprRuns } from './prod.mjs';
+import { probe } from '../../bench/refusal-probe.mjs';
 
 const [dir, action] = process.argv.slice(2);
 const host = process.env.PS5_HOST || '192.168.1.44';
@@ -17,11 +20,13 @@ const prod = 'PPSA99575', root = '/data/PS5LM';
 const local = name => fs.readFileSync(path.join(dir, name));
 const manifest = JSON.parse(local('src/sce_sys/param.json'));
 const title = manifest.titleId;
-const model = title === 'PPSA99580';
+const model = title === 'PPSA99580' || title === 'PPSA99581';
 assert.ok(model || title === 'PPSA99579');
 const content = `UP9000-${title}_00-PS5LMAPR${model ? 'MODEL' : 'PROBE'}001`;
-const titleName = model ? 'PS5LM APR Test' : 'PS5LM APR Probe';
+const titleName = { PPSA99579: 'PS5LM APR Probe', PPSA99580: 'PS5LM APR Test',
+  PPSA99581: 'PS5LM APR Uncensored' }[title];
 assert.equal(manifest.contentId, content);
+assert.equal(manifest.localizedParameters['en-US'].titleName, titleName);
 const run = local('run.txt').toString().trim();
 assert.match(run, /^[a-f0-9]{16}$/);
 const prefix = `apr-${run}`, pkg = `${prefix}.pkg`, launcher = `${prefix}.elf`;
@@ -51,6 +56,8 @@ const post = (route, fields) => request(mgr + route, { method: 'POST', body: new
 const get = async route => JSON.parse(await request(mgr + route));
 const list = async p => (await get('list?path=' + enc(p))).entries;
 const text = p => request(mgr + 'text?path=' + enc(p));
+// A long session can exceed the manager's /api/text size limit (HTTP 413).
+const logText = name => request(`http://${host}:8888/fs?path=${enc(`${root}/${name}`)}`);
 const slots = async () => JSON.parse(await request(api + 'slots'));
 const launch = name => post('launch-elf', { path: `${root}/${name}` });
 async function hashRemote(p, bytes) {
@@ -213,7 +220,9 @@ function verdict(report, evidence) {
   return 'inconclusive: inspect individual paths';
 }
 
-async function runModel(evidence, save, label, previousStatus, previousEngineTime) {
+async function runModel(evidence, save, label, previousStatus, previousEngineTime, pair) {
+  const { title, run } = evidence;
+  const prefix = `apr-${run}`;
   const started = Date.now();
   const log = `${root}/apr-${run}-engine.txt`;
   const modelPath = '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf';
@@ -231,10 +240,10 @@ async function runModel(evidence, save, label, previousStatus, previousEngineTim
     return slot && await healthy();
   }, 125);
   assert.ok(ready, 'Packaged server not ready');
-  evidence.modelBootSeconds = (Date.now() - started) / 1000;
+  if (!pair) evidence.modelBootSeconds = (Date.now() - started) / 1000;
   evidence.modelId = JSON.parse(await request(api + 'v1/models')).data[0].id;
   evidence.engine = await text(log);
-  console.log('Model:', evidence.modelId, 'boot:', evidence.modelBootSeconds, evidence.engine);
+  console.log('Model:', title, evidence.modelId, evidence.engine);
   save();
   assert.equal(evidence.modelId, modelPath);
   assert.match(evidence.engine, /VERDICT: ACTIVE \(2\/2 files/);
@@ -242,7 +251,7 @@ async function runModel(evidence, save, label, previousStatus, previousEngineTim
     assert.ok(evidence.engine.split('\n').some(l => l.includes(`RESOLVED '/app0/models/${file}'`) &&
       l.endsWith(`size=${size}`)), `Unresolved shard ${file}`);
   assert.ok(await waitFor(async () => {
-    const lines = (await text(`${root}/apr-app.log`)).split('\n');
+    const lines = (await logText('apr-app.log')).split('\n');
     const pool = lines.findLast(l => l.includes('memory when ready:'))?.match(/pool free ([\d.]+) GiB/);
     if (!pool) return false;
     evidence.poolFreeGiB = Number(pool[1]);
@@ -263,15 +272,105 @@ async function runModel(evidence, save, label, previousStatus, previousEngineTim
   evidence.engine = await text(log);
   save();
   assert.match(evidence.engine, /^wave rc=0 /m, 'No successful synchronous APR wave');
-  const ratesPass = measure(label, evidence, save, started + 430000);
+  const ratesPass = measure(label, evidence, save, pair?.deadline ?? started + 430000, pair?.seed);
   evidence.engine = await text(log);
-  const raw = await text(`${root}/apr-llama.log`).catch(() => '');
+  const raw = await logText('apr-llama.log');
   evidence.aprStats = raw.split('\n').filter(l => /apr-cumul:|PS5 APR .*failed/i.test(l)).slice(-5);
   save();
   assert.doesNotMatch(evidence.engine, /^wave rc=(?!0 )/m, 'APR wave fell back');
   assert.ok(!/PS5 APR .*failed/i.test(raw), 'APR errors in server log');
+  if (pair) {
+    assert.equal(await activeTitle(), title);
+    evidence.responses = await probe(api, pair.deadline);
+    assert.equal(await activeTitle(), title);
+    save();
+    return;
+  }
   evidence.verdict = ratesPass ? 'candidate passed; confirm in paired run' : 'reject: no-regression gate';
   console.log(evidence.verdict);
+}
+
+// Both APR titles share model ID, quit signal and log filenames. Bind each
+// sample to its live sandbox, installed receipt and freshly written engine log.
+async function compareApr(backup, label) {
+  const base = 'PPSA99580';
+  assert.equal(title, 'PPSA99581');
+  assert.equal(host, '192.168.1.44', 'Benchmark scripts target the lab console');
+  assert.equal(await activeTitle(), base, 'Start on original APR');
+  const saved = name => fs.readFileSync(path.join(backup, name));
+  const original = JSON.parse(saved('installed.json'));
+  const candidate = JSON.parse(local('installed.json'));
+  assert.deepEqual(candidate.verified, verified);
+  assert.deepEqual(original.verified, JSON.parse(saved('verified.json')));
+  assert.deepEqual(local('src/apr-args.txt'), saved('apr-args.txt'));
+  const a = JSON.parse(saved('shards.json')), b = JSON.parse(local('shards.json'));
+  assert.deepEqual(a.map(s => [s.file, s.size]), b.map(s => [s.file, s.size]));
+  assert.equal(a[0].sha256, 'a3279790ac5ed52479275f9d7877f473f98261620541184d51a46d4414e2cc3b');
+  assert.equal(b[0].sha256, '471d06abd0faea21d9930204739de15d023ddda265b83940dc44ef61e2ddac38');
+  assert.equal(b[1].sha256, '419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4');
+  assert.equal(a[1].sha256, b[1].sha256);
+  const entries = await list(root);
+  assert.ok(!entries.some(e => ['quit', 'apr-quit', 'apr-tune.txt', 'apr-text-only'].includes(e.name)));
+  const config = async () => {
+    for (const name of ['env.txt', 'settings.json', 'app-args.txt', 'model.txt'])
+      assert.equal(await hashRemote(`${root}/${name}`), sha(saved(name)), name);
+  };
+  await config();
+  const arms = { original, huihui: candidate };
+  for (const [key, receipt] of Object.entries(arms)) {
+    const id = key === 'original' ? base : title;
+    assert.equal(receipt.host, host);
+    assert.equal(receipt.meta.titleId, id);
+    assert.equal(receipt.verified.run, aprRuns[id]);
+    assert.deepEqual(receipt.meta, JSON.parse(await text(`/user/appmeta/${id}/param.json`)));
+    assert.deepEqual(receipt.app, JSON.parse(await text(`/user/app/${id}/app.json`)));
+    assert.equal((await list(`/user/app/${id}`)).find(e => e.name === 'app.pkg')?.size, receipt.verified.installedBytes);
+    assert.equal(await hashRemote(`${root}/apr-${aprRuns[id]}.elf`),
+      sha(id === base ? saved('launch-apr-production.elf') : local('status.elf')));
+    preflight(`${label}-${key}`);
+  }
+  preflight(label);
+  const seed = createHash('sha256').update(label).digest().readUInt32LE(0);
+  const results = { label, started: new Date().toISOString(), seed, shards: b };
+  const save = () => fs.writeFileSync(`bench/${label}.json`, JSON.stringify(results, null, 2) + '\n');
+  const pair = { deadline: Date.now() + 540000, seed };
+  save();
+  try {
+    for (const [key, receipt] of Object.entries(arms)) {
+      const id = receipt.meta.titleId;
+      const arm = results[key] = { title: id, run: aprRuns[id], installedSha256: receipt.verified.installedSha256 };
+      const stem = `apr-${arm.run}`;
+      const files = await list(root);
+      const previousStatus = files.some(e => e.name === `${stem}-launch.txt`) ? await text(`${root}/${stem}-launch.txt`) : '';
+      const mtime = files.find(e => e.name === `${stem}-engine.txt`)?.mtime ?? 0;
+      await config();
+      await activate(id, { restart: true, warm: false });
+      await runModel(arm, save, `${label}-${key}`, previousStatus, mtime, pair);
+      assert.match(arm.launchStatus, /^launch=\d+ /m);
+      assert.ok(Date.now() < pair.deadline, 'Paired benchmark budget exhausted');
+    }
+    const first = results.original, second = results.huihui;
+    assert.equal(first.battery.prefill.prefill_n, second.battery.prefill.prefill_n);
+    assert.equal(first.battery.build_info, second.battery.build_info);
+    const rates = ['prefill', 'cold', 'hot', 'warm'];
+    const passed = rates.every(k => second.results[k] >= first.results[k]) &&
+      rates.some(k => second.results[k] > first.results[k]);
+    console.table({ original: first.results, huihui: second.results });
+    results.verdict = passed ? 'Pass: paired APR rate gate' : 'Hold: paired APR rate gate';
+    console.log(results.verdict);
+  } catch (e) {
+    results.error = e.message;
+    throw e;
+  } finally {
+    save();
+    results.restoreWarmup = await activate(base);
+    await config();
+    results.restored = await activeTitle();
+    assert.equal(results.restored, base);
+    assert.match(await text(`${root}/apr-${aprRuns[base]}-engine.txt`), /VERDICT: ACTIVE \(2\/2 files/);
+    results.finished = new Date().toISOString();
+    save();
+  }
 }
 
 async function runProbe(backup) {
@@ -462,8 +561,10 @@ if (action === 'stage') {
   assert.equal(sha(bytes), installedHash(pkgBytes));
   fs.writeFileSync(path.join(dir, 'installed-app.pkg'), bytes, { flag: 'wx' });
   console.log('Verified installed image:', bytes.length, sha(bytes));
+} else if (action === 'compare') {
+  await compareApr(process.argv[4], process.argv[5]);
 } else if (model ? action === 'gate' : action === 'run' || action === 'diagnose') {
   await runProbe(process.argv[4]);
 } else {
-  throw Error('Expected stage, install, backup, verify, run, diagnose or gate');
+  throw Error('Expected stage, install, backup, verify, run, diagnose, gate or compare');
 }

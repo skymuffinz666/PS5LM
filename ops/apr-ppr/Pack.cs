@@ -24,7 +24,8 @@ var options = new ProsperoBuildOptions {
     Title = meta.GetProperty("localizedParameters").GetProperty("en-US").GetProperty("titleName").GetString(),
     GenerateParamJsonIfMissing = false,
 };
-bool model = options.TitleId == "PPSA99580" && options.ContentId == "UP9000-PPSA99580_00-PS5LMAPRMODEL001";
+bool model = (options.TitleId == "PPSA99580" || options.TitleId == "PPSA99581") &&
+    options.ContentId == $"UP9000-{options.TitleId}_00-PS5LMAPRMODEL001";
 if (!model && (options.TitleId != "PPSA99579" || options.ContentId != "UP9000-PPSA99579_00-PS5LMAPRPROBE001"))
     throw new InvalidDataException("Unexpected diagnostic title");
 if (meta.GetProperty("downloadDataSize").GetInt32() != 256)

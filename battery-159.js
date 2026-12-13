@@ -73,8 +73,17 @@ function runChild(script, args, timeoutMin, phaseName, out) {
 
 async function phasePrefill(out) {
   log('=== PHASE prefill: 2.5k cache-busted probe ===');
+  // For paired fresh-boot comparisons give both arms the same prompt.
+  // The usual single-title probe still randomizes to avoid a cached prefix.
+  let random = Math.random;
+  if (process.env.PS5LM_PREFILL_SEED) {
+    let seed = Number(process.env.PS5LM_PREFILL_SEED);
+    if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw Error('Invalid prefill seed');
+    out.prefill_seed = seed;
+    random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+  }
   const words = [];
-  for (let i = 0; i < 2500; i++) words.push(WORDS[Math.floor(Math.random() * WORDS.length)]);
+  for (let i = 0; i < 2500; i++) words.push(WORDS[Math.floor(random() * WORDS.length)]);
   const content = words.join(' ') + '\n\nReply with exactly one word: ready.';
   await sleep(1500);
   const j = await chatSimple(content, 8);
@@ -82,6 +91,7 @@ async function phasePrefill(out) {
   out.prefill = {
     prefill_tok_s: t.prompt_per_second ? +t.prompt_per_second.toFixed(1) : null,
     prefill_n: t.prompt_n,
+    cached_n: t.cache_n,
     small_decode_tok_s: t.predicted_per_second ? +t.predicted_per_second.toFixed(1) : null,
   };
   log(`  prefill: n=${out.prefill.prefill_n} @ ${out.prefill.prefill_tok_s} tok/s | small-decode ${out.prefill.small_decode_tok_s} tok/s`);
