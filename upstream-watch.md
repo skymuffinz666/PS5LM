@@ -3391,3 +3391,18 @@ Date: 2026-12-13 11:17 PM.
   launcher e0b06869... hash-verified), checkSpecBoot PASS - APR active
   2/2, vision loaded, pool free 0.99 GiB; warmup 4086 ms (493 tok).
   Status: healthy, title=PPSA99594, model IQ2_XXS, idle 0/0.
+
+## Backup cleanup: keep production (PPSA99594), purge stale backups
+Date: 2026-12-13 11:20 PM (user: keep production and delete back ups
+from pc and console).
+- PC: ops/mtp-abc/build-iq2-b2 deleted (21.90 GiB, n2 build tree);
+  in-iq2-b/b2/c/c2/d/d2 arg dirs deleted (6 tracked app-args.txt);
+  kept in-iq2-b3 (prod args provenance) + build/pack logs.
+- WSL: stage-162/backup-0048-213227 + backup-iso-190238 deleted
+  (~2.5 MiB; tree reverted+verified, ISO adopted). Patch sources
+  0047-0050 + RECONCILE.md + build logs kept (0047 = arm-2 candidate).
+- Console: n2 run artifacts apr-398c6ef0f0d9dab4.{elf,launch.txt,
+  engine.txt} deleted; /data/PS5LM now production-only (launch-apr-
+  production.elf, apr-a9ca96b187cc0091.{elf,launch,engine}, syscache,
+  models, logs, settings); appmeta/playgo = PPSA99594 only.
+- Production untouched throughout: health ok, /data free 260.8 GiB.

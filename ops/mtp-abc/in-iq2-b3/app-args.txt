@@ -26,11 +26,15 @@ q4_0
 -ub
 512
 --spec-type
-draft-dflash2
--md
-/data/PS5LM/models/dflash-Qwen4-35B-A3B-Q8_0.gguf
+draft-mtp
 --spec-draft-n-max
-7
+2
+--spec-draft-n-ubatch
+64
+--spec-draft-type-k
+q8_0
+--spec-draft-type-v
+q8_0
 -np
 1
 -ctxcp
@@ -41,3 +45,5 @@ draft-dflash2
 0.0.0.0
 --port
 8081
+--sys-cache-dir
+/data/PS5LM/syscache
