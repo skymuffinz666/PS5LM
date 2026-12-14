@@ -3249,3 +3249,19 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   User's other titles and all remaining /data/homebrew entries
   untouched (verified by listing). n2 (PPSA99592) healthy throughout;
   README production section + status updated to match.
+- GitHub closeout: merged diverged main lineages and pushed
+  (2026-12-13, ~8 PM PDT): local main and github.com/
+  skymuffinz666/PS5LM main had unrelated histories - the remote
+  kept the publication lineage (IQ3 verdict, patch stacks 0047-
+  0109, APR DMA record, brand/, CI, CHANGELOG, DESIGN, LICENSE,
+  root README, docs/ tree, apr-model-03 receipts; 332 files absent
+  from the local 2026-12-10 baseline re-root) while local carried
+  the 98-commit tuning campaign. Merged with
+  --allow-unrelated-histories (merge commit 641df3c): 10 add/add
+  conflicts resolved to the campaign tree (9 ops/bench files,
+  strictly newer per side-by-side diff), .gitignore unioned,
+  APR-DMA.md deduplicated to docs/APR-DMA.md with ops README links
+  updated. Repo pack is 22.6 MiB; unified main pushed to origin.
+  opencode ps5 profile display name now ends "- self-MTP n2
+  (PS5)" with releaseDate 2026-12-13; selector
+  ps5/qwen4-35b-a3b-iq2-xxs and the /app0 model ID unchanged.
