@@ -3420,3 +3420,15 @@ Date: 2026-12-13 11:22 PM (user: all stray ps5lm files deleted on console?).
   env/tune/model/downloads configs, launch-apr-production.elf,
   apr-a9ca96b187cc0091.{elf,launch,engine}, syscache, cache, scratch,
   apr-app.log, apr-llama.log. Prod health ok, /data free 260.8 GiB.
+
+## OpenCode ps5 provider info updated to production
+Date: 2026-12-13 11:25 PM.
+- ~/.config/opencode/opencode.json providers.ps5 model display name:
+  "self-MTP n2 (PS5)" -> "self-MTP n2 0110 sys-cache (PS5)"
+  (production = PPSA99594/mtp2sc, promoted 10:45-10:51 PM; config is
+  standalone, not git-tracked).
+- Verified against the live server: /v1/models id == modelID
+  (/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf),
+  baseURL http://192.168.1.44:8081/v1, limits context 69632 /
+  input 61440 / output 8192, releaseDate 2026-12-13, caps tools +
+  vision (mmproj) + reasoning - all still accurate for mtp2sc.
