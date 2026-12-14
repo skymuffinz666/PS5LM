@@ -3221,3 +3221,31 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   Verdict: keep n2 (PPSA99592); dflash2 not worth further modification
   without an abliteration-matched drafter. Hand-back to n2 initiated
   after the battery. R1 titles (99587/8/9) not probed: superseded.
+- Production switch to n2 and full cleanup (2026-12-13, ~8 PM PDT):
+  prod.mjs production = mtp2 (PPSA99592); launch-apr-production.elf
+  replaced on console with the n2 launcher (build-iq2-b2 status.elf,
+  sha256 b1a838ce... verified post-upload and again after cleanup).
+  Deleted titles (app + appmeta): PPSA99575, PPSA99581, PPSA99587/8/9,
+  PPSA99590, PPSA99591. G1 turned out to be the PS5LMVULKAN homebrew
+  (contentId UP9000-PPSA99575_00-PS5LMVULKAN00001), not an APR title:
+  its /user/app entry is a mount stub (mount.lnk -> /data/homebrew/
+  PPSA99575) that re-registers after stub-only deletes, so the homebrew
+  source went too (eboot.bin 105484528 B; backed up on the PC at
+  deploy-162/apr-rollback-1797112563383/ with launch-PPSA99575.elf and
+  app-args/env/model txt). prod.mjs rollback is now inert (G1 loose
+  shards were already gone). /data/PS5LM trimmed to the n2 keep-list:
+  run 398c6ef0f0d9dab4 elf/launch/engine evidence, current
+  apr-app.log/apr-llama.log, apr-model.txt (valid /app0 path),
+  apr-tune.txt, settings.json, env.txt, downloads.json,
+  mmproj-F16.gguf, app zip; deleted both dflash drafters, the old-run
+  elf/evidence files of runs 1af61b5b, e53f0b34, 793d03b1, bb1f0a9d,
+  2ad9fa5e, 881e6f33, 16371f84, caa3138a, stale app-args variants and
+  model.txt, old app.log/llama.log. PC: 7 build packages (164.5 GB),
+  6 retired build dirs (b/c/d/d2/d3/c2) and both dflash drafters
+  deleted (~165 GB total); build-iq2-b2 skeleton (status.elf,
+  verified.json, shards.json) and the two IQ2_XXS shards in models/
+  retained for re-packing. Console /data free 115 -> 261.6 GB
+  (~146 GB reclaimed; /user/app images are accounted separately).
+  User's other titles and all remaining /data/homebrew entries
+  untouched (verified by listing). n2 (PPSA99592) healthy throughout;
+  README production section + status updated to match.

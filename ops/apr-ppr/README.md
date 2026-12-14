@@ -5,16 +5,20 @@ status): [`APR-DMA.md`](../../APR-DMA.md). This README is the workflow.
 
 `PPSA99579` is a standalone diagnostic. It resolves marked fixtures from
 `/app0`, checks their sizes and tests actual APR DMA reads against `pread`.
-`PPSA99581` is [production](#production-huihui-apr). The original APR
-`PPSA99580` has been uninstalled. G1 (`PPSA99575`) requires reacquiring its
-loose model files before use. Only one title can run at a time.
+`PPSA99592` (MTP n2) is [production](#production-mtp-n2-apr) since
+2026-12-13. The other installed model titles (PPSA99581, PPSA99587-99591)
+and G1 (`PPSA99575`, the PS5LMVULKAN homebrew) were deleted in that
+cleanup; the original APR `PPSA99580` had been uninstalled earlier. Only
+one title can run at a time.
 
 Removing the PC's weights and packages does not remove production from the
-console. Rebuilding requires reacquiring Huihui's two source GGUF shards;
-G1 also needs its own source shards. Retain the tracked documentation, scripts
-and benchmark evidence. `deploy-162/apr-model-02/src/` remains the build's
-source directory, but is now empty apart from non-model build inputs; the
-original G1 source shards are no longer present either.
+console. Rebuilding production needs the two UD-IQ2_XXS source GGUF shards,
+which remain in `models/` alongside the retained `ops/mtp-abc/build-iq2-b2`
+skeleton; the retired titles' packages and both dflash drafters were deleted
+2026-12-13. Retain the tracked documentation, scripts and benchmark evidence.
+`deploy-162/apr-model-02/src/` remains the build's source directory, but is
+now empty apart from non-model build inputs; the original G1 source shards
+are no longer present either.
 
 ## Build
 
@@ -202,7 +206,7 @@ python bench/gguf-header-diff.py deploy-162/apr-model-01 $out
 directory, alongside binary copies of the live `env.txt`, `app-args.txt`,
 `model.txt` and `settings.json`. Save the original build's `status.elf` there
 as `launch-apr-production.elf`; the live production launcher now targets
-Huihui. Use a fresh label:
+n2 (`PPSA99592`). Use a fresh label:
 
 ```powershell
 node ops/apr-ppr/console.mjs deploy-162/apr-model-02 compare $originalBackup apr-huihui-03 --metadata-only
@@ -227,14 +231,20 @@ This reuses the first run's prefill seed, runs Huihui first, and compares the
 two runs' mean rates for each title. The original per-run measurements remain
 in the two evidence files. Only the original APR title is restored afterward.
 
-## Production: Huihui APR
+## Production: MTP n2 APR
 
-`PPSA99581` runs huihui-ai's Qwen4-35B-A3B Abliterated (Unsloth
-UD-IQ2_XXS, PLE IQ4_NL). `deploy-162/apr-model-02/` retains the build's
-scripts, configuration, verification receipts and `status.elf`; its package
-and source GGUFs have been removed from the PC. The console's installed
-package is self-contained. `launch-apr-production.elf` is the verified copy
-of that build's `status.elf`. See [`APR-DMA.md`](../../APR-DMA.md).
+`PPSA99592` runs huihui-ai's Qwen4-35B-A3B Abliterated (Unsloth
+UD-IQ2_XXS, PLE IQ4_NL) with self-MTP at n-max 2 (R2: adds the bad_alloc
+checkpoint guard). It won the 2026-12-13 four-title back-to-back battery
+(54.7 tok/s steady vs n1 48.7, stable 44.3, dflash2 28.2; see
+`upstream-watch.md`). `ops/mtp-abc/build-iq2-b2/` retains the build's
+`status.elf`, `verified.json` and `shards.json`, and the two source GGUF
+shards remain in `models/`, so a re-pack is one Pack.dll step away. The
+console's installed package is self-contained. `launch-apr-production.elf`
+is the verified copy of that build's `status.elf` (sha256 `b1a838ce...`).
+The former production `PPSA99581` (Huihui APR) and the other installed
+model titles were deleted in the same cleanup; `deploy-162/apr-model-02/`
+retains Huihui's build records. See [`APR-DMA.md`](../../APR-DMA.md).
 
 The 16 removed files total 49482320632 bytes (46.08 GiB); their SHA-256
 digests are listed in `deploy-162/pc-artifact-checksums.sha256` (ignored;
@@ -272,8 +282,11 @@ needed to change them). `env.txt` plus optional `apr-tune.txt` still apply.
 `settings.json` has `auto_load=false`, so start production with `prod.mjs
 start` after a console reboot. Never run two titles at once (port 8081).
 `original` requires a rebuilt and reinstalled PPSA99580 with matching launcher
-pins. `rollback` requires the original G1 shards in `/data/PS5LM/models/`.
-Both preflight the target before stopping the running server.
+pins. `rollback` is inert since 2026-12-13: G1 (`PPSA99575`) and its
+`/data/homebrew/PPSA99575` source were deleted, and its loose model shards
+were gone already; its live `eboot.bin` and `launch-PPSA99575.elf` are backed
+up at `deploy-162/apr-rollback-1797112563383/`. Both preflight the target
+before stopping the running server.
 
 ### OpenCode
 

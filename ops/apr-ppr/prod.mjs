@@ -10,11 +10,15 @@ const root = '/data/PS5LM';
 const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581', iq3 = 'PPSA99582',
   iq4 = 'PPSA99583', iq4nl = 'PPSA99584', iq1s = 'PPSA99585', iq1m = 'PPSA99586';
 export const dflash2 = 'PPSA99590', mtp1 = 'PPSA99591', mtp2 = 'PPSA99592';
-const production = huihui;
+// n2 (PPSA99592, MTP n2 R2) is production since 2026-12-13: back-to-back
+// battery winner (54.7 tok/s steady vs n1 48.7, stable 44.3, dflash2 28.2).
+// Was huihui (PPSA99581), deleted in the same cleanup. launch-apr-production.elf
+// must therefore carry the n2 launcher (status.elf of build-iq2-b2, b1a838ce...).
+const production = mtp2;
 export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec',
   [iq3]: '3077b023c6bcef5b', [iq4]: '7c8f27a8727f96ef', [iq4nl]: '1e6aeb1f0396f353',
   [iq1s]: '013564f4499793b6', [iq1m]: '9dfee4de60c9230b',
-  // R1 titles remain installed; recognize their sandboxes but never launch them.
+  // R1 titles removed 2026-12-13; pins kept so old sandboxes would still resolve.
   PPSA99587: 'e53f0b342f14693a', PPSA99588: '793d03b1e4107e3f', PPSA99589: 'bb1f0a9dfce24c8e',
   [mtp2]: '398c6ef0f0d9dab4', [mtp1]: '16371f8472aaf861',
   [dflash2]: '881e6f33afa0e520' };
