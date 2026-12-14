@@ -3265,3 +3265,16 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   opencode ps5 profile display name now ends "- self-MTP n2
   (PS5)" with releaseDate 2026-12-13; selector
   ps5/qwen4-35b-a3b-iq2-xxs and the /app0 model ID unchanged.
+- n2 baseline battery (2026-12-13, ~8:35 PM PDT): first committed
+  baseline for production n2 (PPSA99592, MTP R2 n-max 2, IQ2_XXS
+  2-shard, -b/-ub 512, moe-cache 5888, APR ACTIVE). battery-159.js
+  n2-base reg,depth,prefill: reg PASS (391/tools/vision);
+  depth-proper 40k cold 45.7 / hot 46.3 tok/s (MTP acceptance
+  276/470 cold, 262/497 hot); prefill-2.5k 342.4 tok/s (cached_n 0,
+  genuine full prefill); 40k fill prefill 236.4; small-decode 11.8.
+  Pool free 1.00 GiB @ready (prod.mjs status). Metrics window:
+  3446 drafts / 4591 accepted (66.6%). Supersedes the v0.11.1/
+  ngram-mod table above and the ISO-era 23.1/26.7/82.6 for all
+  future gates: decode floor 44.7 cold / 45.3 hot (baseline -1.0),
+  prefill ref 236-342. Artifacts: bench/battery-159-n2-base.json,
+  bench/bench-depth-proper-n2-base.json, bench/battery-n2-base.log.

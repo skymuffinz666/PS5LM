@@ -1,0 +1,46 @@
+{
+ "label": "n2-base",
+ "started_utc": "2026-12-14T03:31:25.008Z",
+ "phases": [
+  "reg",
+  "depth",
+  "prefill"
+ ],
+ "n_ctx": 69632,
+ "build_info": "b12641-d2bceda3d",
+ "reg": {
+  "c391": "391",
+  "tools": "get_weather",
+  "vision": "Red, Green",
+  "status": "passed"
+ },
+ "depth": {
+  "status": "done"
+ },
+ "prefill": {
+  "prefill_tok_s": 342.4,
+  "prefill_n": 2532,
+  "cached_n": 0,
+  "small_decode_tok_s": 11.8
+ },
+ "metrics": {
+  "prompt_tokens_total": 148099,
+  "prompt_tokens_cached_total": 459665,
+  "prompt_seconds_total": 628.894,
+  "tokens_predicted_total": 8053,
+  "tokens_predicted_seconds_total": 158.109,
+  "n_decode_total": 3790,
+  "n_tokens_max": 53982,
+  "spec_decode_num_draft_tokens_total": 6891,
+  "spec_decode_num_accepted_tokens_total": 4591,
+  "spec_decode_num_drafts_total": 3446,
+  "prompt_tokens_seconds": 344.058,
+  "predicted_tokens_seconds": 11.8019,
+  "requests_processing": 0,
+  "requests_deferred": 0,
+  "n_busy_slots_per_decode": 1,
+  "spec_decode_num_accepted_tokens_per_pos_total{position=\"0\"}": 2634,
+  "spec_decode_num_accepted_tokens_per_pos_total{position=\"1\"}": 1957
+ },
+ "finished_utc": "2026-12-14T03:34:53.520Z"
+}
