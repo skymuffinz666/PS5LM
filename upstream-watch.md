@@ -3204,3 +3204,20 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   and R1 titles unchanged. n2 is the first field trial of the R2
   bad_alloc checkpoint guard on a title that crashed R1 at 14563
   prompt tokens (task 2373).
+- Four-title back-to-back probe (2026-12-13, ~8 PM PDT): identical
+  fixed prompts (2x256 tok, temp 0, no prompt cache), metrics-delta
+  decode rate + acceptance, each probe labeled with the actual running
+  sandbox. Steady state (run 1; run 0 on freshly activated titles
+  carries a cold-start penalty, server timing ~20% below the metrics
+  delta): n2 PPSA99592 54.72 tok/s (accept 72.1%, 2.39 tok/step);
+  n1 PPSA99591 48.65 (78.9%, 1.77); stable PPSA99581 44.26 (no spec);
+  dflash2 PPSA99590 28.24 (18.0%; its run 0 only 16.63 at 12.9%).
+  User field readings corroborated: n2 53.4 is real (probe 54.7); n1
+  43 under-read it (probe 48.7). n-max 2 wins net of lower token
+  acceptance: +0.6 tok/step vs n1 despite 67-72% vs ~79%. dflash2
+  confirms the structural drafter/target mismatch (base-derived
+  drafter on abliterated target): at best half the speed of stable,
+  plus pool 0.70 GiB below the 0.75 floor and no bad_alloc guard.
+  Verdict: keep n2 (PPSA99592); dflash2 not worth further modification
+  without an abliteration-matched drafter. Hand-back to n2 initiated
+  after the battery. R1 titles (99587/8/9) not probed: superseded.
