@@ -3076,3 +3076,75 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   Q8_0 draft and n-max 7. Launcher SHA-256 prefix ba064ef3, eboot.bin
   a9272ddd. Verify draft initialization separately from target health;
   the server can keep serving without a speculator after an init error.
+- DFlash2 R2 crash root cause and fix (2026-12-13, ~5-6 PM PDT): PPSA99590
+  run 2ad9fa5e61342012 aborted on every launch at
+  ggml/src/ggml-backend.cpp:2649 (GGML_ASSERT tensor->buffer == NULL)
+  immediately after the DFlash feature-transfer log line, with zero
+  intermediate lines. Launcher codes escalated 0x18 / 0x2018 / 0x6018
+  across three attempts; the target APR report was already ACTIVE 2/2
+  (wave rc=0), so the failure is after engine init, in the draft probe.
+  Cause chain: common_context_can_seq_rm(ctx_dft) runs a 2-token decode
+  with tmp={0,0}; set_zero_state sets embd_state but not embd/embd_row,
+  so the decode takes the graph_dflash2 token path
+  build_inp_tokens -> build_layers, which issued a bare ggml_get_rows on
+  the target tok_embd. qwen4exp streams tok_embd as a dummy-buffer tensor
+  whenever mtp carries TENSOR_SKIP, i.e. whenever load_mtp is false -
+  true for DFlash2/ngram, false for MTP n1/n2 (DRAFT_MTP keeps tok_embd
+  resident, which is why only DFlash2 crashed). The target itself survives
+  its streamed tok_embd through build_inp_embd's table_rows staging
+  inputs; only dflash.cpp leafed it raw, so gallocr init_tensor hit the
+  buffer == NULL assert. Fix (5:51 PM, dflash.cpp + models.h): graph_base
+  gains tok_rows/tok_rows_idx; build_inp_tokens wires
+  llm_graph_input_embd {model, tok_embd_src, table_rows, table_rows_idx}
+  when tok_model->stream_src(tok_embd) is true, mirroring the target
+  mechanism; build_layers uses the staged rows when present, else the
+  direct get_tok_embd path. Type-neutral (staged rows keep tok_embd->type;
+  GET_ROWS result type unchanged) and zero extra residency - rows are
+  graph inputs loaded on demand via read_ranges, so the stable 0.86 GiB
+  free pool and the 0.75 GiB floor are unaffected. LLAMA_DFLASH_DEV
+  host/device selection is irrelevant; the token path is shared. The
+  global apr-tune.txt (LLAMA_DFLASH_DEV=0) was left in place so the
+  verification run repeats the exact crashing configuration.
+- DFlash2 rebuild mechanics (2026-12-13, 6:05 PM PDT): dflash.cpp lives
+  in unity_2_cxx.cxx (CMAKE unity build; no standalone dflash objects),
+  so model-build.sh compile_private cannot reach it and was left
+  unchanged. A full `ninja src/libllama.a` with the PS5 toolchain env
+  (PS5_VULKAN_ROOT=.deps/native-ci-src/PS5_Vulkan) rebuilt all 12 unity
+  TUs + llama-model.cpp.o for the graph_base layout change; gguf-py
+  __pycache__ dirs had to be removed first or CMake's glob recheck forced
+  a reconfigure. The 33 remaining stale objects are TUs that never
+  include models.h (only llama-model.cpp does outside the unity TUs).
+- DFlash2 R3 rebuild, uninstall and reinstall (2026-12-13, 6:08-6:35 PM
+  PDT): old PPSA99590 title removed with manager POST delete on
+  /user/app/PPSA99590 + /user/appmeta/PPSA99590 (production PPSA99581
+  verified present after; /data free rose to 188667985920). Rebuilt via
+  model-build.sh ops/mtp-abc/build-iq2-d3 + in-iq2-d2 PPSA99590: run
+  881e6f33afa0e520, eboot.bin 105488128 B sha256 2701ee0d..., status.elf
+  sha256 81c437f1..., shards hardlinked (471d06ab.../419b9385...), pack
+  ad896390... 23471081142 B, installed 23446552576 B sha 8d4e1de1...
+  (installedBytes identical to R2; only the SELF padding + new eboot
+  content differ). prod.mjs dflash2 run/launcher pins updated; mtp1/mtp2
+  pins re-verified against build-iq2-c2/b2 (runs 16371f8472aaf861 /
+  398c6ef0f0d9dab4, launchers 95ac6709... / b1a838ce..., installedBytes
+  23446552576). Crash-run evidence apr-2ad9fa5e61342012-launch.txt and
+  -engine.txt saved into build-iq2-d2/.
+- DFlash2 R3 activation (2026-12-13, 6:35 PM PDT): stage+install+unstage
+  ran clean (pkg-info sha ad896390...; installed image 23446552576 B).
+  prod.mjs dflash2 stopped stable via the quiet window and launched the
+  new title. Boot log: ZERO assert/crash lines - the ggml-backend.cpp
+  :2649 abort is gone. moe_stream=0 (target=1), draft Q8_0 loaded,
+  draft-dflash2 added (n_max=7, block_size=8, n_extract=5), target
+  features via host copies (the same LLAMA_DFLASH_DEV=0 path that
+  crashed before), engine VERDICT ACTIVE 2/2 wave rc=0, mmproj loaded,
+  ctx 69632, vision true, health ok. Only gate missed: pool free 0.70
+  GiB vs the 0.75 GiB ready floor (51 MiB short; stable sits at 0.86).
+  Draft+speculative overhead exceeds the 1280 MiB cache reduction
+  (7168 -> 5888) by ~160 MiB. Server left running for manual testing;
+  prod.mjs dflash2 re-asserts the floor on every activation until
+  headroom changes. Note: the MTP R2 server-context.cpp bad_alloc catch
+  was NOT compiled into PPSA99590 (model-build.sh gates it to
+  99591/99592) and the arm keeps -ctxcp 1, so the long-prompt checkpoint
+  failure mode that killed MTP n1 task 2373 remains unguarded here.
+  Options: accept 0.70 for manual testing, trim --moe-cache-mib further
+  (5120 -> ~1.45 GiB pool, slower decode), or rebuild with the catch
+  plus a cache choice.

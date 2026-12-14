@@ -17,7 +17,7 @@ export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b3447
   // R1 titles remain installed; recognize their sandboxes but never launch them.
   PPSA99587: 'e53f0b342f14693a', PPSA99588: '793d03b1e4107e3f', PPSA99589: 'bb1f0a9dfce24c8e',
   [mtp2]: '398c6ef0f0d9dab4', [mtp1]: '16371f8472aaf861',
-  [dflash2]: '2ad9fa5e61342012' };
+  [dflash2]: '881e6f33afa0e520' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
   [huihui]: 'a61ff71b33c4629601ac570114058d886e6c487482fe9e188f940a317a4ceff5',
@@ -28,7 +28,7 @@ const launcherHashes = {
   [iq1m]: 'd37eef26a49c0beffe0fc4f5352881ed21a1216ebd91ed03ff9390df27862eb3',
   [mtp2]: 'b1a838cecd3f37d711051a514ef0b9aa71c4767a82add56af150d645ea09cca7',
   [mtp1]: '95ac6709e8a859c9b92944e2e7442112b9e3eefdef1276273f0a904670bdc524',
-  [dflash2]: 'ba064ef33ba3b4fb66cfa3d05c211fabbdb326f6b16d8a445cd063c61bbd105c',
+  [dflash2]: '81c437f1bd149ab05c80353727bfeb7bfd55a13537fddd1b02d4ffee8162c30a',
   [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
 };
 const APR_MODEL = '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf';
