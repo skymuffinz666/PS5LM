@@ -3521,3 +3521,24 @@ Date: 2026-12-14 3:43 PM (user: any new inference speedups that we can innovate?
   engine (0042), upstream MTP engine untouched since Nov 22.
 - ggml-org/llama.cpp master: ca230f75 -> 60882b9e5f (still drifting;
   base stays pinned d2bceda3d).
+
+## Correction 2026-12-14: screen off the entire project; scan tier-0 void
+Date: 2026-12-14 3:52 PM (user: screen has been off the entire project).
+- Evidence chain: no /data/PS5LM/fleet-worker.txt (app mode; the switch
+  read would be PS5LM_SCREEN); env.txt has no PS5LM_SCREEN line; prod
+  pool 0.98-1.00 GiB passes the >=0.75 gate while edemir measures
+  screen+dashboard at ~350 MiB - an open screen would park the pool
+  ~0.65 and fail every gate. Console is headless (display.open finds no
+  display): the app has run screenless since the first build.
+- Consequences: scan TIER 0 (PS5LM_SCREEN=off on prod) is VOID - benches
+  (bench-longctx.py:220) and prod share the same screenless footing;
+  edemir's +6-15% decode / +0.35 GiB screen-off deltas are already baked
+  into our gate numbers; the "deep-context slide blamed on screen-on"
+  theory is void too.
+- Next move stands unchanged: batch A rebuild, #33784 first (RADV-gated
+  GCN large tile, IQ2_XXS in the type list), standard gate (fresh
+  baseline, depth-proper floors, 391/tool/vision battery, one arm).
+- Side note: read_lines (main.cpp:393-405) keeps every non-empty,
+  non-# line - no last-line drop in the app loader. The Dec 11 06:25
+  "env loader drops the LAST line" gotcha lives in the write path that
+  produced the file, not in the app. env.txt lines on disk all apply.
