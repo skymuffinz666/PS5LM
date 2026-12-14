@@ -3456,3 +3456,68 @@ Date: 2026-12-14 3:36 PM (user: any new repo findings?).
   plateau, spec A/B net-zero, thermal probe -> memory-bound).
 - ggml-org/llama.cpp master: cc08aba6 -> ca230f75 (drift; pinned
   base d2bceda3d, rebase dead).
+
+## Speedup scan 2026-12-14: ranked innovation candidates (drift Nov 22 -> Dec 14)
+Date: 2026-12-14 3:43 PM (user: any new inference speedups that we can innovate?).
+- Full drift window past pinned base d2bceda3d (Nov 22 18:52 UTC) scanned
+  by path: vulkan 64 commits, moe-cache 9, llama-context 23, llama-graph
+  14, llama-speculative 0, llama-mtp 0 (MTP engine frozen upstream; our
+  0042 spec_mtp_moe fix is ahead of the curve). Model = Qwen4-35B-A3B
+  exp hybrid (recurrent + QSA dense-attn top_k 2048 + PLE), IQ2_XXS
+  target, ctv q4_0, RADV on GCN/GFX10.3.
+- TIER 0 zero-rebuild: PS5LM_SCREEN=off on prod env.txt (benches already
+  run screen-off, bench-longctx.py:220; prod title runs screen-on, so
+  prod sits below bench numbers). edemir Dec 12 field data: decode
+  +6-15% long-ctx, +0.35 GiB pool @96k, neutral @64k (our 68k in
+  between). UX trade: TV keeps the system splash, app UI/dashboard off.
+  Gotcha: env loader drops the LAST line (Dec 11 06:25 entry) - pad a
+  dummy line after it.
+- TIER 1 rebuild batch A (prefill+decode, moderate risk):
+  * #33784 GCN large tile 128x128 for i/K-quant matmul, RADV-gated,
+    type list INCLUDES IQ2_XXS (+IQ2_XS/IQ3_XXS/IQ3_S/IQ1_S/IQ1_M/
+    Q5_K/Q6_K): up to 16% at prefill batch sizes. 1 file
+    (ggml-vulkan.cpp warptile/amd_large_tile zone, ~lines 2096/2319/
+    5816). Conflict-check vs 0033 (same file, iq2/iq3 shader zone).
+  * #33963 moe-cache lookup/fill within the graph + #33698 pipelined
+    direct-I/O reads of uploaded experts: attacks the 10.8 s / 6,010
+    MiB miss-read tax (555 MiB/s).
+  * #34398 scheduler grow-in-place (no scheduler replacement when
+    max_nodes grows; compute buffers kept across graph size changes):
+    directly targets the 616 graph-realloc signal at 32.6k.
+  * #33170 topk_moe expert scan bounded + in registers (no local-memory
+    spill): per-token router cost, every layer.
+  * #30738 Q4_0 KV dequant+transpose fast path in flash attention:
+    our ctv = q4_0. (#34371 covers Q5/Q4_1/IQ4_NL KV only - not ours.)
+  * #30190 fold verify tokens + GQA heads into one FA row tile:
+    MTP verify path.
+  * #34197 n-first GCN quant matmul: type list = Q4_0/Q4_1/Q5_0/Q5_1/
+    Q8_0/IQ4_NL/Q3_K/Q4_K - NO IQ2_XXS -> draft/PLE/Q4_0 tensors only.
+    HOLD (smaller surface than #33784).
+- TIER 2 rebuild batch B (qwen4exp long-ctx attention, higher risk):
+  * #33007 QSA selection via K/V row lists + companions #33172 (FA
+    kv_rows) and #34421 (vulkan ggml_internal_top_k_rows): attention
+    stops scaling with TOTAL cache size (68k-wide mask scan/compaction
+    -> selected rows only). Touches graph/context/vulkan FA + fused-op
+    probe; our QSA dense-attn layers are the deep-context decode tax.
+  * GDN/recurrent set: #31669 replay-instead-of-rollback, #32721
+    chunked GDN replay, #32916 SSM_SCAN opts: hybrid recurrent layers.
+  * #33704 mul_mat_vec dequant-once-per-row (K_PER_ITER==8 restructure
+    = IQ2 family; measured +17-22% batch 1-4 on Mali): decode. Verify
+    which vec path GCN takes for IQ2_XXS before cherry-picking.
+  * #34164 PLE conv -> ggml_conv_2d_dw_direct (fused-op probe, im2col
+    fallback) + #29286 qwen4 ple_n_heads sanity.
+  * #33382 budget graph nodes for KV cache rotation: deep-ctx rotation.
+- TIER 3 args/env (no code): LLAMA_SYS_CKPT_MIN < 1024 (cache short UI
+  system prompts, TTFT); arm 2 (+0047, MoE memory/leaks) last ladder
+  rung still open.
+- Screened OUT this round: #33651 (cm1 magic bias - RDNA3.5-only, we
+  are RDNA2), #34027 (TP allreduce), #34104 (IQ3-only), #34580 (s390x),
+  #34635 (non-host CPU bufs; ours mmap host), #34514 (decision spans),
+  #33922 (Adreno), #34072/#33800/#33683 (RDNA3/4), #33267 (MLA),
+  AVX-VNNI (Zen2 lacks VNNI), #33639 (shader compile-time only).
+- Consumed levers (do not re-propose): IQ3 REJECT, DFlash2 closed
+  (18% acceptance), IQ1, ngram, --prio, moe-cache resize 7168, cache
+  A/B 6656/7680 (noise), MTP weights current, spec_mtp_moe fix in
+  engine (0042), upstream MTP engine untouched since Nov 22.
+- ggml-org/llama.cpp master: ca230f75 -> 60882b9e5f (still drifting;
+  base stays pinned d2bceda3d).
