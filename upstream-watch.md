@@ -3148,3 +3148,34 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   Options: accept 0.70 for manual testing, trim --moe-cache-mib further
   (5120 -> ~1.45 GiB pool, slower decode), or rebuild with the catch
   plus a cache choice.
+- DFlash2 R3 field speed (2026-12-13, ~7 PM PDT, post-R3 boot): user-
+  reported slower decode confirmed by server metrics (cumulative since
+  the 6:35 PM boot): 2777 predicted tokens in 108.23 s = 25.66 tok/s,
+  vs stable ~40.5 tok/s and MTP n1 53.79 tok/s. Speculation is active
+  but the drafter barely hits: 1557 of 8477 draft tokens accepted
+  (18.4%), 1.29 accepted per draft round, per-position counts
+  688/393/230/120/66/37/23 - steep decay, even position 0 misses 43%
+  of drafts (MTP n1: 93.4%). The base-derived Q8_0 drafter does not
+  track the abliterated target, so every round pays draft forward +
+  host feature copy + multi-token verification for ~1.3 useful tokens;
+  that is slower than no speculation. Compounding factors: expert cache
+  5888 vs stable 7168 MiB (more NVMe misses; verification passes touch
+  more experts per pass), and the LLAMA_DFLASH_DEV=0 host-copy path
+  adds per-round device-to-host transfer. Transient amplifier: the MTP
+  n1 PlayGo install was writing to the same NVMe during part of the
+  test window (99591 image landed ~7 PM; n2 install followed; /data
+  free unchanged by image writes, so /user/app is accounted separately
+  from /data). Conclusion: DFlash2 does not pay off on the abliterated
+  IQ2 target as drafted; MTP n1/n2 remain the fast path. Optional next
+  steps: retest after the install chain finishes, try
+  LLAMA_DFLASH_DEV=1 to drop host copies, or drop dflash2 entirely.
+- MTP R2 installs complete (2026-12-13, ~7:30 PM PDT): build-iq2-c2
+  (PPSA99591, MTP1 R2, run 16371f8472aaf861, pkg 76588887...) and
+  build-iq2-b2 (PPSA99592, MTP2 R2, run 398c6ef0f0d9dab4, pkg
+  3ce9a46d...) both stage/install/unstage clean; images 23446552576 B
+  each, staged pkgs reclaimed, /data free back to 115634470912. Neither
+  title launched; dflash2 (PPSA99590) remains the active server (health
+  ok). R2 titles carry the server-context.cpp bad_alloc catch that R3
+  dflash2 lacks, so the long-prompt checkpoint guard applies to n1/n2
+  only. Switch with prod.mjs mtp1 / mtp2 when ready to compare; stable
+  PPSA99581 and the R1 titles remain installed as fallbacks.
