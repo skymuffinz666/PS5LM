@@ -3179,3 +3179,16 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   dflash2 lacks, so the long-prompt checkpoint guard applies to n1/n2
   only. Switch with prod.mjs mtp1 / mtp2 when ready to compare; stable
   PPSA99581 and the R1 titles remain installed as fallbacks.
+- Switch to MTP n1 R2 (2026-12-13, 7:13 PM PDT): user re-tested
+  DFlash2 in a clean window (no install contention) and reported it
+  still slow, consistent with the structural 18.4% acceptance above.
+  prod.mjs mtp1 handed over: quiet window on PPSA99590, launcher
+  95ac6709... + image 23446552576 B verified, apr-quit, boot PPSA99591
+  (run 16371f8472aaf861) at 19:13:47. checkSpecBoot passed clean:
+  draft-mtp, n-max 1, ctx 69632, vision, APR ACTIVE, pool free
+  1.06 GiB - vs dflash2 R3's 0.70 - the MTP self-head keeps tok_embd
+  resident and the R2 headroom reservation leaves far more pool than
+  the external drafter. Warmup complete 4017 ms (prompt 493 tok).
+  dflash2 and n2 (PPSA99592) images stay installed for re-test and
+  are not launched. Reference: R1 n1 field rate 53.79 tok/s at 93.4%
+  acceptance; R2 adds the bad_alloc checkpoint guard.
