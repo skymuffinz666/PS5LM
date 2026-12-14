@@ -291,8 +291,8 @@ before stopping the running server.
 ### OpenCode
 
 The global PS5 profile keeps the selector `ps5/qwen4-35b-a3b-iq2-xxs`.
-Its display name identifies huihui-ai and weight revision `4aded338`.
-The API model ID is the `/app0/models/` path from `/v1/models`. Context is
+Its display name identifies huihui-ai, weight revision `4aded338` and the
+self-MTP n2 serving build. The API model ID is the `/app0/models/` path from `/v1/models`. Context is
 69,632 tokens (61,440 input + 8,192 output), with tools and image input.
 Variants are `#none`, `#low`, `#high` (server default), and `#xhigh`.
 Use the variant ID as the top-level `reasoning_effort` value. This server
