@@ -3432,3 +3432,27 @@ Date: 2026-12-13 11:25 PM.
   baseURL http://192.168.1.44:8081/v1, limits context 69632 /
   input 61440 / output 8192, releaseDate 2026-12-13, caps tools +
   vision (mmproj) + reasoning - all still accurate for mtp2sc.
+
+## Repo findings 2026-12-14: #154 header-signature repair tool + upstream drift
+Date: 2026-12-14 3:36 PM (user: any new repo findings?).
+- Branches: edemir206 (8 heads), cobanov origin (main 95dc512 + 5),
+  our fork (main = 0a02150) - all tips identical to the Dec 13
+  11:17 PM check. system-prompt-cache still 6ae06b8 = prod 0110.
+- PRs: nothing newer than #166. Ours open, untouched: #165 (0109 k1,
+  in prod stack), #166 (boot warmup; ops-level equivalent adopted).
+  edemir #159 sys-cache (21 comments), #163 planner, #134-136
+  disk-cache: untouched since Dec 12.
+- #154 field report (11 comments), NEW today: michallo1991 on retail
+  FW 13.60 - edemir's v5-logo-patch.pkg (27,265,912,474 B) install
+  0x80F00101 HEADERSIGN via ShadowMount+ 1.7beta12 and Debug Package
+  Installer (kstuff-ng 1.04 + 1.15-dr-test3 both fail). His Dec 14
+  10:21 UTC fix: ps5pkgfix.py gist - offline check/repair/restore of
+  the CNT header: RSA-3072 PKCS#1 v1.5 re-sign of SHA3-256 of
+  CNT[0x0000..0x0FFF] at CNT+0x1000 with the PKG-metadata modulus +
+  PlayGo general-digest recompute; ~700 bytes touched, backup +
+  restore. Same failure class as #164's modulus note. Saved as
+  ops/apr-ppr/ps5pkgfix.py (attribution header).
+- #164: unchanged (our Dec 12 negative-levers summary: knob-sweep
+  plateau, spec A/B net-zero, thermal probe -> memory-bound).
+- ggml-org/llama.cpp master: cc08aba6 -> ca230f75 (drift; pinned
+  base d2bceda3d, rebase dead).
