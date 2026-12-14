@@ -4,11 +4,11 @@ Status: PROVEN, CONFIRMED AND ADOPTED as production on the lab console
 (firmware 13.00, kstuff-ng 1.04, 192.168.1.44) on 2026-12-12. Full
 inference gate passed; the pre-registered paired confirmation confirmed the
 win: G1 15630.5 ms vs APR 9880.5 ms cold-TTFT averages, delta -5750 ms
-(criterion -100 ms), drift ruled out (`bench/paired-apr-model.json`).
+(criterion -100 ms), drift ruled out (`../bench/paired-apr-model.json`).
 Production is now PPSA99581 (Huihui Qwen4-35B-A3B Abliterated, UD-IQ2_XXS).
 PPSA99580 and the loose G1 weights were retired on 2026-12-13 UTC.
 Session history: `upstream-watch.md` (ASCII).
-Workflow commands: `ops/apr-ppr/README.md`.
+Workflow commands: `../ops/apr-ppr/README.md`.
 
 ## What was unlocked
 
@@ -38,16 +38,16 @@ single-read improvement. The win is a scattered-batch-read win.
 ## Evidence chain (each step byte-verified before the next)
 
 1. Resolver pass - run `e06c9dc6d2f5aba6` (title PPSA99579):
-   `bench/apr-e06c9dc6d2f5aba6-launch.json`. Packaged fixtures resolved with
+   `../bench/apr-e06c9dc6d2f5aba6-launch.json`. Packaged fixtures resolved with
    exact sizes; missing-file control errno=2; loose `/data` files errno=25.
-2. DMA pass - run `b35606772cf3d247`: `bench/apr-b35606772cf3d247-launch.json`.
+2. DMA pass - run `b35606772cf3d247`: `../bench/apr-b35606772cf3d247-launch.json`.
    Alternating order, poisoned destinations, every byte compared against the
    POSIX reference; 20 s worker watchdog. Verdict "DMA pass: both read shapes
    verified against POSIX data".
 3. Packaged full model - title PPSA99580, run `caa3138ab1271e18`, package
    SHA-256 `3c695a9c...cd9f7` (23,471,081,142 B), installed image SHA-256
    `5a09283a...3a78` (23,446,552,576 B). Gate `apr-model-01`:
-   `bench/apr-model-01.json`. APR ACTIVE 2/2 (ids 0 and 0x1), boot 18.25 s,
+   `../bench/apr-model-01.json`. APR ACTIVE 2/2 (ids 0 and 0x1), boot 18.25 s,
    first wave rc=0 (2442 us), no fallback, pool free 0.86 GiB, regression
    battery passed. Verdict: "candidate passed; confirm in paired run".
 4. Paired confirmation - `paired-apr-model.js`, n=2 cold TTFT per arm,
@@ -57,7 +57,7 @@ single-read improvement. The win is a scattered-batch-read win.
    -5750.0 ms - CONFIRMED. Today's G1 matches the stored 15685 ms baseline
    within 55 ms, so the edge is not drift.
 
-## ABI reference (sources: ops/apr-ppr/probe.c, dma.c)
+## ABI reference (sources: ../ops/apr-ppr/probe.c, dma.c)
 
 Resolve and size:
 
@@ -126,7 +126,7 @@ The engine keeps a POSIX pread fallback when resolution yields 0 files.
    2017128c8dff6e7f3389fda0653946b3688026a0). The original LibProsperoPkg
    (be799903) image failed launch (EICV 0x80020060). Full verification
    (all outer-PFS block checksums, NAPS decode, inner-file round-trip) is
-   mandatory before staging - see ops/apr-ppr/Pack.cs.
+   mandatory before staging - see ../ops/apr-ppr/Pack.cs.
 5. INSTALL IS ASYNCHRONOUS. The manager's pkg_install task reports "done" in
    seconds - that is dispatch only. Real install: appmeta + databases, then
    PlayGo staging under /user/playgo/app/<contentId>/00/ (~5.2 min for
@@ -149,22 +149,22 @@ The engine keeps a POSIX pread fallback when resolution yields 0 files.
 
 ## Toolchain inventory
 
-- `ops/apr-ppr/build.sh` - diagnostic title (probe + DMA fixtures)
-- `ops/apr-ppr/model-build.sh` - private relink of the production build for
+- `../ops/apr-ppr/build.sh` - diagnostic title (probe + DMA fixtures)
+- `../ops/apr-ppr/model-build.sh` - private relink of the production build for
   the packaged-model candidate (fails on unexpected source anchors)
-- `ops/apr-ppr/probe.c`, `dma.c`, `dma.h` - canonical ABI reference code
-- `ops/apr-ppr/launch-status.c` - foreground-user title launcher with
+- `../ops/apr-ppr/probe.c`, `dma.c`, `dma.h` - canonical ABI reference code
+- `../ops/apr-ppr/launch-status.c` - foreground-user title launcher with
   persistent launch status
-- `ops/apr-ppr/Pack.cs` + `Pack.csproj` - LibUltraPkg v3 packaging with full
+- `../ops/apr-ppr/Pack.cs` + `Pack.csproj` - LibUltraPkg v3 packaging with full
   verification, installed-prefix digest and shard round-trip
-- `ops/apr-ppr/console.mjs` - guarded stage / install / verify / gate /
+- `../ops/apr-ppr/console.mjs` - guarded stage / install / verify / gate /
   restore runner (idle-window enforcement, G1 restoration, config checks)
-- `ops/apr-ppr/model-gate.mjs` - matched cold-TTFT + regression + depth
+- `../ops/apr-ppr/model-gate.mjs` - matched cold-TTFT + regression + depth
   screens with the pre-registered no-regression comparison
-- `ops/apr-ppr/shards.mjs` - resumable LAN download of model shards
+- `../ops/apr-ppr/shards.mjs` - resumable LAN download of model shards
 - `paired-apr-model.js` - paired G1-vs-candidate TTFT confirmation
-- Evidence: `bench/apr-*-launch.json`, `bench/apr-model-01.json`,
-  `bench/paired-apr-model.json`
+- Evidence: `../bench/apr-*-launch.json`, `../bench/apr-model-01.json`,
+  `../bench/paired-apr-model.json`
 - G1 configuration archive: `deploy-162/apr-rollback-1797112563383/`
   (verified eboot, launcher, env, args and model selection; no weights)
 
@@ -186,7 +186,7 @@ The engine keeps a POSIX pread fallback when resolution yields 0 files.
   the 0.75 GiB pool floor against the +0.441 GiB resident growth. Shard 2
   is byte-identical to production, so the abliterated merge is preserved.
 - Paired single-session gate apr-iq3-01 (seed 3662892709, evidence
-  bench/apr-iq3-01.json): both arms ACTIVE 2/2, wave rc=0, no fallback,
+  ../bench/apr-iq3-01.json): both arms ACTIVE 2/2, wave rc=0, no fallback,
   391/391 + tools + vision both arms; IQ3 pool free 0.91 GiB (the 6656
   trim validated the fit projection). Rates all regressed: prefill
   -30.6%, cold decode -26.6%, hot -20.4%, warm -17.3%, TTFT +18.5%
@@ -198,23 +198,23 @@ The engine keeps a POSIX pread fallback when resolution yields 0 files.
   adoption criterion (no rate regression + at least one improvement).
 - Verdict: REJECT for production. PPSA99582 remains installed as a
   labeled option; switch with `node ops/apr-ppr/prod.mjs iq3`, restore
-  with `prod.mjs huihui`. Production stays PPSA99581. Full verdict:
-  upstream-watch.md; receipts bench/apr-iq3-01*.json.
+  with `prod.mjs huihui`. Production stays PPSA99581. Receipts:
+  ../bench/apr-iq3-01.json and the six battery/screen files beside it.
 
 ## Production: Huihui APR, 2026-12-13 UTC
 
 - PPSA99581, run `1af61b5b344742ec`, launched via
   `/data/PS5LM/launch-apr-production.elf` (launcher SHA-256 `a61ff71b...7a4ceff5`).
-  Control with `node ops/apr-ppr/prod.mjs status|start|stop|switch|warmup`.
+  Control with `node ../ops/apr-ppr/prod.mjs status|start|stop|switch|warmup`.
 - The original APR speedup above was measured with the stock model. The
   owner accepted the separate weight comparison: hot decode +11.02%, cold
   unchanged, prefill -0.51%, warm decode -2.29% versus stock APR
-  (`bench/apr-huihui-02.json`). The strict rate gate remains recorded as HOLD.
+  (`../bench/apr-huihui-02.json`). The strict rate gate remains recorded as HOLD.
 - The staged package passed SHA-256; the installed image was checked by
   metadata and size only. After removing the installer, stock title and loose
   shards, the production launcher booted with APR ACTIVE 2/2, 0.86 GiB free
   at ready, and math, tool calls and vision passed
-  (`bench/battery-159-apr-huihui-02-clean.json`).
+  (`../bench/battery-159-apr-huihui-02-clean.json`).
 - PC artifacts: `deploy-162/apr-model-02/` retains configuration, receipts
   and launcher, not its 21.86 GiB package or source GGUFs. The original
   package and all three stock weight sets were removed earlier. On 2026-12-13
@@ -238,8 +238,8 @@ The engine keeps a POSIX pread fallback when resolution yields 0 files.
 
 - PPSA99580 was the original production title. The quiet-window switch,
   health, model path and APR ACTIVE 2/2 checks passed. Regression evidence:
-  `bench/battery-159-apr-prod-adopt.json` and, after removal of the staged
-  installer and relaunch, `bench/battery-159-apr-prod-nopkg.json`.
+  `../bench/battery-159-apr-prod-adopt.json` and, after removal of the staged
+  installer and relaunch, `../bench/battery-159-apr-prod-nopkg.json`.
 - Console cleanup (2026-12-12): staged source pkg (23.47 GB, delete tested
   safe), four diagnostic run pkgs/elfs/reports, old probe files, qsa_kv
   captures (680 MB) and MoE trace scratch removed; ~219 GiB free. Old

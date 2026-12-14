@@ -1,7 +1,7 @@
 # APR package probe
 
 Discovery record (mechanism, ABI, constraints, evidence chain, adoption
-status): [`APR-DMA.md`](../../APR-DMA.md). This README is the workflow.
+status): [`APR-DMA.md`](../../docs/APR-DMA.md). This README is the workflow.
 
 `PPSA99579` is a standalone diagnostic. It resolves marked fixtures from
 `/app0`, checks their sizes and tests actual APR DMA reads against `pread`.
@@ -244,7 +244,7 @@ console's installed package is self-contained. `launch-apr-production.elf`
 is the verified copy of that build's `status.elf` (sha256 `b1a838ce...`).
 The former production `PPSA99581` (Huihui APR) and the other installed
 model titles were deleted in the same cleanup; `deploy-162/apr-model-02/`
-retains Huihui's build records. See [`APR-DMA.md`](../../APR-DMA.md).
+retains Huihui's build records. See [`APR-DMA.md`](../../docs/APR-DMA.md).
 
 The 16 removed files total 49482320632 bytes (46.08 GiB); their SHA-256
 digests are listed in `deploy-162/pc-artifact-checksums.sha256` (ignored;

@@ -35,3 +35,23 @@ models/
 Thumbs.db
 desktop.ini
 $RECYCLE.BIN/
+# --- upstream (GitHub main lineage) rules, unioned 2026-12-13 ---
+# toolchains and downloads
+.deps/
+# build outputs
+build/
+*.elf
+*.o
+*.a
+# models never go in git
+*.gguf
+.DS_Store
+.wrangler/
+# the app's home screen backgrounds, made from ps5/app/sce_sys/source by scripts/build-app.sh
+ps5/app/sce_sys/*.dds
+# Python bytecode from the fleet controller and its tests
+__pycache__/
+*.pyc
+# the fleet control server's settings (python3 -m fleet control)
+fleet/control.json
+fleet/control.json.tmp

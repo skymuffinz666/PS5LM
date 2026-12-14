@@ -1,0 +1,12 @@
+[
+    {
+        "file":  "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+        "size":  11876524128,
+        "sha256":  "471d06abd0faea21d9930204739de15d023ddda265b83940dc44ef61e2ddac38"
+    },
+    {
+        "file":  "Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf",
+        "size":  11520258240,
+        "sha256":  "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    }
+]

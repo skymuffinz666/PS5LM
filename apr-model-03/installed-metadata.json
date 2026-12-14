@@ -1,0 +1,81 @@
+{
+  "app": {
+    "fake": true,
+    "numberOfSplitFiles": 1,
+    "originalFileSize": 28775153664,
+    "packageDigest": "B7317184EB22F3AC2207E3B8501B9AA20D21670C46022008447C01B9074A9D74",
+    "pieces": [
+      {
+        "fileOffset": 0,
+        "fileSize": 28775153664,
+        "url": "/user/data/PS5LM/apr-3077b023c6bcef5b.pkg"
+      }
+    ],
+    "playgoChunkCrcHashValue": "1DE37B411E2E3D6207F5AACC42DCD8D9F4285E0BF6CAD866A1F739DB08FB2790"
+  },
+  "meta": {
+    "addcont": {
+      "serviceIdForSharing": [
+        "                   ",
+        "                   ",
+        "                   ",
+        "                   ",
+        "                   ",
+        "                   ",
+        "                   "
+      ]
+    },
+    "ageLevel": {
+      "default": 0
+    },
+    "applicationCategoryType": 0,
+    "applicationDrmType": "free",
+    "attribute": 0,
+    "attribute2": 0,
+    "attribute3": 4194304,
+    "conceptId": "99582",
+    "contentBadgeType": 1,
+    "contentId": "UP9000-PPSA99582_00-PS5LMAPRMODEL001",
+    "contentVersion": "01.000.000",
+    "downloadDataSize": 256,
+    "gameIntent": {
+      "permittedIntents": [
+        {
+          "intentType": "launchActivity"
+        }
+      ]
+    },
+    "kernel": {
+      "flexibleMemorySize": 268435456
+    },
+    "localizedParameters": {
+      "defaultLanguage": "en-US",
+      "en-US": {
+        "titleName": "PS5LM APR Uncensored IQ3"
+      }
+    },
+    "masterVersion": "01.00",
+    "pubtools": {
+      "creationDate": "1970-01-01 00:00:00",
+      "loudnessSnd0": "-28.00",
+      "toolVersion": "2.79"
+    },
+    "requiredSystemSoftwareVersion": "0x0000000000000000",
+    "sdkVersion": "0x0000000000000000",
+    "titleId": "PPSA99582",
+    "versionFileUri": "                                                                                                                                                                                                                                                               "
+  },
+  "package": {
+    "run": "3077b023c6bcef5b",
+    "file": "UP9000-PPSA99582_00-PS5LMAPRMODEL001-A0100-V0100.pkg",
+    "sha256": "7ed50ec96fe09aebd4c1ff096eaa1045088d5fab48bef9ab7d6533710e9ba1e4",
+    "bytes": 28805252582,
+    "installedBytes": 28775153664,
+    "installedSha256": "06d6b39599346da916df6f17025a4a4804ac677af07fb7e976e59b74debb43d3",
+    "OuterBlocksVerified": 438854,
+    "NapsChunksDecoded": 110088,
+    "FilesDecoded": 27
+  },
+  "host": "192.168.1.44",
+  "check": "metadata-only"
+}
