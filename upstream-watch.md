@@ -3406,3 +3406,17 @@ from pc and console).
   production.elf, apr-a9ca96b187cc0091.{elf,launch,engine}, syscache,
   models, logs, settings); appmeta/playgo = PPSA99594 only.
 - Production untouched throughout: health ok, /data free 260.8 GiB.
+
+## Stray sweep: console is production-only
+Date: 2026-12-13 11:22 PM (user: all stray ps5lm files deleted on console?).
+- Full sweep (/data/homebrew, /data/logs, /data/tmp, /user/{data,temp,
+  savedata,download,common,system}, /user/playgo): only production
+  hits. /user/data/PS5LM is the dual view of /data/PS5LM (same dir,
+  not a copy); /user/download/PPSA99594 = standard per-title install
+  layout (every title has one); appmeta/playgo = PPSA99594 only.
+- Sole stray: ps5lm-app-v0.11.1.zip (35 MB, Dec 08 download, no
+  settings/downloads.json/app.log reference) - deleted.
+- /data/PS5LM final (15 entries): models (mmproj vision), settings/
+  env/tune/model/downloads configs, launch-apr-production.elf,
+  apr-a9ca96b187cc0091.{elf,launch,engine}, syscache, cache, scratch,
+  apr-app.log, apr-llama.log. Prod health ok, /data free 260.8 GiB.
