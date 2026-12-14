@@ -3280,7 +3280,7 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   bench/bench-depth-proper-n2-base.json, bench/battery-n2-base.log.
 
 ## #162 ladder - Arm 1 (0048): VERDICT - FAIL (depth -50%, MTP acceptance collapse)
-Date: 2026-12-13 22:01. Test title PPSA99593 ('PS5LM APR Uncensored
+Date: 2026-12-13 10:01 PM. Test title PPSA99593 ('PS5LM APR Uncensored
 IQ2 MTP2 0048', run bec41bdad9033bfe), tree = n2 stack (0001-0109 incl.
 k1, 0049, 0050, dflash tok_embd fix) + 0048 only - first time 0048
 active under MTP n2. Args = in-iq2-b2 (n2 exact), R2 guard tuple.
@@ -3310,7 +3310,7 @@ active under MTP n2. Args = in-iq2-b2 (n2 exact), R2 guard tuple.
   handshake) vs diagnose 0048 vs step 3 (0110 prefix cache).
 
 ## #162 arm 1 cleanup - PPSA99593 removed, n2 sole title
-Date: 2026-12-13 22:05 (user: keep n2, delete test build and files).
+Date: 2026-12-13 10:05 PM (user: keep n2, delete test build and files).
 - Console: /user/app + appmeta PPSA99593, playgo staging content,
   staged apr-bec41bdad9033bfe pkg/elf/engine/launch receipts all
   deleted; sandbox entry self-cleaned on quit. Only PPSA99592
@@ -3323,3 +3323,36 @@ Date: 2026-12-13 22:05 (user: keep n2, delete test build and files).
 - Verdict stands: 0048 under MTP n2 = net loss (depth 23.0/24.5 vs
   floors 44.7/45.3, acceptance 66.6% -> 2.1%). n2 remains
   production; arm 2 (+0047) and step 3 (0110 prefix cache) pending.
+
+## Step 3 (0110 sys-cache restore guards + --sys-cache-dir): VERDICT - PASS
+Date: 2026-12-13 10:42 PM. Test title PPSA99594 ('PS5LM APR Uncensored
+IQ2 MTP2 0110', run a9ca96b187cc0091), tree = n2 stack + edemir206's
+0107-sys-cache-restore-guards renumbered 0110 (commit 6ae06b8, applied
+zero-reject - all 11 prior sys-cache patches byte-identical to his
+branch tip). Args = in-iq2-b3 = n2 exact args + --sys-cache-dir
+/data/PS5LM/syscache.
+- Build: ninja 124/124 edges (server-context only); eboot aabe04b9
+  (105,488,448 B = n2 + ~6 KB, guard-only delta). Pack 23,471,081,142 B
+  (99ef726f, 0 warnings); installed image 23,446,552,576 B. Boot:
+  VERDICT ACTIVE 2/2, sys-cache fp 932f43631b67f268 0 states (cold),
+  pool free 0.98 GiB @ready.
+- Battery step3-0110 (reg,depth,prefill): reg PASS. Depth cold 43.3 /
+  hot 48.6, avg 46.0 = baseline avg (cold single-sample -2.4 within
+  the historical noise band; hot +3.3). Prefill 344.8 vs 342.4 (cached_n
+  0). Small-decode 11.7 vs 11.8. Acceptance 58.5% (611/1045) - deep-
+  context band vs the 66.6% baseline window.
+- Save-gate finding: sys_ckpt_min_tokens = 1024 default (LLAMA_SYS_CKPT_MIN
+  overrides); the battery's 13-token template header never qualifies, so
+  zero saves during the battery - the probe below uses edemir's needle
+  shape (>=1024-tok system prompt).
+- Needle probe (fresh boots, first-request-cold class match): req-A wall
+  8.80 s (prefill 1187 tok / 8.00 s) -> TWO saves: 675-tok fallback +
+  1164-tok sys-boundary (74.1 MiB + draft .dft.seq + spec 32 KiB,
+  ~0.9 s each, 80-89 MB/s); boot 4 "2 prefix state(s) for fp 932f...";
+  req-B "restored 1164 tokens of system/tools prefix" -> prefill 23 tok
+  / 1.85 s, wall 2.87 s. TTFT saving 5.94 s (4.3x). MTP draft state
+  persisted across restart; #159 deterministic save crash did NOT recur.
+- Cleanup: stale #159 entry (fp fb30173233e0d181, 396 MB, dead fp)
+  deleted; syscache now holds only the 2 live fp entries (8 files).
+- Prod: PPSA99592 pinned until promotion decision. Artifacts:
+  bench/battery-159-step3-0110.json, bench/bench-depth-proper-step3-0110.json.
