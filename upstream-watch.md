@@ -3376,3 +3376,18 @@ Date: 2026-12-13 10:51 PM (user: promote 99594 to prod).
   lower via apr-tune env if needed).
 - Cleanup: build-iq2-0110 (21.9 GiB) deleted after switch verifies;
   in-iq2-b3 args kept as prod-args provenance.
+
+## Rollback title removed + production reopened
+Date: 2026-12-13 11:17 PM.
+- User deleted PPSA99592 (n2) from the console UI: /user/app now
+  holds PPSA99594 only; /data free jumped 220.7 -> 260.8 GiB (~40 GiB).
+  The promotion entry's "n2 stays installed as rollback" is superseded
+  (prod.mjs rollback = G1 was already inert; mtp2 map entries remain,
+  harmless).
+- A console-UI session had booted production at 10:59:38 PM (ready
+  10:59:55, pool 1.00, sys-cache 2 prefix states for fp 932f...) and
+  was closed before this entry.
+- Reopened via `prod.mjs start`: launch-apr-production.elf (mtp2sc
+  launcher e0b06869... hash-verified), checkSpecBoot PASS - APR active
+  2/2, vision loaded, pool free 0.99 GiB; warmup 4086 ms (493 tok).
+  Status: healthy, title=PPSA99594, model IQ2_XXS, idle 0/0.
