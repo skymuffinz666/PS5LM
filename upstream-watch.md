@@ -3356,3 +3356,23 @@ branch tip). Args = in-iq2-b3 = n2 exact args + --sys-cache-dir
   deleted; syscache now holds only the 2 live fp entries (8 files).
 - Prod: PPSA99592 pinned until promotion decision. Artifacts:
   bench/battery-159-step3-0110.json, bench/bench-depth-proper-step3-0110.json.
+
+## Production promotion: mtp2sc (PPSA99594) replaces n2 - 0110 sys-cache live
+Date: 2026-12-13 10:51 PM (user: promote 99594 to prod).
+- prod.mjs: mtp2sc = PPSA99594 pinned (aprRuns a9ca96b187cc0091,
+  launcher e0b06869... = status.elf of build-iq2-0110 110,312 B,
+  installed 23,446,552,576 B); production = mtp2sc; checkSpecBoot
+  covers mtp2sc (n-max 2); mtp2 (n2) stays installed as rollback.
+- launch-apr-production.elf replaced with mtp2sc launcher bytes
+  (task 455 orphaned by a crashed first attempt - finished directly;
+  remote hash verified e0b06869...).
+- Foreground: PPSA99594 was already running (boot 4, sys-cache fp
+  932f43631b67f268, 2 saved prefixes); switch = checkSpecBoot +
+  warmup only: APR active, vision loaded, pool free 1.00 GiB,
+  warmup skipped (warm).
+- Prod gain: sys-cache prefix persistence (needle TTFT 8.80 -> 2.87 s
+  on a 1.2k system prompt; save gate LLAMA_SYS_CKPT_MIN=1024 default -
+  the console UI's own system prompt only qualifies if >= 1024 tok;
+  lower via apr-tune env if needed).
+- Cleanup: build-iq2-0110 (21.9 GiB) deleted after switch verifies;
+  in-iq2-b3 args kept as prod-args provenance.
