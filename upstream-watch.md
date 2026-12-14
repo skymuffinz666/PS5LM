@@ -3192,3 +3192,15 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   dflash2 and n2 (PPSA99592) images stay installed for re-test and
   are not launched. Reference: R1 n1 field rate 53.79 tok/s at 93.4%
   acceptance; R2 adds the bad_alloc checkpoint guard.
+- n1 field rate and n2 handover (2026-12-13, 7:20 PM PDT): user-
+  reported ~43 tok/s decode on MTP n1 R2 (single reading; inside the
+  R1 per-request spread of 38.33-48.70 and below that reading's
+  53.79 peak - not conclusive as a regression). prod.mjs mtp2 handed
+  over at 19:20:00: quiet window on PPSA99591, launcher b1a838ce...
+  + image 23446552576 B verified, boot PPSA99592 (run
+  398c6ef0f0d9dab4, n-max 2). checkSpecBoot clean: pool free
+  1.00 GiB, ctx 69632, vision, APR ACTIVE, warmup 4016 ms (prompt
+  493 tok). n1 image stays installed, not launched; dflash2, stable
+  and R1 titles unchanged. n2 is the first field trial of the R2
+  bad_alloc checkpoint guard on a title that crashed R1 at 14563
+  prompt tokens (task 2373).
