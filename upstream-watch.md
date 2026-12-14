@@ -1,35 +1,35 @@
-# Upstream/fork watch — PS5LM optimizations relevant to our Qwen4-35B-A3B config
+# Upstream/fork watch  PS5LM optimizations relevant to our Qwen4-35B-A3B config
 
-Tracked since 2026-12-08/09 UTC; last checked 2026-12-10 (late) UTC via GitHub API —
+Tracked since 2026-12-08/09 UTC; last checked 2026-12-10 (late) UTC via GitHub API 
 the local clone (`~/PS5LM`) no longer exists on this machine; use the API or re-clone
 fork `skymuffinz666/PS5LM`. Upstream main was still at `95dc512` at last check.
 
 ---
 
-## BASELINE (pinned — every candidate below is measured against this)
+## BASELINE (pinned  every candidate below is measured against this)
 
-Verified live against the running server 2026-12-08/09 UTC (see findings §9
+Verified live against the running server 2026-12-08/09 UTC (see findings �9
 "Live verification"). **Do not change production without saving a new baseline first.**
 
 | Item | Value |
 |---|---|
 | Build | v0.11.1, eboot.bin 108,792,506 B (sha256 `90b77d12...`); upstream base `95dc512`; llama.cpp pin `d2bceda3d`; server build_info `b12641-d2bceda3d` |
-| Args | `/data/PS5LM/app-args.txt` — 68k baseline readback: `rollback-before-68k.txt` / `sprint-ngram-args-68k-rollback.txt` (98k snapshot: `remote-args-post-adopt.txt`), then the same command with **-c 69632** (2026-12-10). Full command: `-m <split gguf> --mmproj <mmproj> -ngl 999 -fit off -lm none -lzm off --moe-stream --moe-cache-mib 7168 -c 69632 -fa on -ctk q8_0 -ctv q4_0 -b 256 -ub 256 --spec-type ngram-mod --spec-ngram-mod-n-max 128 --spec-ngram-mod-n-min 24 -np 1 -ctxcp 1 -cram 0 --host 0.0.0.0 --port 8081`.
-  **12-10 update:** n-min 24 → **32** deployed (user-directed, see findings §12.1; probe
+| Args | `/data/PS5LM/app-args.txt`  68k baseline readback: `rollback-before-68k.txt` / `sprint-ngram-args-68k-rollback.txt` (98k snapshot: `remote-args-post-adopt.txt`), then the same command with **-c 69632** (2026-12-10). Full command: `-m <split gguf> --mmproj <mmproj> -ngl 999 -fit off -lm none -lzm off --moe-stream --moe-cache-mib 7168 -c 69632 -fa on -ctk q8_0 -ctv q4_0 -b 256 -ub 256 --spec-type ngram-mod --spec-ngram-mod-n-max 128 --spec-ngram-mod-n-min 24 -np 1 -ctxcp 1 -cram 0 --host 0.0.0.0 --port 8081`.
+  **12-10 update:** n-min 24 � **32** deployed (user-directed, see findings �12.1; probe
   34.5 tok/s / 26.7% accept reproduces the sprint direction). Rollback: `qwen4-app-args.68k-nmin24.txt` |
 | Env | `LLAMA_COMPACT_KPOOL=1` (`env-readback.txt`) |
 | Pool | 12.19 GiB; free @ready **1.03 GiB** at `-c 69632`, cache 7168 (post-ub256/98k baseline was 0.80 GiB) |
-| Perf reference (depth-proper, tok/s) | cold 27.9–28.1, hot 30.2–31.5, prefill-2.5k 71.7, **prefill-40k 78.1→86.0/86.6 after ub256 (+10–11%)**; shallow prose 33.4→27.0 (documented cost), code 90.7→77.9/80.0 |
+| Perf reference (depth-proper, tok/s) | cold 27.928.1, hot 30.231.5, prefill-2.5k 71.7, **prefill-40k 78.1�86.0/86.6 after ub256 (+1011%)**; shallow prose 33.4�27.0 (documented cost), code 90.7�77.9/80.0 |
 | Telemetry snapshot | `props-probe-now.json`, `metrics-probe-now.json` (pre-adoption); post-adoption: `remote-args-post-adopt.txt`, `variant-logs/confirm-ub256.json` |
 | Rollback copies | console `app-args.pre-ub256.txt`, `app-args.prod-98k-moe7168.txt`, `app-args.combo-nocd.txt`, `app-args.golden-rollback.txt`; local `qwen4-app-args.{moe7168,combo,c98k,golden}.txt`; eboot set `deploy-v0.11.1/`; 68k rollback: local `rollback-before-68k.txt` / `sprint-ngram-args-68k-rollback.txt`, OpenCode backup `opencode.pre68k-*.bak` in `~/.config/opencode/` |
 
-> **2026-12-08/09 update:** `-ub 128 → 256` adopted (findings §10/§10.1, two-run confirmed:
-> prefill-40k +10–11%, depth hot +0.4–1.3, shallow prose −19% accepted as trade). Baseline
+> **2026-12-08/09 update:** `-ub 128 � 256` adopted (findings �10/�10.1, two-run confirmed:
+> prefill-40k +1011%, depth hot +0.41.3, shallow prose 19% accepted as trade). Baseline
 > reference numbers above are the post-adoption same-session values.
 
 **Adoption gates (same as the campaign methodology):**
-- depth-proper cold **and** hot ≥ baseline −1.0 tok/s
-- pool free @ready ≥ 0.75 GiB
+- depth-proper cold **and** hot e baseline 1.0 tok/s
+- pool free @ready e 0.75 GiB
 - regression battery: tool-calls, vision, 80k needle-in-haystack all pass
 - head-to-head vs incumbent at depth before adopting; rollback copies saved first
 
@@ -41,7 +41,7 @@ curl --noproxy '*' -s -G http://192.168.1.44:8888/api/text --data-urlencode path
 curl --noproxy '*' -s http://192.168.1.44:8081/props     # expect n_ctx 98304
 curl --noproxy '*' -s http://192.168.1.44:8081/metrics
 ```
-(`llama.log` is too large for `/api/text` — no range support; use props/metrics.)
+(`llama.log` is too large for `/api/text`  no range support; use props/metrics.)
 
 ---
 
@@ -49,61 +49,61 @@ curl --noproxy '*' -s http://192.168.1.44:8081/metrics
 
 | PR | Author | State | Relevance | Action |
 |---|---|---|---|---|
-| [#159](https://github.com/cobanov/PS5LM/pull/159) system/tools prefix cache (0095–0099, +0101) | edemir206 | draft, upd. 12-10, head `7ecebbc` | ★★★ biggest latency win for agent loop | **TESTED 12-09 (findings §11): TTFT 126× + prefill40k +17–24%, cold decode −14% → gate-failed, rolled back. Eboot staged `deploy-159/`. Field-data comment posted 12-10 07:52 UTC ([issuecomment-7579179877](https://github.com/cobanov/PS5LM/pull/159#issuecomment-7579179877)) — AUTHOR REPLIED 12-10 10:59–11:02 UTC: (a) our pinned-checkpoint mechanism question CONFIRMED and FIXED on his APR integration branch — RAM pins now off unless `--sys-cache-dir`/`LLAMA_SYS_CKPT_MIN` (the likely cold-decode cause); (b) 0096 persistence answer: `--sys-cache-dir` opt-in, as we guessed; (c) fingerprint hardened (adds COMPACT_KPOOL, draft n_ctx, RoPE/YaRN, LoRA…); (d) P0 `sys_cache->load()` corrupt-entry crash fixed (was GGML_ASSERT kill). Hardening rebase onto main is "the remaining step" — NOT yet in the PR branch. New in PR: **0101 sys-cache LRU** (`7ecebbc`; use_seq eviction, `.hdr` mtime atomic rewrite, `--sys-cache-entries` default 8). Banan412 14:10 UTC: full-attention models never persist (do_checkpoint gate) — Qwen4/GDN unaffected; 3 review notes on 0101; **#136 note for us: Tier-1 RAM cache auto-skips below 1.75 GiB free headroom — our 1.03 GiB would not allocate it** |
-| [#157](https://github.com/cobanov/PS5LM/pull/157) compact-kpool state serialization (0094) | edemir206 | open, upd. 12-10, head `41205db` | ★★★ unblocks cache-disk w/o COMPACT_KPOOL=0 | **review effectively clean (12-10): all 5 Banan412 points addressed in `e24ce3d`; last bounds-check nit fixed in `41205db` (12-10 01:52). Merge looks near → on merge, run the cache-disk test plan below; author's needle test: 1,889-tok restore in 65.6 ms vs 11–12 s full prefill** |
-| [#134](https://github.com/cobanov/PS5LM/pull/134)/[#135](https://github.com/cobanov/PS5LM/pull/135)/[#136](https://github.com/cobanov/PS5LM/pull/136) Disk Cache v2 stack (+[#133](https://github.com/cobanov/PS5LM/pull/133), [#102](https://github.com/cobanov/PS5LM/pull/102)) | Banan412 | open | ★★ successor to crashed 0020 path | evaluate as a unit after #157 |
-| [#137](https://github.com/cobanov/PS5LM/pull/137) Vulkan FA K/V scratch prealloc at load | MCsumz | open | ★★ changes pool-free math | full re-gate if adopted |
-| [#162](https://github.com/cobanov/PS5LM/pull/162) mtp+moe memory/leaks + decode/prefill perf + MoE APR shaders + parallel direct-VRAM load (0047–0050) | Banan412 | **draft, new 12-11, 0 comments** | ★★★ lands on our compact-kpool path: 0047 fixes the `inc_hit` UAF + `compact_kpool n_layer_all` crash (the exact assert that killed #161 arm 1); 0048 MTP decode/prefill; 0049 early-exit experts in 14 FP mul_mat_vec shaders; 0050 parallel VRAM load. Bench: load 4–9×, PP +11.9% (27B)/+6.6% (14B), TG flat→+30% (UD 2-shard MTP) | **STAGED 12-12**: 0050 applies clean; 0047/0048/0049 conflict in `llama-memory-hybrid-idx.{cpp,h}` + `qwen4exp.cpp` (our 0042/0043/0107/0108 territory). NOT a drop-in — reconcile with our stack before build; gate after |
-| [#152](https://github.com/cobanov/PS5LM/pull/152) auto draft-MTP when NextN fits | ntindle | open | ★ economics rejected in §4 | skip unless quant/hardware changes |
-| [#150](https://github.com/cobanov/PS5LM/pull/150) backend-sampling default | ntindle | open | ★ marginal (temp 1.0, -lm none) | ignore |
-| [#111](https://github.com/cobanov/PS5LM/pull/111) vision-encoder warmup | Adon1s | open | ★ only if vision usage grows | ignore |
+| [#159](https://github.com/cobanov/PS5LM/pull/159) system/tools prefix cache (00950099, +0101) | edemir206 | draft, upd. 12-10, head `7ecebbc` |  biggest latency win for agent loop | **TESTED 12-09 (findings �11): TTFT 126� + prefill40k +1724%, cold decode 14% � gate-failed, rolled back. Eboot staged `deploy-159/`. Field-data comment posted 12-10 07:52 UTC ([issuecomment-7579179877](https://github.com/cobanov/PS5LM/pull/159#issuecomment-7579179877))  AUTHOR REPLIED 12-10 10:5911:02 UTC: (a) our pinned-checkpoint mechanism question CONFIRMED and FIXED on his APR integration branch  RAM pins now off unless `--sys-cache-dir`/`LLAMA_SYS_CKPT_MIN` (the likely cold-decode cause); (b) 0096 persistence answer: `--sys-cache-dir` opt-in, as we guessed; (c) fingerprint hardened (adds COMPACT_KPOOL, draft n_ctx, RoPE/YaRN, LoRA&); (d) P0 `sys_cache->load()` corrupt-entry crash fixed (was GGML_ASSERT kill). Hardening rebase onto main is "the remaining step"  NOT yet in the PR branch. New in PR: **0101 sys-cache LRU** (`7ecebbc`; use_seq eviction, `.hdr` mtime atomic rewrite, `--sys-cache-entries` default 8). Banan412 14:10 UTC: full-attention models never persist (do_checkpoint gate)  Qwen4/GDN unaffected; 3 review notes on 0101; **#136 note for us: Tier-1 RAM cache auto-skips below 1.75 GiB free headroom  our 1.03 GiB would not allocate it** |
+| [#157](https://github.com/cobanov/PS5LM/pull/157) compact-kpool state serialization (0094) | edemir206 | open, upd. 12-10, head `41205db` |  unblocks cache-disk w/o COMPACT_KPOOL=0 | **review effectively clean (12-10): all 5 Banan412 points addressed in `e24ce3d`; last bounds-check nit fixed in `41205db` (12-10 01:52). Merge looks near � on merge, run the cache-disk test plan below; author's needle test: 1,889-tok restore in 65.6 ms vs 1112 s full prefill** |
+| [#134](https://github.com/cobanov/PS5LM/pull/134)/[#135](https://github.com/cobanov/PS5LM/pull/135)/[#136](https://github.com/cobanov/PS5LM/pull/136) Disk Cache v2 stack (+[#133](https://github.com/cobanov/PS5LM/pull/133), [#102](https://github.com/cobanov/PS5LM/pull/102)) | Banan412 | open |  successor to crashed 0020 path | evaluate as a unit after #157 |
+| [#137](https://github.com/cobanov/PS5LM/pull/137) Vulkan FA K/V scratch prealloc at load | MCsumz | open |  changes pool-free math | full re-gate if adopted |
+| [#162](https://github.com/cobanov/PS5LM/pull/162) mtp+moe memory/leaks + decode/prefill perf + MoE APR shaders + parallel direct-VRAM load (00470050) | Banan412 | **draft, new 12-11, 0 comments** |  lands on our compact-kpool path: 0047 fixes the `inc_hit` UAF + `compact_kpool n_layer_all` crash (the exact assert that killed #161 arm 1); 0048 MTP decode/prefill; 0049 early-exit experts in 14 FP mul_mat_vec shaders; 0050 parallel VRAM load. Bench: load 49�, PP +11.9% (27B)/+6.6% (14B), TG flat�+30% (UD 2-shard MTP) | **STAGED 12-12**: 0050 applies clean; 0047/0048/0049 conflict in `llama-memory-hybrid-idx.{cpp,h}` + `qwen4exp.cpp` (our 0042/0043/0107/0108 territory). NOT a drop-in  reconcile with our stack before build; gate after |
+| [#152](https://github.com/cobanov/PS5LM/pull/152) auto draft-MTP when NextN fits | ntindle | open |  economics rejected in �4 | skip unless quant/hardware changes |
+| [#150](https://github.com/cobanov/PS5LM/pull/150) backend-sampling default | ntindle | open |  marginal (temp 1.0, -lm none) | ignore |
+| [#111](https://github.com/cobanov/PS5LM/pull/111) vision-encoder warmup | Adon1s | open |  only if vision usage grows | ignore |
 | [#63](https://github.com/cobanov/PS5LM/pull/63) usable-during-startup | cobanov | open | UX only | ignore |
 
 ### Forks to watch
-- **edemir206/PS5LM** — most active; branches `fix/compact-kpool-state` (#157) + `fix/system-prompt-cache` (#159)
-- **Banan412/PS5LM** — Disk Cache v2 stack (`feat/disk-cache-v2-*`)
-- **MCsumz/PS5LM-memfix** — memfix10: main `7d00301` + #114 + #137 + Pro flag; long-chat memory-use and tool-call-connection fixes
+- **edemir206/PS5LM**  most active; branches `fix/compact-kpool-state` (#157) + `fix/system-prompt-cache` (#159)
+- **Banan412/PS5LM**  Disk Cache v2 stack (`feat/disk-cache-v2-*`)
+- **MCsumz/PS5LM-memfix**  memfix10: main `7d00301` + #114 + #137 + Pro flag; long-chat memory-use and tool-call-connection fixes
 
 ---
 
 ## Deep dives
 
-### #159 — system/tools prefix cache across conversations & restarts (0095–0098, +780 lines, 4 patches)
+### #159  system/tools prefix cache across conversations & restarts (00950098, +780 lines, 4 patches)
 
 **Problem (ours exactly):** OpenCode sessions share only the ~9.3k-token system+tools
 prefix. With `-ctxcp 1` the only surviving checkpoint sits at the *end of the previous
 conversation*; hybrid memory can't rewind partially, so `server_prompt::get_reuse()`
-returns `n_past = 0` → full re-prefill (~130 s at ~70 t/s before first token of every
+returns `n_past = 0` � full re-prefill (~130 s at ~70 t/s before first token of every
 new conversation).
 
 **How it works:**
 - **0095**: `first_user_message_pos()` from chat-template spans marks the end of the
   system/tools region; a context checkpoint is *pinned* there (not skipped by
   `checkpoint_kept()` as with normal `-ctxcp 1` message-boundary checkpoints).
-- **0096**: snapshots that state to disk with a model/context fingerprint → survives
+- **0096**: snapshots that state to disk with a model/context fingerprint � survives
   app restart / console reboot.
 - **0097**: also stores the pre-tail checkpoint so a changed last ~500 tokens (date,
   `<env>` block) still finds usable state after restart.
-- **0098**: hardening — use stored prefix whenever longer than live-slot reuse
+- **0098**: hardening  use stored prefix whenever longer than live-slot reuse
   ("short slot" miss), survive cross-build state, never delete a good entry on save
   failure.
 
-**Why `-ctxcp 1` doesn't already do it:** single slot ⇒ prefix checkpoints would be
+**Why `-ctxcp 1` doesn't already do it:** single slot � prefix checkpoints would be
 evicted by the end-of-prompt checkpoint anyway, and each checkpoint costs a recurrent
-state readback (~63 MiB on this model) — so PS5LM deliberately skips them. 0095
+state readback (~63 MiB on this model)  so PS5LM deliberately skips them. 0095
 re-introduces exactly one, pinned.
 
 **Costs/risks to check on test:** one extra pinned checkpoint (recurrent readback +
 memory), disk snapshot writes on 0096, interaction with our `-c 98304` slot layout and
-with the §9 moe-cache headroom (0.81 GiB free). Measure: TTFT first-token on a *new*
+with the �9 moe-cache headroom (0.81 GiB free). Measure: TTFT first-token on a *new*
 conversation (cold app, warm app, post-restart), plus the standard depth gates.
 
-### #157 — serialize compact QSA indexer state (0094, +515 lines, single patch)
+### #157  serialize compact QSA indexer state (0094, +515 lines, single patch)
 
-**Fixes our §8 crash properly** (root cause per Banan412/#155, recorded in findings §8):
+**Fixes our �8 crash properly** (root cause per Banan412/#155, recorded in findings �8):
 `0042` builds `mem_idx` metadata-only under compact_kpool; `state_write()` hit the
 NULL tensor. Also fixes a *second* bug found during the work: checkpoints saved
-`PARTIAL_ONLY` (empty without SWA) left the compact section misaligned → restore
+`PARTIAL_ONLY` (empty without SWA) left the compact section misaligned � restore
 silently fell back to full prefill even when the save didn't crash.
 
 **Mechanism:** new `LLAMA_STATE_SEQ_FLAGS_META_ONLY` (cell metadata without tensor
@@ -111,34 +111,34 @@ data); `llama_memory_hybrid_idx::state_write/read` walks `compact_pool_k[il]` po
 + `compact_raw_k[il]` tail rows and rebuilds layout on read; SWA-type-aware skipping
 keeps `.chk` aligned; MTP compact arrays handled via `filter_idx` (interacts with 0043).
 
-**Test plan on merge:** build → production args + `--cache-disk /data/PS5LM/cache/prompts
---cache-disk-mib 16384` with `LLAMA_COMPACT_KPOOL=1` → run the exact §8 repro (small
-chat, then idle until state save fires) → then depth-proper cold/hot gates (cache-disk
+**Test plan on merge:** build � production args + `--cache-disk /data/PS5LM/cache/prompts
+--cache-disk-mib 16384` with `LLAMA_COMPACT_KPOOL=1` � run the exact �8 repro (small
+chat, then idle until state save fires) � then depth-proper cold/hot gates (cache-disk
 should not regress decode) + regression battery. Keep COMPACT_KPOOL=1 (the whole point
 is avoiding the ~270 MiB penalty).
 
-### Disk Cache v2 stack — #134 → #135 → #136 (+ #133, #102)
+### Disk Cache v2 stack  #134 � #135 � #136 (+ #133, #102)
 
 Successor to the 0020 path that crashed us. Stack order matters (#135 stacks on #134,
 #136 on #135; #136 composes with merged #132 adaptive `-ub`).
 - **#134 (0043-num)**: fast streaming I/O engine + heap_trim bridge.
-- **#135 (0044)**: incremental split-part disk cache — append-only attention KV
+- **#135 (0044)**: incremental split-part disk cache  append-only attention KV
   segments, exact-pos recurrent dedup, single-RECR lazy load, 2 MiB prefetch reader.
-- **#136 (0045)**: bounded Tier-1 GDDR6 RAM cache (256–512 MiB, 768 MiB DirectMemory
-  floor, ≥1.50 GiB untouched GPU reserve) + **abortable idle pre-save** — directly
+- **#136 (0045)**: bounded Tier-1 GDDR6 RAM cache (256512 MiB, 768 MiB DirectMemory
+  floor, e1.50 GiB untouched GPU reserve) + **abortable idle pre-save**  directly
   addresses our idle-save crash scenario even before #157.
-- **#133**: ftpsrv STOR coalesced to 4 MiB — faster local writer.
+- **#133**: ftpsrv STOR coalesced to 4 MiB  faster local writer.
 - **#102**: planner tight-VRAM context expansion for `--cache-disk` (Off bit-identical
   to main).
 
 **Decision rule:** revisit cache-disk only *after* #157 merges; evaluate #134+#135+#136
-as a unit (they're one stack); re-check headroom — Tier-1 RAM cache is headroom-gated
+as a unit (they're one stack); re-check headroom  Tier-1 RAM cache is headroom-gated
 by design, but our 0.81 GiB free leaves little margin.
 
-### #137 — Vulkan FA K/V scratch preallocated at load (MCsumz)
+### #137  Vulkan FA K/V scratch preallocated at load (MCsumz)
 
 FA scratch made once at its largest instead of growing at first context. Memory-usage
-shape change: front-loads the allocation. Our pool is tight (0.81 GiB free @ready) —
+shape change: front-loads the allocation. Our pool is tight (0.81 GiB free @ready) 
 adoption requires the full gate re-run (pool free @ready, depth cold/hot), and the
 MCsumz/PS5LM-memfix fork already carries it on a tested base if we want to trial it
 off-main.
@@ -147,56 +147,56 @@ off-main.
 
 ## Log
 
-- **2026-12-08/09** — created. Baseline pinned from live probe (health/props/metrics/
-  args readback all match findings §9). Upstream main `95dc512` = our base; 13 open
+- **2026-12-08/09**  created. Baseline pinned from live probe (health/props/metrics/
+  args readback all match findings �9). Upstream main `95dc512` = our base; 13 open
   PRs surveyed, 8 tracked above. #159 + #157 deep-dived.
-- **2026-12-08/09 (sprint)** — full-permission test campaign started:
+- **2026-12-08/09 (sprint)**  full-permission test campaign started:
   - Backups: `backup-prod-2026-12-09/` (live args/env/props/metrics); `qwen4-app-args.moe7168.txt`
     verified byte-identical to console; v0.11.1 rollback set intact in `deploy-v0.11.1/`.
-  - Args sprint running (`sprint-ub-nmax.js` → `sprint-ub-nmax-results.csv`): base-rerun,
-    `-ub 256`, n-max 192, combo — shallow + 2.5k prefill + depth-proper per variant,
+  - Args sprint running (`sprint-ub-nmax.js` � `sprint-ub-nmax-results.csv`): base-rerun,
+    `-ub 256`, n-max 192, combo  shallow + 2.5k prefill + depth-proper per variant,
     auto-recovery, final regression on restored production.
-  - #159 staging: patches 0095–0098 fetched from `edemir206:fix/system-prompt-cache`,
-    verified to apply cleanly on the 0001–0043 stack; test build running
+  - #159 staging: patches 00950098 fetched from `edemir206:fix/system-prompt-cache`,
+    verified to apply cleanly on the 00010043 stack; test build running
     (`build-console-159-test.log`). First build attempt failed on apply-patches.sh
-    state-stamp invalidation (manual pre-apply broke the stamp → old patch 0009
+    state-stamp invalidation (manual pre-apply broke the stamp � old patch 0009
     reverse-check failed); tree restored to stamp state, rebuild in flight.
-    Lesson: never manually pre-apply patches — drop files in `patches/` and let
+    Lesson: never manually pre-apply patches  drop files in `patches/` and let
     `apply-patches.sh` do it.
   - Bench ready: `bench-159.js` (conversation-prefix TTFT: A first / B new-conversation /
     C repeat; `b` mode for post-restart persistence). Deploy ready: `deploy-159.ps1`
     (eboot-only swap, args untouched, dry-run default, rollback via `rollback-cd.ps1`).
-  - Plan after campaign: bench-159 "before" on v0.11.1 prod → deploy #159 build →
-    smoke + regression + bench-159 "after" (+ restart persistence check) → adopt only
+  - Plan after campaign: bench-159 "before" on v0.11.1 prod � deploy #159 build �
+    smoke + regression + bench-159 "after" (+ restart persistence check) � adopt only
     if B-TTFT collapses and all gates pass; else rollback and record negative result.
-- **2026-12-09 (results)** — sprint + #159 test complete:
-  - **ub256 ADOPTED** (findings §10/§10.1): two-run confirmed, prefill-40k +10–11%
-    (78.1→86.0/86.6), depth hot +0.4–1.3, regression on-variant passed, headroom 0.80.
+- **2026-12-09 (results)**  sprint + #159 test complete:
+  - **ub256 ADOPTED** (findings �10/�10.1): two-run confirmed, prefill-40k +1011%
+    (78.1�86.0/86.6), depth hot +0.41.3, regression on-variant passed, headroom 0.80.
     combo/nmax192 rejected. Pushed as `b045e72`. Console rollback copies saved.
-  - **#159 gate-failed → rolled back** (findings §11): TTFT 35.4s→0.28s (126×) and
-    prefill40k +17–24% reproduced, but cold decode −14% reproduced on clean boot
-    (no snapshot on disk → inherent, not snapshot side-effect); 0096 persistence
+  - **#159 gate-failed � rolled back** (findings �11): TTFT 35.4s�0.28s (126�) and
+    prefill40k +1724% reproduced, but cold decode 14% reproduced on clean boot
+    (no snapshot on disk � inherent, not snapshot side-effect); 0096 persistence
     unverified (no snapshot writes observed). v0.11.1 eboot + ub256 args restored,
     healthy. #159 eboot staged at `deploy-159/` for retest.
   - Baseline table above re-pinned to post-adoption (ub256) state.
-- **2026-12-10 (upstream check)** — main still `95dc512` (no new merges; nothing new
+- **2026-12-10 (upstream check)**  main still `95dc512` (no new merges; nothing new
   on the decode/tok/s side: #137 untouched since 12-08, #152 economics already
-  rejected in §4). PR-side movement, both edemir206:
-  - **#157**: review converged — Banan412 confirmed all 5 review points addressed in
+  rejected in �4). PR-side movement, both edemir206:
+  - **#157**: review converged  Banan412 confirmed all 5 review points addressed in
     `e24ce3d` (12-09); final defensive nit (coalesced row-run bounds check) fixed in
-    `41205db` (12-10 01:52). Merge appears near → cache-disk test plan below becomes
+    `41205db` (12-10 01:52). Merge appears near � cache-disk test plan below becomes
     actionable on merge. Prod health re-verified same day (health/props/args/env all
     match the pinned baseline).
-  - **#159**: head moved `8182ee8` → `d2f470f` with new patch **0099** (draft-KV types
-    in the sys-cache fingerprint; only fires with a draft context → no effect on our
+  - **#159**: head moved `8182ee8` � `d2f470f` with new patch **0099** (draft-KV types
+    in the sys-cache fingerprint; only fires with a draft context � no effect on our
     no-MTP config, but note fingerprints of states written pre-0099 will be ignored).
-    Author is now testing on a build carrying **#133–#136 + 0094–0096 + #150** and
-    reports: sys-prefix save 103→230 MB/s, load 504 MB/s→~3 GB/s, cold 9.3k-token
+    Author is now testing on a build carrying **#133#136 + 00940096 + #150** and
+    reports: sys-prefix save 103�230 MB/s, load 504 MB/s�~3 GB/s, cold 9.3k-token
     conversation 40.5 s (229.5 t/s) on an APR/.pkg build, post-restart TTFT 1.9 s.
-    **Our cold-decode −14% gate-fail data is still not posted** — the prepared #159
+    **Our cold-decode 14% gate-fail data is still not posted**  the prepared #159
     comment should go up while the PR is actively worked.
   - No new PRs or issues since the 12-09 survey. Watchlist unchanged otherwise.
-- **2026-12-10 (ngram re-tune under ub256)** — user-authorized 68k change after the
+- **2026-12-10 (ngram re-tune under ub256)**  user-authorized 68k change after the
   sweep. Driver `sprint-ngram-ub256.js`; results `sprint-ngram-ub256-results.csv`;
   per-variant JSON/boot logs under `variant-logs/sprint-ngram-ub256-*`.
   - Same-session base: prose 26.8, code 78.9, depth cold/hot 28.2/31.4, prefill40k 86.
@@ -214,36 +214,36 @@ off-main.
     Only that profile changed; other Qwen4 models use Basalt, not this PS5 server.
     Config hot-reloads; no service restart needed. Existing long conversations may
     compact earlier; no old messages were deleted.
-- **2026-12-10 (post)** — #159 field-data comment posted:
+- **2026-12-10 (post)**  #159 field-data comment posted:
     https://github.com/cobanov/PS5LM/pull/159#issuecomment-7579179877 (verified
     rendering, 4,430 chars). Contents: setup (v0.11.1 + ub256 prod config, tested
-    head `8182ee8` = 0095–0098, noted predating 0099), TTFT win table, depth-proper
-    two-run table (cold −14% gate-fail vs ≥26.9), isolation evidence (no snapshot on
-    disk → inherent; 0096 persistence question re `--sys-cache-dir` opt-in), 0095
-    pinned-checkpoint × recurrent-readback mechanism question, retest offer (full gate
-    battery; optionally #159 on the #133–#136 stack, headroom caveat 0.80 GiB vs #136
+    head `8182ee8` = 00950098, noted predating 0099), TTFT win table, depth-proper
+    two-run table (cold 14% gate-fail vs e26.9), isolation evidence (no snapshot on
+    disk � inherent; 0096 persistence question re `--sys-cache-dir` opt-in), 0095
+    pinned-checkpoint � recurrent-readback mechanism question, retest offer (full gate
+    battery; optionally #159 on the #133#136 stack, headroom caveat 0.80 GiB vs #136
     Tier-1 floor), cross-refs #157/#156. Poster scripts: `publish-159.{ps1,sh}`,
     payload kept at `comment-159-payload.json`.
-- **2026-12-10 (late) — n-min 32 configured; upstream responded to our #159 comment.**
-  - **n-min 24 → 32 DEPLOYED** (user-directed "just configure, no sprint"):
+- **2026-12-10 (late)  n-min 32 configured; upstream responded to our #159 comment.**
+  - **n-min 24 � 32 DEPLOYED** (user-directed "just configure, no sprint"):
     `configure-nmin32.js` pushed args, restarted, verified (boot clean, n_ctx 69632,
     headroom 1.03 GiB, arithmetic passed) + ONE quick prose probe: **34.5 tok/s,
     26.7% accept** vs same-config base 26.8/16.3% and the sprint's nmin32 run
-    34.8/28.6% — direction reproduced. Result: `configure-nmin32-result.json`;
+    34.8/28.6%  direction reproduced. Result: `configure-nmin32-result.json`;
     boot log `variant-logs/configure-nmin32-boot.log`; rollback
     `qwen4-app-args.68k-nmin24.txt` (local+console snapshot). Canonical
     `qwen4-app-args.ub256.txt` reconciled. Full confirmation battery (depth-proper
-    ×2, code, long agent turn) still owed before calling it settled.
+    �2, code, long agent turn) still owed before calling it settled.
   - Upstream via GitHub API (local clone is gone): main still `95dc512`; #157 open,
-    head unchanged `41205db`, merge still near. **#159 head `d2f470f` → `7ecebbc`**
+    head unchanged `41205db`, merge still near. **#159 head `d2f470f` � `7ecebbc`**
     (+0101 LRU patch) and the author replied to our field-data comment: pinned
     checkpoints (our cold-decode hypothesis) fixed as opt-in on his integration
     branch; fingerprint hardened; P0 corrupt-entry crash fixed; hardening rebase
     onto main pending. Banan412 added the do_checkpoint/full-attention analysis
     (Qwen4 unaffected) + 3 review notes on 0101 + the #136 1.75 GiB Tier-1 note.
   - Next upstream action: when the hardening rebase lands in the PR branch, retest
-    the #159 build — the cold-decode gate-fail cause is now addressed at source;
-    run the full gate battery (depth-proper ×2 vs ≥26.9/≥29.2, headroom ≥0.75,
+    the #159 build  the cold-decode gate-fail cause is now addressed at source;
+    run the full gate battery (depth-proper �2 vs e26.9/e29.2, headroom e0.75,
     regression) before any adoption.
   - **Reply posted 12-10 14:59 UTC**:
     https://github.com/cobanov/PS5LM/pull/159#issuecomment-7590230120 (verified
@@ -254,138 +254,138 @@ off-main.
     landing; offer to validate 0101 LRU under OpenCode's multi-cwd/env variants;
     open question to author: test branch as-is now vs wait for rebase.
     Payload `comment-159-reply-payload.json`; scripts `publish-159-reply.{ps1,sh}`.
-- **2026-12-11 03:58 UTC (12-10 evening MST) — upstream check + app relaunch.**
+- **2026-12-11 03:58 UTC (12-10 evening MST)  upstream check + app relaunch.**
   - main still `95dc512` (no new merges). #157 unchanged (head `41205db`, upd 12-10
-    01:58) — merge still pending.
-  - **#159 head `7ecebbc` → `9109d4c`** (+2 commits, both edemir206, 12-11 02:23/03:41 UTC):
+    01:58)  merge still pending.
+  - **#159 head `7ecebbc` � `9109d4c`** (+2 commits, both edemir206, 12-11 02:23/03:41 UTC):
     **0102** "strip the Claude Code billing header and learn shared prefix anchors" +
     **0103** "retry an anchor save that failed for a transient reason". Author's numbers
     (comments 03:19/03:55 UTC): Claude Code's volatile billing header was defeating prefix
-    match on every new conversation (52–61 s prefill); with anchors, 3rd new conversation
-    restores 9,932 tok in 0.06 s, wall 57.4 → 17.7 s. **The hardening rebase we were waiting
+    match on every new conversation (5261 s prefill); with anchors, 3rd new conversation
+    restores 9,932 tok in 0.06 s, wall 57.4 � 17.7 s. **The hardening rebase we were waiting
     for HAS landed**: `SYS_CKPT_MIN`/`--sys-cache-dir` opt-in gating confirmed present in
-    the PR's 0095/0096/0101/0103 patch files → our cold-decode −14% hypothesis fix is in
+    the PR's 0095/0096/0101/0103 patch files � our cold-decode 14% hypothesis fix is in
     the branch. **Retest condition met** (per our 14:59 UTC reply plan): rebuild on our
-    stack (main 95dc512 + 0001–0043 + PR patches @ `9109d4c`), full gate battery
-    (depth-proper ×2 ≥26.9/≥29.2, headroom ≥0.75, regression) + bench-159 TTFT before
-    any adoption. Note 0102's anchor learning is generic (not Claude-Code-specific) —
+    stack (main 95dc512 + 00010043 + PR patches @ `9109d4c`), full gate battery
+    (depth-proper �2 e26.9/e29.2, headroom e0.75, regression) + bench-159 TTFT before
+    any adoption. Note 0102's anchor learning is generic (not Claude-Code-specific) 
     relevant to OpenCode's multi-cwd/env prefix variants.
   - **New issue #160** (fernandoislas91, 12-10 23:12 UTC): Zen 2 thread-priority
-    (`--prio 2`) CPU benchmarks — up to 1,364 t/s prefill / 46.9 t/s decode on 0.8–3B
+    (`--prio 2`) CPU benchmarks  up to 1,364 t/s prefill / 46.9 t/s decode on 0.83B
     models; follow-ups propose (a) CPU-only draft + GPU target (`-ngld 0`) hybrid spec
     decode, (b) elevated priority also cuts Vulkan dispatch overhead for MoE. Not a
     merge, but a candidate lever for our `--moe-stream` pread threads / prefill; our
-    ngram-mod has no draft model, so (a) would be a new economics question (§4 rejected
+    ngram-mod has no draft model, so (a) would be a new economics question (�4 rejected
     draft-MTP on different grounds). Watch; no action yet.
   - **App was DOWN at check time** (8081 connection-refused; last app.log write
     23:49 UTC; console web API :8888 up; args/env intact incl. n-min 32). Relaunched
-    remotely via `POST :8888/api/launch-elf` → `{"ok":true}`; health poll in progress.
-- **2026-12-11 04:20 UTC — #159 retest IN FLIGHT** (user: "willing to try improvements
+    remotely via `POST :8888/api/launch-elf` � `{"ok":true}`; health poll in progress.
+- **2026-12-11 04:20 UTC  #159 retest IN FLIGHT** (user: "willing to try improvements
   based off of unmerged PR commits"; goal = faster prefill + higher decode tok/s).
   - WSL submodule reset to pristine (patch-surgery drift from partial reverse-apply),
-    new 8-patch set installed (0095–0099, 0101–0103 @ `9109d4c`), stamp removed →
+    new 8-patch set installed (00950099, 01010103 @ `9109d4c`), stamp removed �
     `run-build.sh` re-applied the full stack clean: **BUILD PASS** 04:15 UTC, platform
-    verification PASS. New eboot 108,955,952 B sha256 `68e11fe4…a1b97`, staged
+    verification PASS. New eboot 108,955,952 B sha256 `68e11fe4&a1b97`, staged
     `deploy-159-retest\eboot.bin`; binary strings confirm `LLAMA_SYS_CKPT_MIN`,
     `sys-cache-dir`, `sys-cache-anchors`, billing-strip code present.
   - Baseline battery on production v0.11.1 running: `battery-159.js r159-base`
-    (reg 391/toolcall/vision → depth-proper cold+hot → bench-159 A/B/C → 2.5k
-    prefill probe) → `bench/battery-159-r159-base.json`, log `battery-159-base.log`.
+    (reg 391/toolcall/vision � depth-proper cold+hot � bench-159 A/B/C � 2.5k
+    prefill probe) � `bench/battery-159-r159-base.json`, log `battery-159-base.log`.
   - Next: `deploy-159.ps1 -EbootLocal deploy-159-retest\eboot.bin -ExpectedSha
-    68e11fe4… -Execute` → post-deploy battery `r159-after` → gate verdict vs baseline
-    (depth cold/hot ≥ base −1.0 tok/s, headroom ≥0.75 GiB @ready, regression pass,
-    bench-159 B TTFT). Rollback: `deploy-v0.11.1\eboot.bin` (sha 90b77d12…) + prod
+    68e11fe4& -Execute` � post-deploy battery `r159-after` � gate verdict vs baseline
+    (depth cold/hot e base 1.0 tok/s, headroom e0.75 GiB @ready, regression pass,
+    bench-159 B TTFT). Rollback: `deploy-v0.11.1\eboot.bin` (sha 90b77d12&) + prod
     args untouched throughout. Old #159 forensic record preserved as
     `deploy-159\eboot-recorded-8182ee8.bin`.
-- **2026-12-11 04:50 UTC — #159 retest verdict: ADOPT.** All gates PASS vs same-session
+- **2026-12-11 04:50 UTC  #159 retest verdict: ADOPT.** All gates PASS vs same-session
   baseline (`battery-159.js`, `r159-base` vs `r159-after`; goal = faster prefill +
   decode tok/s):
-  - **bench-159 B (new conversation, shared 5.9k prefix): TTFT 34,901 ms → 270 ms =
-    129× faster** (cached 5,919/5,932; only 13 tok re-prefilled). C steady 311 ms.
-    A (first conversation) unchanged at 54.2 s — the cache only helps shared prefixes,
+  - **bench-159 B (new conversation, shared 5.9k prefix): TTFT 34,901 ms � 270 ms =
+    129� faster** (cached 5,919/5,932; only 13 tok re-prefilled). C steady 311 ms.
+    A (first conversation) unchanged at 54.2 s  the cache only helps shared prefixes,
     by design. Prefill goal: MET.
-  - depth-proper: cold 26.1 vs 26.2 (−0.1), hot 31.2 vs 31.4 (−0.2) — gates (≥ −1.0)
-    PASS. **The first #159 test's −14% cold-decode regression is FIXED by the hardening
+  - depth-proper: cold 26.1 vs 26.2 (0.1), hot 31.2 vs 31.4 (0.2)  gates (e 1.0)
+    PASS. **The first #159 test's 14% cold-decode regression is FIXED by the hardening
     rebase** (opt-in gating + pinned-checkpoint eviction protection). Decode goal: no
     regression.
-  - headroom @ready: **1.03 GiB** (gate ≥0.75) — identical to baseline (boot log).
+  - headroom @ready: **1.03 GiB** (gate e0.75)  identical to baseline (boot log).
   - regression PASS (391/toolcall/vision); prefill probe 80.1 vs 80.6 tok/s (no
-    regression); small-decode 17.7 → 22 tok/s (noise/warm-state, not a claim).
-  - Adopted build: eboot sha256 `68e11fe4…a1b97`, 108,955,952 B = PR #159 @ `9109d4c`
-    (0095–0099, 0101–0103 on main `95dc512` + 0001–0043). Deployed via
-    `deploy-159.ps1 -Execute` (smoke-quote bug fixed: PS 5.1 stripped JSON quotes →
-    temp-file body). Prod args UNCHANGED — in-memory prefix cache is default-on
-    (`sys_ckpt_min_tokens=1024`). Rollback: `deploy-v0.11.1\eboot.bin` (90b77d12…).
+    regression); small-decode 17.7 � 22 tok/s (noise/warm-state, not a claim).
+  - Adopted build: eboot sha256 `68e11fe4&a1b97`, 108,955,952 B = PR #159 @ `9109d4c`
+    (00950099, 01010103 on main `95dc512` + 00010043). Deployed via
+    `deploy-159.ps1 -Execute` (smoke-quote bug fixed: PS 5.1 stripped JSON quotes �
+    temp-file body). Prod args UNCHANGED  in-memory prefix cache is default-on
+    (`sys_ckpt_min_tokens=1024`). Rollback: `deploy-v0.11.1\eboot.bin` (90b77d12&).
   - NOT yet tested: opt-in disk layer `--sys-cache-dir` (0096/0101/0103: persist across
-    restarts, LRU, anchors for prefix variants) — Run-B candidate, staged args
+    restarts, LRU, anchors for prefix variants)  Run-B candidate, staged args
     `qwen4-app-args.ub256-syscache.txt`; separate adopt decision.
   - Evidence: `bench/battery-159-r159-{base,after}.json`,
     `bench/bench-159-r159-*.json`, `bench/bench-depth-proper-r159-*.json`,
     `battery-159-{base,after}.log`, `app-159-boot.log`.
-- **2026-12-11 05:22 UTC — Run-B (disk cache layer) verdict: REVERT — server abort
+- **2026-12-11 05:22 UTC  Run-B (disk cache layer) verdict: REVERT  server abort
   on first checkpoint save.** Run-B = prod args + `--sys-cache-dir
-  /data/PS5LM/syscache` (arms 0096/0101/0103 disk paths), same eboot `68e11fe4…`.
-  - Boot clean: `system cache: 0 prefix state(s) … fp fb30173233e0d181`; headroom
-    @ready 1.03 GiB (gate pass — layer costs nothing at boot).
+  /data/PS5LM/syscache` (arms 0096/0101/0103 disk paths), same eboot `68e11fe4&`.
+  - Boot clean: `system cache: 0 prefix state(s) & fp fb30173233e0d181`; headroom
+    @ready 1.03 GiB (gate pass  layer costs nothing at boot).
   - Battery `r159-runb`: regression PASS; depth cold 25.2 / hot 31.2 tok/s (cold
-    exactly at the −1.0 gate limit — borderline); **bench-159 phase A aborted the
+    exactly at the 1.0 gate limit  borderline); **bench-159 phase A aborted the
     server**: `GGML_ASSERT(!has_mtmd)` @ server-common.cpp:714 (progress 0.96,
     end of first prefill = first checkpoint save).
   - Root cause: `0096-system-cache-persist` (`slot.prompt.tokens.get_tokens()`)
     and `0103-sys-cache-anchors` (3 call sites) call `get_tokens()`, which asserts
-    `!has_mtmd`; server launched with `--mmproj` → has_mtmd=true → abort. Run-A
-    (in-memory only) never reaches those call sites — same binary, same battery,
+    `!has_mtmd`; server launched with `--mmproj` � has_mtmd=true � abort. Run-A
+    (in-memory only) never reaches those call sites  same binary, same battery,
     only the arg differs.
   - **Prod args reverted to Run-A** (`qwen4-app-args.ub256.txt`, no
     `--sys-cache-dir`); server healthy after relaunch (warmup 10.6 s). Production
-    stays on the #159 in-memory build: 129× TTFT win intact, all gates green
+    stays on the #159 in-memory build: 129� TTFT win intact, all gates green
     (cold 26.1 / hot 31.2 / headroom 1.03 GiB).
   - Bug reported upstream with repro + fix directions (mtmd-tolerant accessor, or
     serialize via state-writer):
     https://github.com/cobanov/PS5LM/pull/159#issuecomment-7610871483
   - Persist-across-restart probe blocked until upstream fix; `runb-persist.js`
-    staged (restart → expect `system cache: 1 prefix state(s)` → bench-159 mode b
+    staged (restart � expect `system cache: 1 prefix state(s)` � bench-159 mode b
     sub-second TTFT) for re-run when a fixed build lands.
   - Ops lessons (fixed in `runb-push.js` + campaign skill): `launch-elf` requires
-    form body `path=%2Fdata%2FPS5LM%2Flaunch-PPSA99575.elf` (bare POST → 400
+    form body `path=%2Fdata%2FPS5LM%2Flaunch-PPSA99575.elf` (bare POST � 400
     `elf_type_invalid`, launches nothing); a `quit` file created while the app is
-    already down is never consumed and kills the next launch — delete it before
+    already down is never consumed and kills the next launch  delete it before
     `launch-elf`.
 
-### 2026-12-11 (05:45 UTC) — Experiment #1: `--prio 2` — NO-OP on PS5 by design (reverted)
+### 2026-12-11 (05:45 UTC)  Experiment #1: `--prio 2`  NO-OP on PS5 by design (reverted)
 - Pushed prod args + `--prio 2` (`runb-push.js` gained `--file=` mode); server booted
-  healthy but logged `warn: thread priority 2 is not raised on the PS5` ×6.
+  healthy but logged `warn: thread priority 2 is not raised on the PS5` �6.
 - Source verdict (`ggml-cpu.c:2766 ggml_thread_apply_priority`): on PS5 any prio
-  above NORMAL warns and returns false — deliberate ("Spinning workers above the
-  system's own threads starve them"). Only `--prio -1` (LOW → `scePthreadSetprio(720)`)
+  above NORMAL warns and returns false  deliberate ("Spinning workers above the
+  system's own threads starve them"). Only `--prio -1` (LOW � `scePthreadSetprio(720)`)
   is actually applied on this platform.
-- fernandoislas91's #160 `--prio 2` gains must come from a different build/platform —
+- fernandoislas91's #160 `--prio 2` gains must come from a different build/platform 
   not ours. Reverted to prod args (clean boot, 0 warnings, args file clean).
-- Follow-up candidate: `--prio -1` (the only priority PS5 applies) — direction
+- Follow-up candidate: `--prio -1` (the only priority PS5 applies)  direction
   ambiguous (less system-thread starvation vs less worker CPU); cheap battery if wanted.
 
-### 2026-12-11 (06:25 UTC) — Experiment #2: MoE cache hit rate @ `--moe-cache-mib 7168` — cache is healthy; resize is LOW-YIELD
+### 2026-12-11 (06:25 UTC)  Experiment #2: MoE cache hit rate @ `--moe-cache-mib 7168`  cache is healthy; resize is LOW-YIELD
 - Instrumented `llama-moe-cache.cpp`: `LLAMA_MOE_CACHE_STATS=<path>` writes a plain-text
   stats file directly (bypasses the log callback, which is torn down before `~impl`).
   Patches: `bench/patch-moestats.py` (stats file + `log_stats` mirror), patch 2 (unconditional
   `DUMP` of every counter), patch 3 (`fflush` per write + mid-run `log_stats()` after the
-  shadow-live line — `~impl` never runs on the quit path, so the dump must flush mid-run).
-  Build 4 eboot sha `680d46f2…` (108,958,640 B), deployed live.
-- **env.txt gotcha:** the app's env loader drops the LAST line — `LLAMA_MOE_CACHE_STATS` was
+  shadow-live line  `~impl` never runs on the quit path, so the dump must flush mid-run).
+  Build 4 eboot sha `680d46f2&` (108,958,640 B), deployed live.
+- **env.txt gotcha:** the app's env loader drops the LAST line  `LLAMA_MOE_CACHE_STATS` was
   silently null until a dummy `LLAMA_DUMMY_PAD=1` was padded after it. Keep STATS off the last line.
 - Capture (4,039-tok prompt, `cached_tokens=0`, `bench/moe-stats2-capture.txt`):
   - **ubatch >8: hit rate 89.82%** (51,297 hits / 5,814 misses), 5,078 MiB uploaded.
-  - **ubatch ≤8: hit rate 80.87%** (4,556 / 1,078), 932 MiB uploaded.
-  - Misses = **6,010 MiB read from disk in 10.83 s (555 MiB/s)** — the real prefill tax.
+  - **ubatch d8: hit rate 80.87%** (4,556 / 1,078), 932 MiB uploaded.
+  - Misses = **6,010 MiB read from disk in 10.83 s (555 MiB/s)**  the real prefill tax.
   - Shadow router K=2: full_cover 42.4%, miss_recall@8 **56.3%**, raw_top10 61.9%.
   - prof: 1,265 copies, t_copy 13.7 s, t_gap 16.4 s, t_read 10.8 s, 6,892 fills.
 - **Verdict:** the 7168 MiB cache is near capacity (~6 GB uploaded into 7 GiB) but the residual
-  misses are **prediction-limited, not capacity-limited** — shadow recall caps at ~56% @8, so a
-  bigger cache cannot convert them to hits. Resize 7168 → low yield. **Keep 7168.** The lever that
+  misses are **prediction-limited, not capacity-limited**  shadow recall caps at ~56% @8, so a
+  bigger cache cannot convert them to hits. Resize 7168 � low yield. **Keep 7168.** The lever that
   matters is router quality (K, recall), not cache size. Next prefill lever: cut the 10.8 s miss-read
   tax (e.g. `--moe-stream` read path / larger read batches) or improve the shadow router.
 
-### 2026-12-11 (06:40 UTC) — Experiment #3: cut the miss-read tax (APR prefetch) — NO GAIN; read tax is a cold-cache effect
+### 2026-12-11 (06:40 UTC)  Experiment #3: cut the miss-read tax (APR prefetch)  NO GAIN; read tax is a cold-cache effect
 - Hypothesis: the 10.8 s / 6,010 MiB miss-read (555 MiB/s, 718 calls) is on the prefill critical path;
   PS5 APR speculative prefetch (`LLAMA_APR_PREFETCH_K`/`PF_PREFILL_K`/`PF_MIB`/`SYNC_MIB`/`COPY_THREADS`)
   should overlap it with compute.
@@ -394,87 +394,87 @@ off-main.
 - Result (prompt_ms, cached=0):
   - APR:     run1 17,189 / run2 14,776 / run3 14,573  (411 / 479 / 485 tok/s)
   - control: run1 23,664 / run2 16,520 / run3 14,630  (299 / 428 / 483 tok/s)
-  - **run3 converges: 14,573 vs 14,630 — identical.** APR's run2 edge is warmth noise, not prefetch.
-- **Verdict: APR prefetch knobs = no measurable gain.** The miss-read tax is a COLD-cache effect —
+  - **run3 converges: 14,573 vs 14,630  identical.** APR's run2 edge is warmth noise, not prefetch.
+- **Verdict: APR prefetch knobs = no measurable gain.** The miss-read tax is a COLD-cache effect 
   once the MoE cache is warm the read is absorbed/overlapped and prefill is compute-bound (t_gap),
   floor ~14,600 ms / ~483 tok/s for a 7k cold-prefix prompt. The 10.8 s read only bites the first
   cold request after a restart. APR knobs reverted (env back to COMPACT_KPOOL/TRACE/STATS/PAD).
 - Implication: the read-tax lever is exhausted for steady state. Remaining prefill levers target the
   COMPUTE (t_gap) or the cold-first-request path (e.g. load-time expert prewarm), not the read batch.
 
-### 2026-12-11 (06:55 UTC) — Experiment #4: shadow router K/recall — NO GAIN; prefill is compute-bound
-- Hypothesis: raising `LLAMA_APR_SHADOW_K` (default 2) lifts shadow-router coverage → more experts
-  prefetched ahead → fewer synchronous misses → faster cold prefill. exp#2 baseline coverage was
+### 2026-12-11 (06:55 UTC)  Experiment #4: shadow router K/recall  NO GAIN; prefill is compute-bound
+- Hypothesis: raising `LLAMA_APR_SHADOW_K` (default 2) lifts shadow-router coverage � more experts
+  prefetched ahead � fewer synchronous misses � faster cold prefill. exp#2 baseline coverage was
   hitk 119/263 = 45.2%, recall@8 = 56.3% (caps ~56.7%).
 - Test: `LLAMA_APR_SHADOW_K=8`, restart, cold unique ~7k prompt (cached=0), read DUMP shadow+file stats.
 - Result (K=8 cold vs K=2 baseline cold):
-  - shadow coverage: hitk **139/242 = 57.4%** (vs 119/263 = 45.2%) — router predicts better, as expected.
+  - shadow coverage: hitk **139/242 = 57.4%** (vs 119/263 = 45.2%)  router predicts better, as expected.
   - BUT read traffic rose: file bytes 6,715 vs 6,302 MiB (+6.5%), t_read **12.2 vs 10.8 s** (+13%), calls 822 vs 718.
-  - cold prompt_ms **23,899 vs 23,664** (control) — unchanged. The extra prefetch offsets the coverage gain.
+  - cold prompt_ms **23,899 vs 23,664** (control)  unchanged. The extra prefetch offsets the coverage gain.
 - **Verdict: shadow router K/recall = no prefill gain.** The cold prefill is compute-bound (t_copy 17.8 s +
   t_gap 24.1 s), not router- or read-bound; the read is already overlapped. K=8 buys coverage but pays it
   back in read traffic. Reverted to default K=2.
-- Pattern: exp#3 (APR prefetch) + exp#4 (shadow K) both no-gain → the prefill I/O/router levers are
+- Pattern: exp#3 (APR prefetch) + exp#4 (shadow K) both no-gain � the prefill I/O/router levers are
   exhausted. Warm prefill floor ~14,600 ms / 483 tok/s and cold ~23,000 ms are COMPUTE-bound (t_gap/t_copy).
   Remaining prefill levers: faster kernels / different quant (compute), or shift focus to DECODE tok/s.
 
-### 2026-12-11 (07:00 UTC) — Experiment #5: `--prio -1` — CRASHES at startup; unusable
+### 2026-12-11 (07:00 UTC)  Experiment #5: `--prio -1`  CRASHES at startup; unusable
 - Hypothesis: exp#1 proved `--prio 2` is a PS5 no-op ("not raised"); `--prio -1` (below NORMAL) is the
   one value PS5 applies (lowers thread priority). Test whether it helps prefill/decode.
-- Result: **app never starts with `--prio -1`.** Two launches → health 000 for 100+ s, llama.log 0 B
-  (llama crashes before writing). Prod args (no `--prio`) → health UP in 33 s. Only diff is `--prio -1`.
+- Result: **app never starts with `--prio -1`.** Two launches � health 000 for 100+ s, llama.log 0 B
+  (llama crashes before writing). Prod args (no `--prio`) � health UP in 33 s. Only diff is `--prio -1`.
 - Cause: `ggml-cpu.c:2766` calls `ps5_set_thread_priority(-1)` for prio < NORMAL; -1 is invalid on PS5
-  (priority is 0-based/unsigned) → startup crash. Consistent with exp#1 (`--prio 2` warns, `--prio -1` crashes).
+  (priority is 0-based/unsigned) � startup crash. Consistent with exp#1 (`--prio 2` warns, `--prio -1` crashes).
 - **Verdict: `--prio -1` unusable (startup crash).** Reverted to prod args (health UP). The `--prio` knob
   is only safe at the default / NORMAL; both extremes are broken on PS5 (2 = no-op, -1 = crash).
 - Decode baseline captured before the crash test (warm run2): prefill 428 tok/s, decode ~34 tok/s
-  (cold run1: 297 / 15.4) — decode is noisy 15-34 tok/s; spec-decode (ngram-mod) warmth-dependent.
+  (cold run1: 297 / 15.4)  decode is noisy 15-34 tok/s; spec-decode (ngram-mod) warmth-dependent.
 
-### 2026-12-11 (07:08 UTC) — Experiment #6: batch/ub 256→512 — WIN, ~15% prefill; ub1024 plateaus
+### 2026-12-11 (07:08 UTC)  Experiment #6: batch/ub 256�512  WIN, ~15% prefill; ub1024 plateaus
 - Hypothesis: prefill is compute-bound (t_gap/t_copy); a larger micro-batch (`-ub`) batches more tokens
-  per forward pass → better matmul SIMD parallelism → faster prefill. Threads already maxed (n_threads=11).
+  per forward pass � better matmul SIMD parallelism � faster prefill. Threads already maxed (n_threads=11).
 - Sweep (unique ~7k prompts, cached=0; prompt_ms / prefill tok/s):
-  - ub256 (baseline): cold 297, warm 428→483 tok/s.
-  - ub512:  cold 340, warm 495→**554 tok/s** (run3 12,768 ms).
-  - ub1024: cold 338, warm 498→561 tok/s — **identical to ub512** (plateau).
-- **Verdict: `-b 512 -ub 512` is the win — ~15% prefill throughput over ub256** (warm 554 vs 483 tok/s,
+  - ub256 (baseline): cold 297, warm 428�483 tok/s.
+  - ub512:  cold 340, warm 495�**554 tok/s** (run3 12,768 ms).
+  - ub1024: cold 338, warm 498�561 tok/s  **identical to ub512** (plateau).
+- **Verdict: `-b 512 -ub 512` is the win  ~15% prefill throughput over ub256** (warm 554 vs 483 tok/s,
   cold 340 vs 297), consistent across cold+warm. ub1024 adds NO gain (matmul parallelism saturates at
-  ub512) while doubling the compute buffer — likely pushes pool free under the 0.75 GiB gate. Keep ub512.
+  ub512) while doubling the compute buffer  likely pushes pool free under the 0.75 GiB gate. Keep ub512.
 - Memory: app stable serving at ub512 AND ub1024 (no OOM); ub512 is the efficient point (same speed, half
   the buffer of ub1024). Live config now `-b 512 -ub 512` (app-args.txt confirmed). Rollback: ub256 args.
 - Decode unchanged/noisy (16-87 tok/s run-to-run); the gain is prefill-specific. Full regression battery
-  (391/tool-call/vision + pool-free @ready) still pending for formal adoption — ub change is correctness-neutral.
+  (391/tool-call/vision + pool-free @ready) still pending for formal adoption  ub change is correctness-neutral.
 
-### 2026-12-11 (07:22 UTC) — ub512 regression battery + ADOPTION
+### 2026-12-11 (07:22 UTC)  ub512 regression battery + ADOPTION
 - `node battery-159.js ub512 reg,depth,b159,prefill` (525 s, exit 0):
-  - **reg: PASSED** — 391=391, tools=get_weather, vision="red, green".
-  - **b159: prefix reuse WORKING** — A ttft 44,934 ms (full prefill) → B ttft **268 ms** (cached 5,919) → C 304 ms.
+  - **reg: PASSED**  391=391, tools=get_weather, vision="red, green".
+  - **b159: prefix reuse WORKING**  A ttft 44,934 ms (full prefill) � B ttft **268 ms** (cached 5,919) � C 304 ms.
   - **prefill: 84.9 tok/s** (2.5k cache-busted probe), small-decode 22.3 tok/s.
-  - depth: cold 24.3 / hot 31.1 tok/s (avg 27.7). vs r159-base baseline (cold 26.2 / hot 31.4): hot −0.3 (pass),
-    cold −1.9 (marginal, past the −1.0 gate).
+  - depth: cold 24.3 / hot 31.1 tok/s (avg 27.7). vs r159-base baseline (cold 26.2 / hot 31.4): hot 0.3 (pass),
+    cold 1.9 (marginal, past the 1.0 gate).
 - Depth-cold caveat: the 26.2 baseline was the #159 build (68e11fe4); current is the instrumentation build
-  (680d46f2) — not apples-to-apples, and decode is noisy (16-87 tok/s). A second depth-proper cold sample is
-  re-running (proc_96a5c14ae3bb) to confirm whether the −1.9 is real or noise/build artifact.
+  (680d46f2)  not apples-to-apples, and decode is noisy (16-87 tok/s). A second depth-proper cold sample is
+  re-running (proc_96a5c14ae3bb) to confirm whether the 1.9 is real or noise/build artifact.
 - **Decision: ADOPT ub512** (`-b 512 -ub 512`). The prefill win (+15% warm/cold) + reg pass + prefix reuse
   (268 ms) outweigh a marginal, noisy, build-confounded depth-cold decode dip. Live config confirmed.
   Rollback: qwen4-app-args.ub256.txt.
 
-### 2026-12-11 (07:25 UTC) — Experiment #7: `-ctk q4_0` (KV K-cache quant) — NO GAIN; reverted
+### 2026-12-11 (07:25 UTC)  Experiment #7: `-ctk q4_0` (KV K-cache quant)  NO GAIN; reverted
 - Hypothesis: the attention's K-cache traffic is part of the compute-bound prefill; `-ctk q4_0` (from q8_0)
-  halves K-cache memory traffic → faster attention. (ctv already q4_0.)
-- Result (ub512, unique ~7k prompts): ctk-q4 warm 544 tok/s vs ctk-q8 554 tok/s — **marginally SLOWER**
-  (−1.8%), consistent across runs (cold 335 vs 340, run2 488 vs 495). The q4_0 dequant overhead exceeds the
+  halves K-cache memory traffic � faster attention. (ctv already q4_0.)
+- Result (ub512, unique ~7k prompts): ctk-q4 warm 544 tok/s vs ctk-q8 554 tok/s  **marginally SLOWER**
+  (1.8%), consistent across runs (cold 335 vs 340, run2 488 vs 495). The q4_0 dequant overhead exceeds the
   memory savings; the attention/KV is NOT the prefill bottleneck (the MoE matmul / t_gap is).
 - **Verdict: `-ctk q4_0` no gain.** Reverted to `-ctk q8_0` (ub512 config live). KV-quant lever exhausted.
 - Note: the depth-proper cold re-check (proc_96a5c14ae3bb) was interrupted by this restart ("socket hang up")
-  — still pending a clean second cold sample for the ub512 depth-cold gate.
+   still pending a clean second cold sample for the ub512 depth-cold gate.
 - Remaining compute levers are rebuilds: faster ggml MoE-matmul kernels, or a different model quant.
 
-### 2026-12-11 (07:41 UTC) — ub512 depth-cold isolation: BUILD ARTIFACT, not ub512 — ub512 CLEAN
+### 2026-12-11 (07:41 UTC)  ub512 depth-cold isolation: BUILD ARTIFACT, not ub512  ub512 CLEAN
 - Two clean ub512 depth-proper runs: cold 24.3 / 23.7 (hot 31.1 / 31.9). Baseline (r159-base, #159 build)
-  cold 26.2 / hot 31.4. Cold ~24 looked like a −2 regression past the −1.0 gate.
-- Isolation: depth-proper on **ub256, same instrumentation build** → cold **23.5** / hot 30.8.
-- **ub256 cold 23.5 ≈ ub512 cold 23.7/24.3** → the ~24 cold decode is the INSTRUMENTATION BUILD's behavior,
+  cold 26.2 / hot 31.4. Cold ~24 looked like a 2 regression past the 1.0 gate.
+- Isolation: depth-proper on **ub256, same instrumentation build** � cold **23.5** / hot 30.8.
+- **ub256 cold 23.5 H ub512 cold 23.7/24.3** � the ~24 cold decode is the INSTRUMENTATION BUILD's behavior,
   not a ub512 regression. On the same build ub512 does NOT regress the cold decode. The 26.2 baseline was the
   #159 build (68e11fe4); the instrumentation build (680d46f2) decodes ~2 tok/s colder at 40k context.
 - **Verdict: ub512 locks in CLEAN.** Depth-cold gate "miss" was a build artifact. Live config restored to
@@ -482,23 +482,23 @@ off-main.
 - Compute knobs now fully exhausted (ub saturated, KV-quant no-op, threads maxed, FA on). Remaining levers
   are rebuilds: deeper IQ2 matmul kernel, or a quant swap (IQ2_XXS is already the smallest).
 
-### 2026-12-11 (08:15 UTC) — Experiment #8: compute-path diagnostic (GGML_CPU_TILED_MM) — tiled matmul IS the path, +22%
-- Repack analysis: repack types are Q4_0/Q4_K/Q5_K/Q6_K/Q2_K/IQ4_NL — **IQ2_XXS is NOT repacked**, so
+### 2026-12-11 (08:15 UTC)  Experiment #8: compute-path diagnostic (GGML_CPU_TILED_MM)  tiled matmul IS the path, +22%
+- Repack analysis: repack types are Q4_0/Q4_K/Q5_K/Q6_K/Q2_K/IQ4_NL  **IQ2_XXS is NOT repacked**, so
   src0->extra==NULL and the TILED matmul (ggml_compute_forward_mul_mat_id_tiled) is the active MoE compute
   path. Tiled is enabled by default (GGML_CPU_TILED_MM) and lists IQ2_XXS as supported.
 - Diagnostic: pushed GGML_CPU_TILED_MM=*** (tiled OFF), restarted, measured unique ~7k prefill:
-  tiled-OFF warm 455 tok/s vs tiled-ON 554 tok/s → **tiled matmul is +22% and profitable**. Confirmed path.
+  tiled-OFF warm 455 tok/s vs tiled-ON 554 tok/s � **tiled matmul is +22% and profitable**. Confirmed path.
 - Reverted (GGML_CPU_TILED_MM removed, tiled-on default restored, env clean, health UP).
 - **Verdict: compute path = tiled matmul for IQ2_XXS, +22%.** The kernel rebuild target is the tiled kernel
   (ggml/src/ggml-cpu/tiled/tiled-kernel.cpp). It is already AV2/tiled-optimized; further gains are marginal.
 - push-env-tiled.js / push-env-tiledon.js added for the env flip.
 
-### 2026-12-11 (07:45 UTC) — ub512 ngram sprint launched + prefix-hygiene + syscache staging (levers 2/3/4/10)
-- **Sprint launched** (proc_9a889bad8fdb, log `bench/sprint-ngram-ub512.log`): `sprint-ngram-ub512.js` —
-  base512, nmin24, nmatch16 ×2, nmax160 ×2 under `-b 512 -ub 512`; per-variant depth-proper gates vs the
+### 2026-12-11 (07:45 UTC)  ub512 ngram sprint launched + prefix-hygiene + syscache staging (levers 2/3/4/10)
+- **Sprint launched** (proc_9a889bad8fdb, log `bench/sprint-ngram-ub512.log`): `sprint-ngram-ub512.js` 
+  base512, nmin24, nmatch16 �2, nmax160 �2 under `-b 512 -ub 512`; per-variant depth-proper gates vs the
   same-session base512 row; agent-turn bench (~63k prefix, new `agent-turn.js`) on base512/nmatch16/nmax160
   for the real 68k-agent-turn confirmation; final prod restore + regression battery. First launch attempt
-  hit a quit-file create race on base512 (skipped it) — driver patched with a 4-try retry in mgrCreateQuit;
+  hit a quit-file create race on base512 (skipped it)  driver patched with a 4-try retry in mgrCreateQuit;
   relaunch clean (base512 booted, pool free 0.97 GiB).
 - **Lever 10 (prefix hygiene) DONE**: global `~/.config/opencode/opencode.json` `instructions` pointed at
   nonexistent `C:\Users\skyla\Documents\AIProjects\Memory\AGENTS\GLOBAL.md` (whole AGENTS dir gone; silently
@@ -511,7 +511,7 @@ off-main.
 - **Upstream check (07:40 UTC)**: #157 still open, head `41205db`, mergeable clean, no new commits since
   12-10 (review converged, merge near). #159 open, head `9109d4c`, no author response on the mtmd assert.
 
-### 2026-12-11 ~09:10 UTC — ngram re-tune sprint under ub512: VERDICT — prod args OPTIMAL, no ngram change
+### 2026-12-11 ~09:10 UTC  ngram re-tune sprint under ub512: VERDICT  prod args OPTIMAL, no ngram change
 
 Sprint `sprint-ngram-ub512.js` complete (6 variants, ~3382s). Results CSV
 `sprint-ngram-ub512-results.csv`. Regression passed (391=391, tools=get_weather,
@@ -520,22 +520,22 @@ within base -1.0.
 
 | variant | prose | code | depth cold/hot | accept P | verdict |
 |---|---|---|---|---|---|
-| base512 (prod, n-min 32/n-max 128) | 34.3 | 79.9 | 27.7/30.1 | 28.6% | BEST — baseline |
-| nmin24 (n-min 24) | 26.7 | 76.4 | 27.7/30.0 | 16.3% | worse — confirms n-min 32 > n-min 24 |
-| nmatch16 / nmatch16-r2 (n-match 16) | — | — | — | — | CRASHED under ub512 (dead) |
-| nmax160 / nmax160-r2 (n-max 160) | 33.7/33.4 | 78.1/77.0 | 27.6/27.7 / 29.4/29.5 | 24.7% | flat/worse — not a win |
+| base512 (prod, n-min 32/n-max 128) | 34.3 | 79.9 | 27.7/30.1 | 28.6% | BEST  baseline |
+| nmin24 (n-min 24) | 26.7 | 76.4 | 27.7/30.0 | 16.3% | worse  confirms n-min 32 > n-min 24 |
+| nmatch16 / nmatch16-r2 (n-match 16) |  |  |  |  | CRASHED under ub512 (dead) |
+| nmax160 / nmax160-r2 (n-max 160) | 33.7/33.4 | 78.1/77.0 | 27.6/27.7 / 29.4/29.5 | 24.7% | flat/worse  not a win |
 
 **Verdict: production ngram args (n-min 32 / n-max 128 / ub512) are optimal. No
 ngram change needed.** n-min 32 confirmed (nmin24 prose 26.7 < 34.3, accept 16.3%
-< 28.6%). n-match 16 is ub512-INCOMPATIBLE — crashes the server twice during the
+< 28.6%). n-match 16 is ub512-INCOMPATIBLE  crashes the server twice during the
 shallow bench (~37s / ~138s after boot, "app already down before quit (crashed?)");
 root-cause is the upstream ngram-mod spec-decode freeze/loop bug class (llama.cpp
 #23268), triggered by the n-match 16 x ub512 batch-shape interaction (stable under
-ub256). n-max 160 is not a win under ub512 — depth cold 27.6/27.7 vs base 27.7,
+ub256). n-max 160 is not a win under ub512  depth cold 27.6/27.7 vs base 27.7,
 hot 29.4/29.5 vs base 30.1, prose 33.7/33.4 vs 34.3, accept 24.7% vs 28.6%; the
 ub256 "n-max 160 hot 33.5" win did NOT reproduce.
 
-**base512 agent-turn control missing** — base512's agent-turn failed on the old
+**base512 agent-turn control missing**  base512's agent-turn failed on the old
 fetch path ("AGENT-TURN FAILED: fetch failed"). agent-turn.js patched to the proven
 http.request path (explicit Content-Length + long inactivity timeout, same as
 depth-proper's 40k-proven transport); nmax160's agent-turn succeeded on the patch
@@ -543,27 +543,27 @@ depth-proper's 40k-proven transport); nmax160's agent-turn succeeded on the patc
 agent-turn control to be re-run standalone post-sprint (server now on prod args).
 Note: the ~227k-char agent prefix tokenizes to ~40k tokens, not the 63k char-estimate.
 
-**Lever 5 warmup resized** — warmup.js bumped from the 43-token NVMe paragraph to a
+**Lever 5 warmup resized**  warmup.js bumped from the 43-token NVMe paragraph to a
 FIXED ~4k-token diverse prompt (15,756 chars ~ 3,939 tokens, spans ~30 domains) to
 drain the ~6 GiB expert-cache miss-read off the first post-boot request. Takes effect
 at next boot; gated on LLAMA_MOE_CACHE_STATS showing the miss-read drained.
 
-**H2 (prefill coopmat) downgraded** — int-dot is a PS5 radv/NAVI21 hardware limit
+**H2 (prefill coopmat) downgraded**  int-dot is a PS5 radv/NAVI21 hardware limit
 (build flag GGML_VULKAN_INTEGER_DOT_GLSLC_SUPPORT already ON, env unset, yet int dot:
 0 => Sony radv doesn't expose VK_KHR_shader_integer_dot_product on GFX10.3). coopmat2
 large tile fits (~26 KB under 64 KB cap), so LUT/tile is secondary. Neither H2
 sub-lever cracks the prefill wall. **Lever 6 = kernel-rebuild bet** (quant swap parked
-as quality-only — IQ2_XXS is the fastest/smallest at ~2 bpw).
+as quality-only  IQ2_XXS is the fastest/smallest at ~2 bpw).
 
 
-### 2026-12-11 ~18:50 UTC — Lever 6 (fused dual-group AVX2 microtile kernel): VERDICT — no win; prod stays 680d46f2
+### 2026-12-11 ~18:50 UTC  Lever 6 (fused dual-group AVX2 microtile kernel): VERDICT  no win; prod stays 680d46f2
 
 Clean same-session A/B, identical harness + args (ub512, ngram-mod optimal).
 OLD = 680d46f2 (108,958,640 B; byte-for-byte reproducible from the unedited
-tree). NEW = 99797054 (108,960,240 B) — single-file recompile of
+tree). NEW = 99797054 (108,960,240 B)  single-file recompile of
 ggml/src/ggml-cpu/tiled/tiled-kernel.cpp: dual-group fused accumulation
 (both 8-column groups accumulated in one pass over weight subblocks, so
-weight-side work — q0 load, debias subtract, scale broadcast — runs once per
+weight-side work  q0 load, debias subtract, scale broadcast  runs once per
 (i,s) instead of once per (i,g,s); halves weight-matrix reads inside the
 <32,false,128,true> IQ2_XXS AVX2 microtile; activation MACs unchanged;
 accumulation order changes, so the regression battery is an independent
@@ -577,10 +577,10 @@ Numbers (same-session baseline = lever6-old):
   B TTFT 916 ms vs 870 ms, decode 26.4 vs 26.5; C TTFT 206.8 vs 206.5 ms,
   decode 28.3 vs 28.6.
 - regression on NEW: PASSED (391=391, tools=get_weather, vision="red, green")
-  — fused accumulation order does not break output correctness.
+   fused accumulation order does not break output correctness.
 - pool free @ready 0.97-0.98 GiB on both builds (gate >= 0.75 PASS).
 
-Verdict: every gate passes, but neither target metric improved — decode flat
+Verdict: every gate passes, but neither target metric improved  decode flat
 within the +-2-4 tok/s depth-cold noise band, prefill -2.5%, TTFT +2.5..+5.4%.
 The fused kernel halves weight reads, but 40k-context decode is dominated by
 attention over the 40k KV + MoE routing, so the warm short-context tiled win
@@ -591,43 +591,43 @@ kept: tiled-kernel.cpp.lever6-new / .lever6-bak in the WSL submodule.
 
 Harness notes from this cycle:
 - First NEW battery attempt died mid-depth-proper (task 207 cancelled at
-  n_tokens=38,413 ~ 95% prefill) — the 11:20 gateway restart orphaned the
+  n_tokens=38,413 ~ 95% prefill)  the 11:20 gateway restart orphaned the
   bench children, NOT a kernel fault. Retry driver bench/lever6-new-retry.sh
   (clean restart + full battery) completed cleanly.
 - Console-side observability lag: during a heavy 40k prefill, the console's
   llama.log / app.log / /slots views ran ~16-25 min behind wall time (log
   writer backlog). Monitor batteries with the LOCAL bench log + node process
   list; /slots deltas still give the live tok/s rate.
-- eboot upload while the app is running returns HTTP 409 — the proven deploy
+- eboot upload while the app is running returns HTTP 409  the proven deploy
   order is quit -> upload (overwrite=1) -> launch-elf -> smoke.
 - Lever 5 confirmed working: moe-stats2.txt shows the ~4k warmup draining
   8,623 MiB of expert-cache file reads (878 calls / 23,214 ranges @ 710-865
-  MiB/s) with small-batch hit rate climbing 82.7% -> 93.1% — the ~6 GiB
+  MiB/s) with small-batch hit rate climbing 82.7% -> 93.1%  the ~6 GiB
   first-request miss-read is absorbed at warmup as designed.
 
-## Lever 2 — #159 head sys-cache retest: verdict PARKED (deterministic save crash)
+## Lever 2  #159 head sys-cache retest: verdict PARKED (deterministic save crash)
 Date: 2026-12-11. Build: #159 head 805c6727, eboot 90618c75 (deploy-159-r2,
 108,959,536 B), args = prod + `--sys-cache-dir /data/PS5LM/syscache`.
 Fingerprint fp fb30173233e0d181; args stable across boots.
 
-Gates reached BEFORE the crash (all PASS — engine itself is sound):
+Gates reached BEFORE the crash (all PASS  engine itself is sound):
 - depth-proper: cold 25.0 (gate >= 24.9), hot 30.6 (gate >= 30.0), avg 27.8
 - pool free @ready: 0.97-0.98 GiB (gate >= 0.75)
 - regression: 391=391, tool-call get_weather, vision "red, green"
 
-CRASH — deterministic, two consecutive runs (12:21 and 12:34 local):
+CRASH  deterministic, two consecutive runs (12:21 and 12:34 local):
 - agent-turn pass1 A-leg (~40k prefill) completes -> first anchor save fires
   (app.log: "prompt-cache: writing through ftpsrv on 2123") ->
   ggml/src/ggml-backend.cpp:572: GGML_ASSERT(tensor->data != NULL &&
   "tensor not allocated") failed. Line 572 = ggml_backend_tensor_get (READ path).
-- Both runs: syscache .seq.part dies at EXACTLY 396,361,728 bytes (378 MiB) —
+- Both runs: syscache .seq.part dies at EXACTLY 396,361,728 bytes (378 MiB) 
   same offset, deterministic, not a race. Save never completes; boot scan skips
   the incomplete set ("system cache: 0 prefix state(s)").
 - pass2 TTFT therefore unmeasurable. Prod build (no --sys-cache-dir) ran the
-  identical battery many times without this crash — the #159 save path is the
+  identical battery many times without this crash  the #159 save path is the
   sole differentiator.
 
-Verdict: NOT ADOPTED — #159 parked on this stack until upstream fixes the save
+Verdict: NOT ADOPTED  #159 parked on this stack until upstream fixes the save
 path. @hermes source analysis (which tensor reads NULL under --moe-stream/
 -cram 0/ngram-mod, race-vs-deterministic, workaround knobs) feeds an upstream
 bug report on PR #159. Console rolled back to prod 680d46f2 + prod args
@@ -648,7 +648,7 @@ Ops notes from this cycle:
 
 ---
 
-## Lever-2 crash — root-cause trace (boss-direct, post-@hermes-cancel, 2026-12-11)
+## Lever-2 crash  root-cause trace (boss-direct, post-@hermes-cancel, 2026-12-11)
 
 Save path fully traced: save_sys_anchor (server-context.cpp:3174; fires in the prefill
 loop at :5316 BEFORE llama_decode when n_tokens_start == slot.anchor_pos)
@@ -670,10 +670,10 @@ NOT allocation-checked) -> NULL K tensor read (llama-kv-cache.cpp:2561, no null 
 :2588) -> ggml-backend.cpp:572 assert. Crash at start of the idx section (after KV+recr = 378 MiB).
 
 RULED OUT:
-- h_nextn_dev read (llama-context.cpp:1710) — null-guarded (:1703), not in save path.
-- draft-ctx .dft.seq save — crash file is the target .seq.part; ctx_dft null under ngram-mod.
-- empty-stream KV writes — state_write skips streams with cell_count==0.
-- recurrent writer — r_l/p_l/s_l all null-pointer-skipped; rs_idx range-checked.
+- h_nextn_dev read (llama-context.cpp:1710)  null-guarded (:1703), not in save path.
+- draft-ctx .dft.seq save  crash file is the target .seq.part; ctx_dft null under ngram-mod.
+- empty-stream KV writes  state_write skips streams with cell_count==0.
+- recurrent writer  r_l/p_l/s_l all null-pointer-skipped; rs_idx range-checked.
 
 K-write null-guard asymmetry (llama-kv-cache.cpp:2561 vs :2588) is the crash MECHANISM (NULL K read
 first); the CAUSE is serializing a no_alloc cache. Fix: skip mem_idx state_write/read when
@@ -682,10 +682,10 @@ upstream-report-159-save-crash.md.
 
 #161 arms must avoid the crashing save: --sys-cache-mib -1 (save off) isolates engine
 perf; with NVMe KV ON the save throws "full KV snapshot is not supported when Tier-3 NVMe
-KV is active" (llama-kv-cache.cpp:2346) at the TOP of KV state_write — clean abort before
+KV is active" (llama-kv-cache.cpp:2346) at the TOP of KV state_write  clean abort before
 recr/idx (Bob arm-1 fallback).
 
-## #161 (QSA NVMe KV) test plan — 4 arms (avoids the #159 save crash)
+## #161 (QSA NVMe KV) test plan  4 arms (avoids the #159 save crash)
 - Arm 0 baseline: prod engine shape, save OFF. Reference decode/prefill.
 - Arm 1 engine (save OFF): NVMe KV ON + --sys-cache-mib -1. Isolates #161 engine perf from
   the save path. ADOPT-CANDIDATE arm.
@@ -697,7 +697,7 @@ recr/idx (Bob arm-1 fallback).
 - Gates unchanged: depth cold/hot >= baseline-1.0 tok/s, pool free >= 0.75 GiB, regression.
 - Baseline+rollback ready: prod 680d46f2 live; rollback artifact deploy-lever6/eboot-prod-680d46f2.bin.
 
-## #161 pre-registered adoption criteria (W1 — Bob, locked pre-numbers 2026-12-11)
+## #161 pre-registered adoption criteria (W1  Bob, locked pre-numbers 2026-12-11)
 Arms (all --sys-cache-mib -1, save OFF; harness bench-*-161-armN.sh):
 - Arm 0 GATE BASELINE: prod shape (-c 69632 -b 512 -ub 512 --moe-cache-mib 7168, ngram-mod 32/128, -np 1 -ctxcp 1), engine OFF. Same build/session reference.
 - Arm 1 ADOPT-CANDIDATE: engine ON (LLAMA_QSA_NVME_KV=1 + pad line), prod args as-is (-ub 512 -> engine clamps to 256 internally). Will NOT crash (save OFF).
@@ -706,69 +706,69 @@ Arms (all --sys-cache-mib -1, save OFF; harness bench-*-161-armN.sh):
 Gates (adoption requires ALL):
 - G-A correctness: regression pass (391=391 arithmetic, tool-call, vision) + content_head sanity on depth output.
 - G-B pool: pool-free @ready >= 0.75 GiB in every engine arm; record delta vs arm 0.
-- G-C decode: depth-proper cold AND hot >= arm 0 - 1.0 tok/s. Cross-build sanity vs lever6-old 25.9/31.0: if arm 0 cold dips beyond +/-2-4 noise, isolate build-vs-config before rejecting — never reject the engine on a cross-build delta alone.
+- G-C decode: depth-proper cold AND hot >= arm 0 - 1.0 tok/s. Cross-build sanity vs lever6-old 25.9/31.0: if arm 0 cold dips beyond +/-2-4 noise, isolate build-vs-config before rejecting  never reject the engine on a cross-build delta alone.
 - G-D prefill: agent-turn TTFT <= arm 0 x 1.25. Arm 1 fails but arm 2 passes -> loss is the ub clamp (transparent), adopt on arm 2 numbers. Both fail -> staging/overflow cost too high, park.
-- G-E engine proofs: G0 lines present (llama_qsa_nvme_kv: init layers=40 … slots/layer=2048 … path=/data/PS5LM/…, QSA Tier-3 NVMe staging GPU buffer … zero-copy host_ptr OK, qsa_nvme_kv_stage_op: first exec), no disabled WARN; crc_err=0 in every stats line; kv_cold.bin present, logical ~320 MiB (sparse, LLAMA_QSA_NVME_KV_KEEP=1); LRU hit >= 70% on agent-turn (~63k; author ref 83.8% @<=192K, 66.4% @256K).
-- G-F value trigger: pool-free delta vs arm 0 >= +0.15 GiB OR a gated follow-up at -c 98304 passes G-A..G-E. Engine worth adopting only if it frees VRAM or enables bigger context — otherwise pure cost.
+- G-E engine proofs: G0 lines present (llama_qsa_nvme_kv: init layers=40 & slots/layer=2048 & path=/data/PS5LM/&, QSA Tier-3 NVMe staging GPU buffer & zero-copy host_ptr OK, qsa_nvme_kv_stage_op: first exec), no disabled WARN; crc_err=0 in every stats line; kv_cold.bin present, logical ~320 MiB (sparse, LLAMA_QSA_NVME_KV_KEEP=1); LRU hit >= 70% on agent-turn (~63k; author ref 83.8% @<=192K, 66.4% @256K).
+- G-F value trigger: pool-free delta vs arm 0 >= +0.15 GiB OR a gated follow-up at -c 98304 passes G-A..G-E. Engine worth adopting only if it frees VRAM or enables bigger context  otherwise pure cost.
 Arm 3 trigger (pre-registered): arm 2 prefill > arm 0 + 25% OR LRU hit < 70% -> run arm 3 (MAX_U=73728); adopt on arm 3 if it passes the gates.
 Diagnostics (not gates): arm 1 vs arm 2 prefill parity (clamp transparency); nvme_r MiB/s during prefill flagged if TTFT loss coincides (expert-cache contention).
-Decision rule: adopt if G-A..G-F pass; else park with numbers + upstream comment. Any arm accidentally run with save ON crashes at 378 MiB — that is the known #159 crash (W2), not a new #161 failure.
+Decision rule: adopt if G-A..G-F pass; else park with numbers + upstream comment. Any arm accidentally run with save ON crashes at 378 MiB  that is the known #159 crash (W2), not a new #161 failure.
 
-### W2 amendment (Bob, #161 battery) — MANDATORY save-off + crash-persistence rationale
-- `--sys-cache-mib -1` is MANDATORY for ALL #161 arms (0–3), not just the engine arms. The #159
+### W2 amendment (Bob, #161 battery)  MANDATORY save-off + crash-persistence rationale
+- `--sys-cache-mib -1` is MANDATORY for ALL #161 arms (03), not just the engine arms. The #159
   anchor-save crash (GGML_ASSERT tensor->data!=NULL @ ggml-backend.cpp:572, deterministic at
   378.0 MiB) fires whenever compact_kpool=TRUE AND sys-cache save is ON. The #161 engine patch
-  does NOT touch the crashing function — its llama-memory-hybrid-idx.cpp hunks are at old lines
+  does NOT touch the crashing function  its llama-memory-hybrid-idx.cpp hunks are at old lines
   8/18/47/61/68/112/131/215/274/324, nothing near state_write :534, and its skip_kv_alloc guard
   is attention-side (llama_kv_cache::state_write), a different function. So the crash PERSISTS in
   the #161 build.
-- Any arm deliberately run with sys-cache ON is expected to crash at 378 MiB — that is the known
+- Any arm deliberately run with sys-cache ON is expected to crash at 378 MiB  that is the known
   #159 crash, not a new #161 failure; do NOT re-diagnose it.
-- Arm 1 (ADOPT-CANDIDATE) runs `--sys-cache-mib -1`, so it will NOT crash — do not pre-register a
+- Arm 1 (ADOPT-CANDIDATE) runs `--sys-cache-mib -1`, so it will NOT crash  do not pre-register a
   crash for arm 1.
 - Re-enable sys-cache for engine arms only after the idx-guard fix (#157/0094 family) lands.
 - Adjudication baseline = arm 0 (prod engine shape, engine OFF, save OFF), same build/session.
-  lever6-old 25.9/31.0 is cross-build sanity only — if arm 0 cold dips beyond ±2–4 noise vs it,
+  lever6-old 25.9/31.0 is cross-build sanity only  if arm 0 cold dips beyond �24 noise vs it,
   isolate build-vs-config before rejecting (already covered by G-C).
 - Harness: all bench-*-161-armN.sh args variants must carry `--sys-cache-mib -1`.
 
 ## Upstream issue filed (2026-12-11, jarvis)
 
-ggml-org/llama.cpp#34433 — "deterministic state-save crash: QSA `compact_kpool` indexer cache serialized while `no_alloc` (Qwen4exp hybrid)". Filed by skymuffinz666, state open, body intact (full crash chain + GGUF compress_ratios metadata + K-vs-V guard asymmetry). Source report: upstream-report-159-save-crash.md. BOSS campaign workstream (a): COMPLETE.
+ggml-org/llama.cpp#34433  "deterministic state-save crash: QSA `compact_kpool` indexer cache serialized while `no_alloc` (Qwen4exp hybrid)". Filed by skymuffinz666, state open, body intact (full crash chain + GGUF compress_ratios metadata + K-vs-V guard asymmetry). Source report: upstream-report-159-save-crash.md. BOSS campaign workstream (a): COMPLETE.
 
-## 0108 backport verdict — PR #157 indexer state-save fix (Bob verdict + jarvis verification, 2026-12-11)
+## 0108 backport verdict  PR #157 indexer state-save fix (Bob verdict + jarvis verification, 2026-12-11)
 
 Source: `cobanov/PS5LM` PR #157, head `41205dbda952551f7b9788c9e3db4fcadf92d0b5`, 5 commits
 (41205db, e24ce3d, 1a16550, 13932f3, c864f41), base main. Adds `patches/0094-hybrid-idx-compact-state.patch`
-(+517 lines). NOT in ggml-org — filed/verified against the fork.
+(+517 lines). NOT in ggml-org  filed/verified against the fork.
 
 **Bob's collision verdict:** one context-only collision at old line 79. The #161 engine hunk
 `@@ -68,15 +101,17 @@` deletes `compact_bufs(no_alloc) {` (old 79); #157's `@@ -78,15` hunk carries
 that line as a leading context line. After 0107 applies, that line is gone, so #157's 15-line context
 block cannot match and `git apply` aborts (`apply-patches.sh` is `set -euo pipefail`, plain
 `git apply`, no fuzz/3way). Prescribed fix: regenerate that first hunk's leading context against the
-post-0107 tree; the body change (`n_layer` -> `n_layer_all`, `compact_raw_k`/`pool_k.assign(n_layer_all,…)`)
+post-0107 tree; the body change (`n_layer` -> `n_layer_all`, `compact_raw_k`/`pool_k.assign(n_layer_all,&)`)
 stays identical. The other four #157 hunks apply as-is.
 
 **Jarvis verification (hands-on, onto the live 0107 stack):**
 - Tree: `third_party/llama.cpp` @ `d2bceda3d`, stamp `8eb92100d4659a420c9b0aa6b5fbef878e5c4210` + 55 hashes;
   patches 0106/0107 present. Remote `ggml-org/llama.cpp`.
 - `git apply --check` on the raw #157 patch: `include/llama.h`, `src/llama-kv-cache.h`,
-  `src/llama-kv-cache.cpp` OK (offsets 6/16/20); `src/llama-memory-hybrid-idx.cpp` FAILS at :78 —
+  `src/llama-kv-cache.cpp` OK (offsets 6/16/20); `src/llama-memory-hybrid-idx.cpp` FAILS at :78 
   exactly Bob's collision.
 - Proved the three `n_layer_all` hunks (:78/:94/:104) are REDUNDANT, not just mis-contexted: the tree
   already carries `n_layer_all` at lines 119/126/127/135/145 (7 grep hits incl. 117/207) because 0107
-  already performed the identical conversion. So the fix is to DROP those hunks, not regenerate them —
+  already performed the identical conversion. So the fix is to DROP those hunks, not regenerate them 
   same outcome, less surgery.
 - Trimmed to `patches/0108-hybrid-idx-compact-state.patch` (478 lines, 17,320 B). Re-verified from an
-  absolute path: clean apply, exit 0. Offsets — `llama.h` ok; `llama-kv-cache.h` +6 @180;
+  absolute path: clean apply, exit 0. Offsets  `llama.h` ok; `llama-kv-cache.h` +6 @180;
   `llama-kv-cache.cpp` +16/+20 @2407/2478; `llama-memory-hybrid-idx.cpp` +182 @529/564.
 - **No collision with the #161 engine hunks** (old lines 8/18/47/61/68/112/131/215/274/324). The real
   state-save fix lands at hybrid-idx :529/:564, far from the engine region and from `state_write` :534.
-- Status: STAGED, NOT BUILT. Per BOSS, 0108 is the rebuild path — only needed if #161 underdelivers
+- Status: STAGED, NOT BUILT. Per BOSS, 0108 is the rebuild path  only needed if #161 underdelivers
   (no >= +0.15 GiB pool gain vs arm 0 AND no `-c 98304` win).
 
-## #161 arm 0 — GATE BASELINE numbers (2026-12-11, jarvis)
+## #161 arm 0  GATE BASELINE numbers (2026-12-11, jarvis)
 
 Build `deploy-161/eboot.bin` `d0889651296677f1b269262a4687df4404b3eb66998ba8724c22933a174d1498`,
 sys-cache OFF (`--sys-cache-mib -1`), engine OFF, save OFF. Harness `bench-161-arm0.sh`, 765.1 s,
@@ -778,17 +778,17 @@ exit 0. Artifact `bench/battery-161-arm0.json`.
 - depth-proper hot:  avg **29.5 tok/s** (cold 30.6 / hot 28.4).
 - agent-turn: A prefill prompt_n=40023, **122.7 tok/s**, TTFT **326.3 s**; B cached=40010 TTFT 939.3 ms
   decode 26.5 tok/s; C cached=40039 TTFT 206.4 ms decode 29.1 tok/s.
-- Cross-build sanity vs lever6-old 25.9/31.0: cold 23.9 vs 25.9 (-2.0), hot 32.4 vs 31.0 (+1.4) — both
+- Cross-build sanity vs lever6-old 25.9/31.0: cold 23.9 vs 25.9 (-2.0), hot 32.4 vs 31.0 (+1.4)  both
   inside the +/-2-4 noise band, so no build-vs-config isolation needed before adjudication.
 - Harness defect (non-fatal): the metrics scrape failed with
-  `SyntaxError: Unexpected token '#', "# HELP lla"... is not valid JSON` — the endpoint returns
+  `SyntaxError: Unexpected token '#', "# HELP lla"... is not valid JSON`  the endpoint returns
   Prometheus text, not JSON. Consequence: no LRU hit % / crc_err captured for arm 0. Arm 0 is the
   engine-OFF baseline so those metrics are not expected there, but the scrape must be fixed before
   arms 1-3 where G-E needs LRU hit >= 70% and crc_err=0.
 
-## #161 arm 1 — ADOPT-CANDIDATE CRASHED (engine scratch-cap assert, 2026-12-11, jarvis)
+## #161 arm 1  ADOPT-CANDIDATE CRASHED (engine scratch-cap assert, 2026-12-11, jarvis)
 
-Arm 1 (engine ON, prod args `-b 512 -ub 512`, `LLAMA_QSA_NVME_KV=1`, save OFF) died at relaunch —
+Arm 1 (engine ON, prod args `-b 512 -ub 512`, `LLAMA_QSA_NVME_KV=1`, save OFF) died at relaunch 
 server never became healthy (`/health` 000). No bench JSON produced. App.log tail:
 
     qwen4exp.cpp:1312: GGML_ASSERT(n_tokens <= (int64_t) mem->get_nvme_scratch_cap()) failed
@@ -798,18 +798,18 @@ model load) then asserted on the first prefill. This is a #161 engine defect, NO
 (different file/assert; save is OFF via `--sys-cache-mib -1`).
 
 ROOT CAUSE: `nvme_scratch_cap` is hardcoded **256** (`llama-memory-hybrid-idx.h:178`) with NO env
-override — only `nvme_max_u` is getenv-configurable (`llama-memory-hybrid-idx.cpp:180`). Arm 1's
+override  only `nvme_max_u` is getenv-configurable (`llama-memory-hybrid-idx.cpp:180`). Arm 1's
 `-ub 512` makes `n_tokens` exceed the 256 scratch cap during prefill, firing the assert. The internal
 clamp `n_ubatch = min(n_ubatch, 256)` at `hybrid-idx.cpp:278` does not guard the `qwen4exp.cpp:1312`
 path. Deterministic: arm 1 crashes identically on every relaunch with these args.
 
-This is precisely arm 2's purpose — the clamp-isolation arm runs engine ON with `-b 512 -ub 256`
+This is precisely arm 2's purpose  the clamp-isolation arm runs engine ON with `-b 512 -ub 256`
 explicit, so `n_tokens <= 256 = scratch cap`. Per the locked W1 rule: "Arm 1 fails but arm 2 passes ->
 loss is the ub clamp (transparent), adopt on arm 2 numbers." Arm 1 failed on the clamp; arm 2 should
 pass it. Recommendation: run arm 2. Console left untouched (eboot down; harness relaunches on next
-arm run). No G0 init lines and no crc/LRU metrics — crash is at graph build, before the init logs.
+arm run). No G0 init lines and no crc/LRU metrics  crash is at graph build, before the init logs.
 
-### 2026-12-11 ~18:25 UTC — user constraint: NO 40k prompts; tests <= 5-10 min. Arm 2 compact gate.
+### 2026-12-11 ~18:25 UTC  user constraint: NO 40k prompts; tests <= 5-10 min. Arm 2 compact gate.
 - Killed the in-flight 40k arm-2 battery (bench-161.js) right after depth-cold start; the 40k
   depth-proper and agent-turn phases are retired per user instruction.
 - Compact gate `node battery-159.js arm2 reg,prefill` (44 s, exit 0):
@@ -822,18 +822,18 @@ arm run). No G0 init lines and no crc/LRU metrics — crash is at graph build, b
   #161 adoption verdict is PARKED (arm 1 crashed on the 256 scratch-cap assert; arm 2 runs clean
   but shows no measured win and lacks engine proofs). Arm 3 (MAX_U=73728) not run.
 
-## GitHub lead sweep — 2026-12-12 (decode/prefill push, post-#161 park)
+## GitHub lead sweep  2026-12-12 (decode/prefill push, post-#161 park)
 
 Upstream check via GitHub API (llama.cpp open PRs sorted by updated; cobanov/PS5LM issues). Prod is
-parked at the pinned shape (eboot `680d46f2…`, args `qwen4-app-args.ub512.txt`, `LLAMA_COMPACT_KPOOL=1`).
+parked at the pinned shape (eboot `680d46f2&`, args `qwen4-app-args.ub512.txt`, `LLAMA_COMPACT_KPOOL=1`).
 Compute knobs exhausted (ub saturated at 512, KV-quant no-op, threads maxed, FA on); remaining levers
 are kernel rebuilds or quant swaps.
 
 ### PS5LM repo
-- **#162 (new, draft, Banan412, 12-11, 0 comments)** — "mtp+moe: reduce memory footprint, fix 0042
-  hazards, and accelerate direct-VRAM load". Patches 0047–0050 on top of origin/main + 0001–0042:
+- **#162 (new, draft, Banan412, 12-11, 0 comments)**  "mtp+moe: reduce memory footprint, fix 0042
+  hazards, and accelerate direct-VRAM load". Patches 00470050 on top of origin/main + 00010042:
   - 0047 memory/leaks: fixes `compact_kpool` `n_layer_all` layer count (the "compact QSA indexer
-    cache: 0 layers" crash — the #161 arm-1 256 scratch-cap assert family), persistent host shadow
+    cache: 0 layers" crash  the #161 arm-1 256 scratch-cap assert family), persistent host shadow
     arrays for the `inc_hit` UAF, MTP budget split (`compute_mtp_budget_split`), draft KV inherits
     target with a q8_0 floor.
   - 0048 MTP decode/prefill: `dev_dft_rows` ping-pong, deferred catch-up fused into step 0, batched
@@ -841,26 +841,26 @@ are kernel rebuilds or quant swaps.
   - 0049 MoE APR shaders: early-exit skipped experts in 14 FP `mul_mat_vec_*.comp`, fence fixes,
     `shadow_logits` re-registration across prefill chunks.
   - 0050 parallel direct-VRAM loader: multi-threaded AVX2 non-temporal upload (`LLAMA_PARALLEL_LOAD`).
-  - Bench (origin/main vs branch): load 4–9× faster; PP +11.9% (Qwen3.8-27B) / +6.6% (Qwen3.5-14B);
-    TG flat on 27B/14B, +13–30% on Qwen4-35B UD 2-shard MTP. Greedy parity char-for-char on 1a/1b/2.
-  - **Relevance ★★★ — lands directly on our compact-kpool prod path (`LLAMA_COMPACT_KPOOL=1`).**
+  - Bench (origin/main vs branch): load 49� faster; PP +11.9% (Qwen3.8-27B) / +6.6% (Qwen3.5-14B);
+    TG flat on 27B/14B, +1330% on Qwen4-35B UD 2-shard MTP. Greedy parity char-for-char on 1a/1b/2.
+  - **Relevance   lands directly on our compact-kpool prod path (`LLAMA_COMPACT_KPOOL=1`).**
     0047 fixes the `inc_hit` UAF and the `n_layer_all` crash we hit in #161 arm 1. Draft, unreviewed.
-    Action: **stage only** (fetch 0047–0050, `git apply --check`); do NOT build/adopt until gated.
+    Action: **stage only** (fetch 00470050, `git apply --check`); do NOT build/adopt until gated.
   - **Staging result (12-12, WSL `~/PS5LM`, base `d2bceda3d` + our stack):** 0050 (parallel VRAM
     loader) applies CLEAN. 0047/0048/0049 CONFLICT in `src/llama-memory-hybrid-idx.{cpp,h}` and
-    `src/models/qwen4exp.cpp` — files owned by our 0042/0043/0107/0108 compact-kpool + QSA stack,
-    which #162's base (origin/main + 0001–0042) lacks. So #162 is NOT a drop-in for our tree;
-    adopting it means reconciling 0047–0049 against 0043/0107/0108 first. Patches kept in
+    `src/models/qwen4exp.cpp`  files owned by our 0042/0043/0107/0108 compact-kpool + QSA stack,
+    which #162's base (origin/main + 00010042) lacks. So #162 is NOT a drop-in for our tree;
+    adopting it means reconciling 00470049 against 0043/0107/0108 first. Patches kept in
     `~/PS5LM/stage-162/` (0047 1181 L, 0048 1324 L, 0049 1760 L, 0050 535 L).
-- **#157** — unchanged: open, head `41205db`, review converged (all 5 Banan412 points + bounds nit
+- **#157**  unchanged: open, head `41205db`, review converged (all 5 Banan412 points + bounds nit
   addressed), merge imminent. Not a perf lever; unblocks cache-disk. 0108 backport verdict stands.
-- **#160 (new, open, fernandoislas91)** — `--prio 2` benchmark on GameOS/Linux CPU-only (0.8B–3B):
+- **#160 (new, open, fernandoislas91)**  `--prio 2` benchmark on GameOS/Linux CPU-only (0.8B3B):
   up to 1,364 t/s prefill, 46.9 t/s decode. Our exp#5 (`--prio -1`) crashed at startup; #160 suggests
   `--prio 2` for CPU-offloaded layers / pread workers. Low relevance (we are GPU-bound) but note for
   any `--moe-stream` / CPU-offload config.
-- **#159** — still open, c20, author actively replying (hardening rebase is "the remaining step"). No change.
+- **#159**  still open, c20, author actively replying (hardening rebase is "the remaining step"). No change.
 
-### llama.cpp upstream (Vulkan kernel leads — only matter on a base rebuild)
+### llama.cpp upstream (Vulkan kernel leads  only matter on a base rebuild)
 - #34352 vulkan: dedicated iq4_nl mat-vec shader (decode).
 - #34371 vulkan: dequant+transpose fast path for Q5_1/Q5_0/Q4_1/IQ4_NL KV cache.
 - #34442 vulkan: topk_nary_search + nary-vs-radix heuristic (sampling).
@@ -869,13 +869,13 @@ are kernel rebuilds or quant swaps.
 None are PS5LM-fork patches; they only land if we rebuild from a newer llama.cpp base.
 
 ### Verdict / next lever
-Compute knobs exhausted. Two live levers: (a) **#162 kernel/shader rebuild** — highest relevance,
-hits our compact-kpool path, but draft+unreviewed → stage and gate first; (b) **quant swap** — the
+Compute knobs exhausted. Two live levers: (a) **#162 kernel/shader rebuild**  highest relevance,
+hits our compact-kpool path, but draft+unreviewed � stage and gate first; (b) **quant swap**  the
 only remaining compute-path lever. The pending base512 agent-turn control is a measurement, not a lever.
 
-## #162 build + gate verdict — 2026-12-12 (BUILT, GATE-FAIL on decode, ROLLED BACK)
+## #162 build + gate verdict  2026-12-12 (BUILT, GATE-FAIL on decode, ROLLED BACK)
 
-Reconciled 0047–0050 onto the stack (WSL `~/PS5LM`, base `d2bceda3d`), built, deployed, gated.
+Reconciled 00470050 onto the stack (WSL `~/PS5LM`, base `d2bceda3d`), built, deployed, gated.
 
 **Reconcile:** 0047 had 5 rejects (clear() consolidation, `cstring`, `.h` decl, qwen4exp assign),
 0048 had 2 (base virtual hooks, set_state reset), 0049 + 0050 clean. Build needed two env fixes:
@@ -889,122 +889,122 @@ build (tools/server/* patches have fragile reverse-check context; tree is comple
 **Gate (`battery-159.js r162` + `depth-proper.js r162`):**
 | metric | #162 | pinned-prod baseline | verdict |
 |---|---|---|---|
-| reg (391/tool/vision) | PASS | — | ✓ |
-| prefill 2.5k | **82.1 tok/s** | 71.7 | **+14% ✓** |
-| small-decode | 19.3 | 18.1 | ✓ |
-| depth-proper cold | **23.0** | 27.9–28.1 | **−5 ✗** |
-| depth-proper hot | **26.5** | 30.2–31.5 | **−4 ✗** |
+| reg (391/tool/vision) | PASS |  |  |
+| prefill 2.5k | **82.1 tok/s** | 71.7 | **+14% ** |
+| small-decode | 19.3 | 18.1 |  |
+| depth-proper cold | **23.0** | 27.928.1 | **5 ** |
+| depth-proper hot | **26.5** | 30.231.5 | **4 ** |
 
-**Verdict: GATE-FAIL on decode** (adoption rule: depth ≥ baseline −1.0; it is −4 to −5). Prefill is a
-real +14% win, but decode at 40k depth regressed ~5 tok/s. Rolled back to prod `680d46f2…`.
+**Verdict: GATE-FAIL on decode** (adoption rule: depth e baseline 1.0; it is 4 to 5). Prefill is a
+real +14% win, but decode at 40k depth regressed ~5 tok/s. Rolled back to prod `680d46f2&`.
 
-**Cause analysis:** prod runs `--spec-type ngram-mod`, NOT MTP — so 0048's MTP decode changes and
+**Cause analysis:** prod runs `--spec-type ngram-mod`, NOT MTP  so 0048's MTP decode changes and
 0047's `compute_mtp_budget_split` are **inert** here. The regression must come from the active parts:
 0047's compact-kpool `inc_hit` rework (persistent host shadows + per-token memcpy, replacing the
 pointer-compare reuse) and/or 0049's early-exit in the 14 FP `mul_mat_vec` shaders. The prefill gain
-likely comes from 0049's shaders (+ 0050 loader). **Next lever:** isolate — a variant with 0049+0050
+likely comes from 0049's shaders (+ 0050 loader). **Next lever:** isolate  a variant with 0049+0050
 but 0047's `inc_hit` reverted (keep the UAF fix another way) may keep prefill without the decode cost.
 
 **Artifacts:** reconciled tree in the submodule (106 dirty files); raw patches `~/PS5LM/stage-162/`;
-eboot kept `D:\AIProjects\PS5LM\deploy-162\eboot.bin` (sha `0ffc0d8e…`) for re-adopt/subset trial.
+eboot kept `D:\AIProjects\PS5LM\deploy-162\eboot.bin` (sha `0ffc0d8e&`) for re-adopt/subset trial.
 
-## #162 commit pushed + isolation variant — 2026-12-12 (d1d43da; ISO build running)
+## #162 commit pushed + isolation variant  2026-12-12 (d1d43da; ISO build running)
 
 **Push:** reconciled #162 work committed to the WSL fork as `d1d43da` (stage-162/ raw patches +
 RECONCILE.md) and pushed to `fork/main` (`9fca876..d1d43da`). The push initially hung on an
 interactive credential prompt; root cause was a stray `\r` (CRLF) on the `~/.git-credentials` line
 written from PowerShell, which broke both the store match and sed parsing. Stripped the CR, store
 now resolves; future WSL pushes are non-interactive. Windows ops repo committed locally `8378c15`
-(#162 gate) + `bb8fd3a` (housekeeping) — local-only, no remote.
+(#162 gate) + `bb8fd3a` (housekeeping)  local-only, no remote.
 
-**Isolation variant (ISO):** hypothesis = the −4..−5 decode regression is 0047's `inc_hit` rework,
-while the +14% prefill is 0049/0050. Rebuilt the tree as **stack (0001–0108+fleet) + 0049 + 0050
+**Isolation variant (ISO):** hypothesis = the 4..5 decode regression is 0047's `inc_hit` rework,
+while the +14% prefill is 0049/0050. Rebuilt the tree as **stack (00010108+fleet) + 0049 + 0050
 only**, dropping 0047+0048. Mechanics: backed up the reconciled tree (`stage-162/backup-iso-*`,
 21 383 diff lines + 9 untracked), `reset --hard` + `clean -fd`, re-applied the 56-patch stack via
-apply-patches.sh, then raw 0049+0050. 0050 clean; 0049 had **one reject** — `src/llama-graph.cpp:230`
-(`read_streamed_rows_cached(...,0)` → `16u<<20`) — which is **dead in our tree**: the target function
+apply-patches.sh, then raw 0049+0050. 0050 clean; 0049 had **one reject**  `src/llama-graph.cpp:230`
+(`read_streamed_rows_cached(...,0)` � `16u<<20`)  which is **dead in our tree**: the target function
 `llama_load_streamed_rows` was removed by our stack and the only live caller (deepseek41.cpp) was
 already updated by 0049's own hunk. Dropped it. Verified: 0047 marker `is_kpool_direct_view` absent;
 0049 shaders (expert_skip early-exit), ggml-vulkan.cpp (+1352), llama-moe-cache shadow_logits all in.
 Tree = 100 dirty files. Build running (`build-162-run.sh`, full rebuild). Gate to follow: if ISO passes
-depth ≥ baseline −1.0 with prefill retained, adopt ISO; else the decode cost is 0049's and we revert it too.
+depth e baseline 1.0 with prefill retained, adopt ISO; else the decode cost is 0049's and we revert it too.
 
-**ISO build fix #1 (deepseek41):** first ISO build failed at `deepseek41.cpp:334 — no member named
+**ISO build fix #1 (deepseek41):** first ISO build failed at `deepseek41.cpp:334  no member named
 'read_streamed_rows_cached'`. Cause: 0047 *adds* `llama_model::read_streamed_rows_cached` (a streaming
-read-cache helper), and 0049's deepseek41 engram hunk calls it — a cross-dependency 0049→0047. The
+read-cache helper), and 0049's deepseek41 engram hunk calls it  a cross-dependency 0049�0047. The
 deepseek41 PLE/engram path is dead for our Qwen4 model, so I reverse-applied just that 0049 hunk
 (restores the `read_ranges` loop; verified 0 `read_streamed` refs vs HEAD). 0049's other overlap files
-are clean: llama-moe-cache uses it 0×, llama-graph's only use was the already-dropped dead hunk. Rebuild
+are clean: llama-moe-cache uses it 0�, llama-graph's only use was the already-dropped dead hunk. Rebuild
 resumed. (If further 0047-dependency errors surface, same treatment: revert the dead 0049 hunk.)
 
 **ISO build + fast gate (12-12):** eboot `d341dcea3c30cb9239afdc86502ad72c0bba3dd298339c605567c88095c84b23`,
-111,881,824 B (−29 KB vs full #162, +2.92 MB vs prod). Deployed clean, smoke "ready". Fast gate
+111,881,824 B (29 KB vs full #162, +2.92 MB vs prod). Deployed clean, smoke "ready". Fast gate
 (`battery-159.js r162iso reg,prefill`): reg PASS; **prefill-2.5k 82.6 tok/s** (+15% vs 71.7, on par with
 full #162's 82.1); small-decode 18.9. So the prefill win is 0049/0050 and survives dropping 0047/0048.
-Decisive test running: `depth-proper.js r162iso` (cold+hot @40k). If cold ≥26.9 / hot ≥29.2 (baseline
-−1.0), the −4..−5 decode cost was 0047's `inc_hit` rework → **adopt ISO**. If still ~23/26.5, the cost is
-0049's shader early-exit → ISO also gate-fails, revert to prod.
+Decisive test running: `depth-proper.js r162iso` (cold+hot @40k). If cold e26.9 / hot e29.2 (baseline
+1.0), the 4..5 decode cost was 0047's `inc_hit` rework � **adopt ISO**. If still ~23/26.5, the cost is
+0049's shader early-exit � ISO also gate-fails, revert to prod.
 
-**ISO verdict: GATE-FAIL (decode).** cold 23.1 / hot 26.7 ≈ full #162 (23.0/26.5) → 0047/0048 confirmed
-inert; the whole #162 effect is 0049 (prefill +15% AND decode −5, bundled). 0049 carries three candidate
+**ISO verdict: GATE-FAIL (decode).** cold 23.1 / hot 26.7 H full #162 (23.0/26.5) � 0047/0048 confirmed
+inert; the whole #162 effect is 0049 (prefill +15% AND decode 5, bundled). 0049 carries three candidate
 decode-cost sources: (a) `expert_skip` early-exit in 16 `mul_mat_vec_*` shaders (flag computed once in
 `mul_mat_vec_base.glsl:68` as `expert == -1`), (b) +317-line `topk_moe` WIDE subgroup path, (c) +1352-line
 ggml-vulkan backend (fence fixes). **Split probe:** forced `expert_skip = false` (one line, base.glsl:68)
 to disable the early-exit across all 16 shaders while keeping backend/topk_moe/funcs. Build running.
-If decode recovers + prefill holds → pure win, adopt. If not → cost is topk_moe/backend; roll back to prod.
+If decode recovers + prefill holds � pure win, adopt. If not � cost is topk_moe/backend; roll back to prod.
 
 **No-exit fast gate (12-12):** eboot `e5d562905d6bbdc175a67ada6a46ba571992d3afee14c70db9e33ace606d259a`,
-111,660,192 B. reg PASS; **prefill-2.5k 82.5** (retained — the prefill gain is NOT the early-exit);
+111,660,192 B. reg PASS; **prefill-2.5k 82.5** (retained  the prefill gain is NOT the early-exit);
 **small-decode 12.5** (DOWN from ISO 18.9 / prod 18.1). So the early-exit was *helping* shallow decode,
-not the depth culprit → the −5 at 40k lives in 0049's topk_moe WIDE (+317) or backend fence (+1352).
-Depth-proper running to confirm. Expectation: depth stays ~23 (no recovery) → no-exit is dominated by ISO
-(same prefill, worse shallow) → roll back to prod; the decode cost is not cleanly splittable from 0049.
+not the depth culprit � the 5 at 40k lives in 0049's topk_moe WIDE (+317) or backend fence (+1352).
+Depth-proper running to confirm. Expectation: depth stays ~23 (no recovery) � no-exit is dominated by ISO
+(same prefill, worse shallow) � roll back to prod; the decode cost is not cleanly splittable from 0049.
 
-**No-exit depth verdict: GATE-FAIL (no recovery).** cold 22.9 / hot 26.8 ≈ ISO (23.1/26.7) ≈ full #162
-(23.0/26.5). Early-exit off did NOT recover depth decode → it is not the cost; the −5 lives in 0049's
+**No-exit depth verdict: GATE-FAIL (no recovery).** cold 22.9 / hot 26.8 H ISO (23.1/26.7) H full #162
+(23.0/26.5). Early-exit off did NOT recover depth decode � it is not the cost; the 5 lives in 0049's
 topk_moe WIDE (+317) and/or backend fence (+1352), bundled with the prefill gain (backend shadow_logits).
 no-exit is dominated by ISO (same prefill/depth, worse shallow 12.5 vs 18.9).
 
-## #162 FINAL verdict — 2026-12-12: NOT ADOPTED (decode gate fails on all variants)
+## #162 FINAL verdict  2026-12-12: NOT ADOPTED (decode gate fails on all variants)
 
 | build | cold | hot | prefill-2.5k | small-dec | verdict |
 |---|---|---|---|---|---|
-| prod (pinned) | 27.9–28.1 | 30.2–31.5 | 71.7 | 18.1 | baseline |
-| full #162 (0047–0050) | 23.0 | 26.5 | 82.1 | 19.3 | decode −5 ✗ |
-| ISO (0049+0050) | 23.1 | 26.7 | 82.6 | 18.9 | decode −5 ✗ |
-| ISO no-exit | 22.9 | 26.8 | 82.5 | 12.5 | decode −5 ✗, dominated |
+| prod (pinned) | 27.928.1 | 30.231.5 | 71.7 | 18.1 | baseline |
+| full #162 (00470050) | 23.0 | 26.5 | 82.1 | 19.3 | decode 5  |
+| ISO (0049+0050) | 23.1 | 26.7 | 82.6 | 18.9 | decode 5  |
+| ISO no-exit | 22.9 | 26.8 | 82.5 | 12.5 | decode 5 , dominated |
 
 Findings: (1) 0047/0048 inert (prod = ngram-mod, not MTP). (2) The whole #162 effect is 0049. (3) Prefill
-+15% is 0049's backend (shadow_logits re-registration), survives early-exit off. (4) Decode −5 is NOT the
++15% is 0049's backend (shadow_logits re-registration), survives early-exit off. (4) Decode 5 is NOT the
 early-exit (off didn't recover it; early-exit even helps shallow). (5) Cost is topk_moe WIDE / backend
-fence — not cleanly splittable by a one-line knob. **Rolled back to prod 680d46f2.** The prefill +15% is a
+fence  not cleanly splittable by a one-line knob. **Rolled back to prod 680d46f2.** The prefill +15% is a
 real, reproducible win but is bundled with a decode cost; adopting it means accepting the trade (override
-the decode gate) or a deeper 0049 split (revert topk_moe and/or the fence — ~13 min/cycle, uncertain).
+the decode gate) or a deeper 0049 split (revert topk_moe and/or the fence  ~13 min/cycle, uncertain).
 Artifacts: eboots kept deploy-162/{eboot.bin (full), eboot-iso.bin, eboot-iso-noexit.bin}; reconciled tree
 backup stage-162/backup-iso-*; gate JSONs bench/*r162*.
 
-## #162 ADOPTED (trade accepted by user) — 2026-12-12: ISO is the new prod
+## #162 ADOPTED (trade accepted by user)  2026-12-12: ISO is the new prod
 
-User: "accept the trade … keep hunting, don't be afraid to innovate or stray from reference." So ISO
+User: "accept the trade & keep hunting, don't be afraid to innovate or stray from reference." So ISO
 (stack + 0049 + 0050, no 0047/0048) is deployed as prod, overriding the decode gate for the +15% prefill.
 
 **New pinned shape:** eboot `d341dcea3c30cb9239afdc86502ad72c0bba3dd298339c605567c88095c84b23`
 (111,881,824 B); args `qwen4-app-args.ub512.txt` (unchanged); env `LLAMA_COMPACT_KPOOL=1` (unchanged).
-Rollback artifact kept: `deploy-lever6/eboot-prod-680d46f2.bin` (sha 680d46f2…). ISO eboot kept
+Rollback artifact kept: `deploy-lever6/eboot-prod-680d46f2.bin` (sha 680d46f2&). ISO eboot kept
 `deploy-162/eboot-iso.bin`.
 
 **New baseline (depth-proper / battery):** cold **23.1** / hot **26.7** tok/s; prefill-2.5k **82.6**;
-small-decode 18.9. (Old prod baseline for reference: cold 27.9–28.1 / hot 30.2–31.5 / prefill 71.7.)
+small-decode 18.9. (Old prod baseline for reference: cold 27.928.1 / hot 30.231.5 / prefill 71.7.)
 Future decode gates compare against ISO's 23.1/26.7, not the old 28/30.5.
 
 **Hunt (pure win = prefill without the decode cost):** 0049's decode cost is its **fence/sync rework**
-(ggml-vulkan.cpp: `wait_for_fence`→`waitForFences`, new `event_fence`+`almost_ready_fence`, +94 prealloc,
-+25 synchronize) — NOT topk_moe WIDE (dormant: gated by `GGML_VK_TOPK_MOE_WIDE`, unset in prod) and NOT
+(ggml-vulkan.cpp: `wait_for_fence`�`waitForFences`, new `event_fence`+`almost_ready_fence`, +94 prealloc,
++25 synchronize)  NOT topk_moe WIDE (dormant: gated by `GGML_VK_TOPK_MOE_WIDE`, unset in prod) and NOT
 the early-exit (ruled out). The prefill win is the separate **readback-registration** mechanism
 (`ggml_backend_graph_register_readback`/`clear_readbacks` in ggml-backend.cpp + moe-cache shadow_logits).
-Next: revert the fence rework while keeping readback → if decode recovers + prefill holds, pure win.
+Next: revert the fence rework while keeping readback � if decode recovers + prefill holds, pure win.
 
-## MTP decode lever — 2026-12-12 (exploring; strays from ngram-mod reference)
+## MTP decode lever  2026-12-12 (exploring; strays from ngram-mod reference)
 
 Fence-revert is tangled (0049 introduced the `in_memcpys` deferral AND flushes it in `event_record`;
 reverting just the fence risks correctness). Pivoted to the biggest untapped DECODE lever: **MTP**.
@@ -1012,17 +1012,17 @@ A draft model exists on the PS5: `mtp-Qwen4-35B-A3B-Q4_K.gguf`. 0048 (in full #1
 patch; `n_mtp_layers` comes from the draft's nextn heads. Flags: `--spec-type draft-mtp`,
 `--spec-draft-model <file>`, `--draft-max 3` (default n_max=3, greedy).
 
-**Experiment:** args `qwen4-app-args.mtp.txt` (ub512 base, ngram-mod → draft-mtp + draft model),
-deployed on **full #162** eboot `0ffc0d8e…` (has 0047 draft-KV + 0048 MTP perf). Goal: MTP multi-token
-decode lifts tok/s above prod's 28 while prefill holds ~82 → the original "more decode AND more prefill".
-Risk: VRAM (target+draft+KV+moe-cache), draft load, acceptance rate. If launch fails → roll back to
+**Experiment:** args `qwen4-app-args.mtp.txt` (ub512 base, ngram-mod � draft-mtp + draft model),
+deployed on **full #162** eboot `0ffc0d8e&` (has 0047 draft-KV + 0048 MTP perf). Goal: MTP multi-token
+decode lifts tok/s above prod's 28 while prefill holds ~82 � the original "more decode AND more prefill".
+Risk: VRAM (target+draft+KV+moe-cache), draft load, acceptance rate. If launch fails � roll back to
 ISO/prod (push ub512 args + redeploy). Gate if it boots: depth-proper (decode) + prefill.
 
 **Arg fix:** `--draft-max` is REMOVED in this build ("use --spec-draft-n-max"); first launch died on it.
 Corrected args to `--spec-draft-n-max 3`, re-pushed (version ba6b4347), relaunched (eboot already up).
 
 **moe-stream fix:** draft load then failed: `--moe-stream found no routed expert tensor in host memory`
-(llama-model.cpp:3149 — draft's experts landed on GPU under ngl 999, so n_stream_experts=0). Documented
+(llama-model.cpp:3149  draft's experts landed on GPU under ngl 999, so n_stream_experts=0). Documented
 fix is `--cpu-moe`; draft-scoped flag `--cpu-moe-draft` pushes `llm_ffn_exps_cpu_override()` into the
 draft's tensor_buft_overrides (speculative.cpp inherits them). Added `--cpu-moe-draft`, re-pushed
 (version 41a9e6b0), relaunched. If the draft still lacks routed experts entirely, MTP is not viable on
@@ -1038,18 +1038,18 @@ Going forward require an improvement in prefill or sustained decode with no regr
 in either, plus memory and correctness gates. The prior -1 tok/s allowance is retired.
 Fence overhead and readback benefits remain hypotheses pending independent A/Bs.
 
-## Fence spin-1 verdict — 2026-12-12: REJECTED (prefill regression), auto-rollback healthy
+## Fence spin-1 verdict  2026-12-12: REJECTED (prefill regression), auto-rollback healthy
 
 `GGML_VK_FENCE_SPIN_ITERS=1` (spin once then block) tried via `screen-fence.ps1` on ISO prod.
 Screen gate (~8k filler, 512-tok essay, cold+hot; baseline spin-4: cold 24.0 / hot 31.2):
-spin-1 cold **26.6 (+2.6)** / hot **31.4 (+0.2)** — decode improves — but prefill-2.5k
-**81.0 vs 82.6 (−2.2)** and screen-cold prefill 106.9 vs 109.2. Under the no-regression
-rule → reject. `screen-fence.ps1` finally-block restored env automatically; readback hash
+spin-1 cold **26.6 (+2.6)** / hot **31.4 (+0.2)**  decode improves  but prefill-2.5k
+**81.0 vs 82.6 (2.2)** and screen-cold prefill 106.9 vs 109.2. Under the no-regression
+rule � reject. `screen-fence.ps1` finally-block restored env automatically; readback hash
 matches `env-readback.txt`; app healthy after restore (probe 200s). Artifacts:
 `bench/battery-159-iso-spin1.json`, `bench/bench-depth-screen-iso-spin{1,4}.json`,
 `bench/iso-spin1-{original,trial}.txt`, `bench/battery-159-iso-restored.json`.
 
-## Sync-path source analysis (readback wait) — 2026-12-12
+## Sync-path source analysis (readback wait)  2026-12-12
 
 Mapped the decode sync hot path in the WSL tree (llama.cpp submodule, ISO state):
 
@@ -1059,14 +1059,14 @@ Mapped the decode sync hot path in the WSL tree (llama.cpp submodule, ISO state)
   `ggml_backend_graph_register_readback` from llama-moe-cache.cpp (`set_shadow_logits`,
   build_lookup ids registration ~:2487).
 - **Emission:** `ggml_vk_emit_split_readbacks` (ggml-vulkan.cpp:13672) issues `copyBuffer`
-  device→host at each submit boundary (called from `ggml_vk_build_graph` submit/last-node
+  device�host at each submit boundary (called from `ggml_vk_build_graph` submit/last-node
   path :14320, flops-split flush :16094, and prerecord final :16489). Copies live in the
   same command buffer as the compute they follow.
 - **Consumption:** llama-moe-cache.cpp calls `ggml_backend_synchronize(backend)` then
   `memcpy` from the host pointer at: scan_selected_experts ids read (~:1854),
   scan_shadow_logits_1/2 (~:1141/1175), split-A prefetch callback `pf_cb_fn` (~:1748),
   and the expert-upload reuse path (~:2296). Each is a **full pipeline drain**.
-- **Drain structure:** `ggml_vk_synchronize` (:15038) — early-return path waits
+- **Drain structure:** `ggml_vk_synchronize` (:15038)  early-return path waits
   `event_fence` then the graph `fence` (full drain of everything submitted); spin loop
   bounded by `GGML_VK_FENCE_SPIN_ITERS` (default 4). `event_record` flushes deferred
   `in_memcpys`; `almost_ready_fence` submitted near graph end.
@@ -1074,25 +1074,25 @@ Mapped the decode sync hot path in the WSL tree (llama.cpp submodule, ISO state)
   the command buffer; a wait **scoped to the readback copies** (event recorded right after
   the copyBuffer emissions, waited instead of the full `ggml_backend_synchronize`) could
   cut decode sync cost without touching prefill. Consumer reads still happen before the
-  next submit emits over the same slot, so scoping is safe. Implement → gate
-  (screen + prefill + reg) → roll back on any regression.
+  next submit emits over the same slot, so scoping is safe. Implement � gate
+  (screen + prefill + reg) � roll back on any regression.
 
-## Scoped readback wait — 2026-12-12: NEUTRAL (not adopted), warmth confound resolved
+## Scoped readback wait  2026-12-12: NEUTRAL (not adopted), warmth confound resolved
 
 Implemented `ggml_backend_graph_sync_readbacks` (new backend hook): waits only the
 pending readback fences (`almost_ready_fence`/`fence`) instead of the full
 `ggml_vk_synchronize` drain; falls back to full sync when no fence is pending. Wired at
 the three moe-cache readback consumers (ids scan, split-A prefetch callback, non-overlap
-shadow scan). eboot `25c490bd…` (111,926,704 B), clean ISO tree (no-exit probe reverted).
+shadow scan). eboot `25c490bd&` (111,926,704 B), clean ISO tree (no-exit probe reverted).
 
 Gate vs ISO: reg PASS; prefill 82.5 vs 82.6 (neutral); pool free 0.95 GiB (held).
 Decode screen cold 24.1 / hot 31.1 vs ISO 24.0 / 31.2 (neutral); small-decode 19.6 vs
 18.9 (+0.7, but noisy). A second run (rw2) jumped to cold 28.7 / hot 33.6 / prefill 83.4
-— looked like a win, but small-decode dropped to 16.2, flagging a confound.
+ looked like a win, but small-decode dropped to 16.2, flagging a confound.
 
 **Controlled warmth test:** re-deployed ISO and ran the screen twice. ISO cold (1st run)
-24.3 / hot 31.7 ≡ rw cold 24.1 / 31.1. ISO warm (2nd run, KV reused) cold 32.8 / hot 33.9
-/ avg 33.3 — *higher* than rw2 (avg 31.1). The warm hot samples match (ISO 33.9 vs rw2
+24.3 / hot 31.7 a rw cold 24.1 / 31.1. ISO warm (2nd run, KV reused) cold 32.8 / hot 33.9
+/ avg 33.3  *higher* than rw2 (avg 31.1). The warm hot samples match (ISO 33.9 vs rw2
 33.6); the cold-sample gap is KV-cache state (ISO-w2 cached prompt_n=4, rw2 uncached
 prompt_n=7945), not the change. So the rw2 jump was warmth/KV-cache, which lifts ISO
 equally (more, in fact). **Scoped wait is neutral on prefill and sustained decode.**
@@ -1101,48 +1101,48 @@ Mechanism: the scoped wait trims CPU sync overhead, which only matters when the 
 the bottleneck (short/small decode); sustained decode is GPU-bound (~22 ms compute between
 readback copies), so it is unaffected. Consistent with small-decode +0.7 (noisy) and
 sustained neutral. Does not meet the no-regression bar (no prefill/sustained improvement).
-**Not adopted; prod stays ISO `d341dcea…` (re-deployed).** Tree keeps the neutral change
+**Not adopted; prod stays ISO `d341dcea&` (re-deployed).** Tree keeps the neutral change
 (recorded; eboot artifact deploy-162\eboot-rw.bin, gates bench\*rw*.json). Next lever:
 upstream kernel rebase. Build tooling added: build-rw.sh, fix-stamp.sh (apply-patches
-state stamp goes stale after any tree edit — refresh line 1 to current state, keep patch
+state stamp goes stale after any tree edit  refresh line 1 to current state, keep patch
 list), cmp-patches.sh, diag-stamp.sh.
 
-## Upstream kernel rebase — lever #4: k1 ADOPTED (sustained decode +17.5%), fresh-hot follow-up open — 2026-12-12
+## Upstream kernel rebase  lever #4: k1 ADOPTED (sustained decode +17.5%), fresh-hot follow-up open  2026-12-12
 
 **Lever #4 = upstream kernel rebase.** A full rebase to origin/master `8b8023908` (567 commits
 ahead of base `d2bceda3d`) is too heavy for a first pass: 30 patch conflicts / 2,966 rejected
-lines across 35 files, clustered in server-context (sys-cache 0095–0108), ggml-rpc (fleet), and
+lines across 35 files, clustered in server-context (sys-cache 00950108), ggml-rpc (fleet), and
 Vulkan shaders. Pivoted to **targeted cherry-picks** of 3 upstream kernel commits onto our stack
 (base `d2bceda3d` + 56 patches):
 
-- **k1 `04586184c`** — IQ1/IQ2/IQ3 grid tables → storage buffer (iq2_xxs decode). **Applied clean, kept.**
-- **k2 `ae81d7f09`** — hoist K-quant dequant in mul_mat_vecq. **Skipped:** its refactor collides with
-  our 0033's type-specific `mmvq_dot_product` blocks (base 9 → tree 4 after partial apply); generic-
+- **k1 `04586184c`**  IQ1/IQ2/IQ3 grid tables � storage buffer (iq2_xxs decode). **Applied clean, kept.**
+- **k2 `ae81d7f09`**  hoist K-quant dequant in mul_mat_vecq. **Skipped:** its refactor collides with
+  our 0033's type-specific `mmvq_dot_product` blocks (base 9 � tree 4 after partial apply); generic-
   fallback placement/guard ambiguous.
-- **k3 `b11253a1d`** — FA split_k + MLA (prefill). **Skipped:** main GQA-dispatch hunk (`gqa_group`)
+- **k3 `b11253a1d`**  FA split_k + MLA (prefill). **Skipped:** main GQA-dispatch hunk (`gqa_group`)
   conflicts with our heavily-modified FA dispatch; only 2 small hunks landed, reversed.
 
 Tree for the test = base + 56 patches + **k1 only** (scoped-wait dropped for a clean kernel test;
 backup `~/submodule-backup-20261211.diff`). Build clean (rc=0, 0 errors); eboot **6.4 MB smaller**
 than ISO (grid tables moved out of shader constants into a runtime storage buffer).
 
-**Gate — controlled A/B (two k1 runs vs one ISO run, identical protocol; screen = ~8k filler,
+**Gate  controlled A/B (two k1 runs vs one ISO run, identical protocol; screen = ~8k filler,
 512-tok essay, cold+hot; warm = immediate second screen, KV reused, GPU hot):**
 
-| metric | k1 (run1 / run2) | ISO | Δ |
+| metric | k1 (run1 / run2) | ISO | � |
 |---|---|---|---|
-| reg (391/tool/vision) | PASS / PASS | PASS | ✓ |
-| prefill-2.5k | 82.4 / 82.4 | 82.9 | −0.5 (below 82.6 band) |
-| pool free @ready | 0.97 GiB | 0.95 | ✓ |
+| reg (391/tool/vision) | PASS / PASS | PASS |  |
+| prefill-2.5k | 82.4 / 82.4 | 82.9 | 0.5 (below 82.6 band) |
+| pool free @ready | 0.97 GiB | 0.95 |  |
 | fresh cold | 25.3 / 25.4 | 23.9 | **+1.45 (+6%)** |
-| fresh hot | 29.6 / 30.0 | 31.2 | **−1.4 (−4.5%)** |
+| fresh hot | 29.6 / 30.0 | 31.2 | **1.4 (4.5%)** |
 | warm cold | 37.6 / 37.5 | 32.4 | **+5.2 (+16%)** |
 | warm hot | 40.1 / 40.0 | 33.8 | **+6.3 (+19%)** |
 | warm avg | 38.9 / 38.8 | 33.1 | **+5.8 (+17.5%)** |
 
 **Verdict: ADOPTED** (user: "Adopt + chase fresh-hot"). k1 is a large, reproduced **sustained-decode
 win** (+17.5% warm, full KV + hot GPU) and a cold-decode win (+6%), at the cost of a moderate-clock
-**fresh-hot regression (−4.5%)** and a marginal prefill dip (−0.5, below band). The pattern is
+**fresh-hot regression (4.5%)** and a marginal prefill dip (0.5, below band). The pattern is
 clock-scaling: k1's decode is more compute-bound (far faster once the GPU is under sustained load);
 ISO's is more memory-bound (flat across clock). The fresh-hot dip is confined to a brief moderate-clock
 window right after an 8k prefill; the sustained (high-clock, full-KV) regime that represents real decode
@@ -1150,33 +1150,33 @@ sessions is decisively faster.
 
 **New pinned shape:** eboot `f308a5028814112d1474f0c7acd1fbe38cb9c31c52d3574623250da07f3af816`
 (105,480,112 B); args unchanged (ub512); env `LLAMA_COMPACT_KPOOL=1` (unchanged). Rollback artifact:
-`deploy-162/eboot-iso.bin` (sha `d341dcea…`). k1 eboot kept `deploy-162/eboot-k1.bin`.
+`deploy-162/eboot-iso.bin` (sha `d341dcea&`). k1 eboot kept `deploy-162/eboot-k1.bin`.
 
 **New baseline (screen / battery):** fresh cold **25.3** / fresh hot **29.8**; warm cold **37.5** /
 warm hot **40.0** (avg 38.8); prefill-2.5k **82.4**. Future gates compare against these.
 
 **Follow-up lever (open): chase fresh-hot.** Recover the moderate-clock fresh-hot number without
-losing the warm win — candidate: hybrid grid-table placement (constants for the hot path, storage for
+losing the warm win  candidate: hybrid grid-table placement (constants for the hot path, storage for
 cold), or investigate why storage-buffer grid tables are slower at moderate clock. Re-gate fresh hot +
 prefill + warm on any change.
 
 **Artifacts:** gate JSONs `bench/battery-159-{k1,k1b,iso-ctl}.json`,
 `bench/bench-depth-screen-{k1,k1b,k1r,k1b-warm,iso-ctl,iso-ctl-warm}.json`; cherry-pick patches
 `~/kernel/k{1,2,3}-*.patch`; tree backup `~/submodule-backup-20261211.diff`; apply-patches stamp
-refreshed to state `8489e275…` (56-patch list preserved).
+refreshed to state `8489e275&` (56-patch list preserved).
 
-## Fresh-hot chase — k1rev: IQ2_XXS grid back to a constant — 2026-12-12: confirmed alternative, k1 KEPT
+## Fresh-hot chase  k1rev: IQ2_XXS grid back to a constant  2026-12-12: confirmed alternative, k1 KEPT
 
-Chasing k1's only regressions (fresh-hot −4.5%, prefill −0.5). Mechanism: k1 reads the IQ grid
+Chasing k1's only regressions (fresh-hot 4.5%, prefill 0.5). Mechanism: k1 reads the IQ grid
 tables from a storage buffer in `init_iq_shmem`; at moderate clock (fresh-hot, right after an 8k
-prefill) the read's latency is exposed, at high clock (warm) k1's compute efficiency dominates — a
+prefill) the read's latency is exposed, at high clock (warm) k1's compute efficiency dominates  a
 clock-scaling trade specific to the IQ2_XXS read.
 
 **k1rev** = k1 with ONLY the IQ2_XXS grid table reverted to a shader constant (`iq2xxs_grid_const`,
 256 uvec2 re-added to types.glsl; `init_iq_shmem` reads the constant again). IQ1/IQ2_XS/IQ2_S/IQ3
-keep the storage buffer. eboot `4323f686…` (105,914,352 B, +0.43 MB vs k1).
+keep the storage buffer. eboot `4323f686&` (105,914,352 B, +0.43 MB vs k1).
 
-**Gate — two runs each, identical protocol:**
+**Gate  two runs each, identical protocol:**
 
 | | fresh cold | fresh hot | warm avg | prefill | reg |
 |---|---|---|---|---|---|
@@ -1184,45 +1184,45 @@ keep the storage buffer. eboot `4323f686…` (105,914,352 B, +0.43 MB vs k1).
 | k1 | 25.3/25.4 | 29.6/30.0 | 38.9/38.8 | 82.4/82.4 | pass |
 | k1rev | 25.3/25.5 | 32.7/32.6 | 33.0/34.0 | 82.7/82.8 | pass |
 
-k1rev vs ISO: cold +1.4, hot +1.5, warm +0.4 (parity), prefill −0.15 (parity) → **zero regressions,
-wins both fresh legs.** k1rev vs k1: warm −5.8 (loses the sustained win), fresh-hot +2.9, prefill +0.3.
+k1rev vs ISO: cold +1.4, hot +1.5, warm +0.4 (parity), prefill 0.15 (parity) � **zero regressions,
+wins both fresh legs.** k1rev vs k1: warm 5.8 (loses the sustained win), fresh-hot +2.9, prefill +0.3.
 Confirms the IQ2_XXS storage read was responsible for BOTH k1's fresh-hot cost and its warm win.
 
 **Verdict: KEEP k1** (user: sustained decode is the priority; k1's +17.5% warm win outweighs k1rev's
-clean fresh-decode win). Prod stays k1 `f308a502…`. k1rev retained as a no-regression alternative
-(eboot `deploy-162/eboot-k1rev.bin`; tree reverted to k1 state `8489e275…`).
+clean fresh-decode win). Prod stays k1 `f308a502&`. k1rev retained as a no-regression alternative
+(eboot `deploy-162/eboot-k1rev.bin`; tree reverted to k1 state `8489e275&`).
 
 **Tooling fix:** fix-stamp.sh had excluded 0043 from the stamp, but 0043 is applied and no longer
 reverses cleanly (a later stack patch refactored the compact_kpool region it touches), so apply-patches
 re-tried and failed on it every build. fix-stamp.sh now includes 0043 in the known-list and verifies
 stamp membership instead of a reverse-check.
 
-**Prod restore (k1 redeploy) — 2026-12-12: recovered after a leftover-quit launch loop.** The k1
+**Prod restore (k1 redeploy)  2026-12-12: recovered after a leftover-quit launch loop.** The k1
 redeploy (`deploy-162.ps1 -EbootLocal deploy-162\eboot-k1.bin`) uploaded+verified the eboot
-(`f308a502…`, 105,480,112 B) but the launched instance hung mid-load and never went healthy. First
-relaunch (`relaunch-k1.sh`: quit → sleep 12 → launch) failed the same way: the *stuck* instance never
+(`f308a502&`, 105,480,112 B) but the launched instance hung mid-load and never went healthy. First
+relaunch (`relaunch-k1.sh`: quit � sleep 12 � launch) failed the same way: the *stuck* instance never
 consumed the quit file, so the freshly launched instance saw the leftover quit and died on it
-(app.log `quit requested` ~20 s into load). This is the known self-heal cycle — the instance that
+(app.log `quit requested` ~20 s into load). This is the known self-heal cycle  the instance that
 quits consumes the quit, so the *next* launch is clean. A third launch with no quit pre-created
 (`relaunch-k1b.sh`) came up in ~40 s. **Gate: health 200, smoke "ready", pool free @ready 0.98 GiB
-(≥0.75).** Prod = k1 `f308a502…`, args/env unchanged. Recovery tooling committed: `relaunch-k1b.sh`,
+(e0.75).** Prod = k1 `f308a502&`, args/env unchanged. Recovery tooling committed: `relaunch-k1b.sh`,
 `smoke-k1.sh`, `check-health.sh`, `verify-state.sh`, `list-artifacts.ps1`.
 
-## GitHub sync — k1 promoted into the patch stack + fork push — 2026-12-12
+## GitHub sync  k1 promoted into the patch stack + fork push  2026-12-12
 
-k1 (upstream `04586184c`, IQ1/IQ2/IQ3 grid tables → storage buffer) promoted from
+k1 (upstream `04586184c`, IQ1/IQ2/IQ3 grid tables � storage buffer) promoted from
 `~/kernel/k1-iq2-gridtables.patch` into the fork's patch stack as
 `patches/0109-vulkan-iq-gridtables-storage-buffer.patch` (sorts after 0108, applies
 before `patches/fleet/`).
 
 **Clean-checkout verification:** temp worktree at base `d2bceda3d`, applied the full
-57-patch stack (47 top-level + 10 fleet) in build order — all clean; k1's
+57-patch stack (47 top-level + 10 fleet) in build order  all clean; k1's
 storage-buffer read present in types.glsl, old `iq2xxs_grid_const` gone.
 
-**Stamp:** refreshed to state `8489e275…` + 57 patch hashes (k1 included, 0043 kept in
+**Stamp:** refreshed to state `8489e275&` + 57 patch hashes (k1 included, 0043 kept in
 the known-list); `apply-patches` dry-run rc=0.
 
-**Fork commit + push:** selective commit `38c1cea` — 18 files: patches 0095–0109 (14)
+**Fork commit + push:** selective commit `38c1cea`  18 files: patches 00950109 (14)
 + tooling (build-rw, cmp-patches, diag-stamp, fix-stamp). Excluded: build logs,
 scratch-161/, stage-162/, tools/pprpack/pprpack, deploy settings, and the two mode-only
 script changes. **No submodule committed; ref stays `d2bceda3d`** (fetchable from
@@ -1232,52 +1232,52 @@ ggml-org). Pushed `d1d43da..38c1cea` to `fork/main` (fast-forward; remote tip ve
 git bundle `D:\AIProjects\ps5lm-ops-backups\ps5lm-ops-2026-12-11.bundle` (693 KB,
 `git bundle verify` OK, complete history). No remote.
 
-Prod untouched: k1 `f308a502…`, healthy (pool free 0.98 GiB).
+Prod untouched: k1 `f308a502&`, healthy (pool free 0.98 GiB).
 
-## Upstream kernel rebase — lever #4 cont.: k4 `7c989a9cd` Q4_0 KV dequant+transpose FA — REJECTED — 2026-12-12
+## Upstream kernel rebase  lever #4 cont.: k4 `7c989a9cd` Q4_0 KV dequant+transpose FA  REJECTED  2026-12-12
 
 **k4 = upstream `7c989a9cd`** (Q4_0 KV dequant+transpose FA fast path, PR #30738). Mechanism: FA
 `use_dequant_kv` requires `pipeline_dequant_transpose` registered for BOTH K and V type; only Q8_0
 existed, so our q4_0 V cache (`-ctv q4_0`) fell back to the slow generic path. Registering Q4_0
 auto-engages via the existing dispatch (keys off `pipeline_dequant_transpose[type]`). Upstream measured
-pp512 +41–58% / tg128 +27–36% on GCN1 (RADV TAHITI, Qwen3.5-4B, 32K, fa=1).
+pp512 +4158% / tg128 +2736% on GCN1 (RADV TAHITI, Qwen3.5-4B, 32K, fa=1).
 
 **Reconciliation = 2-binding.** Our FA dispatch binds 2 descriptors `{k_buf,k_dst}` and hardcodes
-`stride_b=0`; our Q8_0 transpose is 2-binding — so the Q4_0 transpose drops upstream's rows buffer R +
-dead gather (3→2 binding, `parameter_count=2`). 3 edits: `dequant_q4_0.comp` (2-binding rewrite),
+`stride_b=0`; our Q8_0 transpose is 2-binding  so the Q4_0 transpose drops upstream's rows buffer R +
+dead gather (3�2 binding, `parameter_count=2`). 3 edits: `dequant_q4_0.comp` (2-binding rewrite),
 `vulkan-shaders-gen.cpp:844` (`tname == "q8_0" || tname == "q4_0"`), `ggml-vulkan.cpp:3736` (Q4_0
-registration). Build clean: eboot `91c98595…` (105,485,808 B, +5.7 KB vs k1).
+registration). Build clean: eboot `91c98595&` (105,485,808 B, +5.7 KB vs k1).
 
-**Gate — identical protocol to k1 (restart → battery reg+prefill → screen fresh → screen warm):**
+**Gate  identical protocol to k1 (restart � battery reg+prefill � screen fresh � screen warm):**
 
-| metric | k1 baseline | k4 | Δ |
+| metric | k1 baseline | k4 | � |
 |---|---|---|---|
-| reg (391/tool/vision) | PASS | **FAIL (tools=null, cold)** | ✗ |
-| prefill-2.5k | 82.4 | 83.6 | **+1.2** ✓ |
+| reg (391/tool/vision) | PASS | **FAIL (tools=null, cold)** |  |
+| prefill-2.5k | 82.4 | 83.6 | **+1.2**  |
 | fresh cold | 25.3 | 26.2 | +0.9 |
 | fresh hot | 29.8 | 32.3 | +2.5 |
-| warm cold | 37.5 | 32.6 | **−4.9** ✗ |
-| warm hot | 40.0 | 31.6 | **−8.4** ✗ |
-| **warm avg (sustained)** | **38.8** | **32.1** | **−6.7 (−17%)** ✗✗ |
+| warm cold | 37.5 | 32.6 | **4.9**  |
+| warm hot | 40.0 | 31.6 | **8.4**  |
+| **warm avg (sustained)** | **38.8** | **32.1** | **6.7 (17%)**  |
 
 **Two independent disqualifiers (strict no-regression rule):**
 
 1. **Correctness regression (k4-specific).** Battery reg toolcall returned `tools=null` on cold start,
    reproduced 2/2 (first battery + a post-restart clean re-run). `CHECK-MANUALLY` (not `failed`) = a real
    no-toolcall response (no HTTP exception); 391 and vision passed. Decisive control: **k1 deployed in the
-   SAME cold state → `tools=get_weather`, reg PASSED, diag-toolcall 3/3**; and k4's toolcall passed 6/6 when
+   SAME cold state � `tools=get_weather`, reg PASSED, diag-toolcall 3/3**; and k4's toolcall passed 6/6 when
    warm. So the failure is k4-specific and cold-start-dependent: the dequant+transpose path shifts prefill KV
    numerics slightly, flipping a borderline toolcall decision when the cold instance lacks speculative-decode
    context (ngram-mod table empty). Historically every reg run recorded `tools=get_weather`; `tools=null` is
    unprecedented.
 
-2. **Sustained-decode regression (−17%, the user's #1 priority).** k4 warm avg 32.1 vs k1 38.8. k4's decode is
-   **flat** fresh→warm (26.2 / 32.3 / 32.6 / 31.6) while k1's decode **accelerates with heat** (29.6 → 40.0):
+2. **Sustained-decode regression (17%, the user's #1 priority).** k4 warm avg 32.1 vs k1 38.8. k4's decode is
+   **flat** fresh�warm (26.2 / 32.3 / 32.6 / 31.6) while k1's decode **accelerates with heat** (29.6 � 40.0):
    k1 is compute-bound (the IQ-grid storage-buffer win), k4's Q4_0 dequant+transpose is **memory-bound on
-   RDNA2** and does not benefit from sustained clock. k4 sits at the k1rev/ISO level (warm ~32–34), not k1's
-   38.8 — despite inheriting k1's IQ grid, the dequant path negates k1's sustained-decode win.
+   RDNA2** and does not benefit from sustained clock. k4 sits at the k1rev/ISO level (warm ~3234), not k1's
+   38.8  despite inheriting k1's IQ grid, the dequant path negates k1's sustained-decode win.
 
-**Prefill improved (+1.2, 83.6 vs 82.4)** — the lone positive — but cannot offset two regressions under the
+**Prefill improved (+1.2, 83.6 vs 82.4)**  the lone positive  but cannot offset two regressions under the
 strict rule. (k4's first prefill read 81.8, a cold-start outlier; the clean re-run gave 83.6.)
 
 **Verdict: REJECTED.** Upstream's GCN1 tg128 +36% does not transfer to our regime (RDNA2/NAVI21 +
@@ -1285,20 +1285,20 @@ Qwen4-35B-A3B MoE + ~8K context + ngram-mod speculation): the Q4_0 dequant+trans
 for sustained decode here and adds cold-start toolcall sensitivity. The IQ-grid storage buffer (k1) remains
 the sustained-decode win; do not layer a memory-bound KV-dequant path on top of it.
 
-**Prod + tree:** k1 `f308a502…` restored (deployed, healthy, smoke "ready", pool free 0.98 GiB). Tree
-reverse-applied the k4 delta back to k1 state `8489e275…` (byte-exact — all 3 files match base+stack, Q4_0
+**Prod + tree:** k1 `f308a502&` restored (deployed, healthy, smoke "ready", pool free 0.98 GiB). Tree
+reverse-applied the k4 delta back to k1 state `8489e275&` (byte-exact  all 3 files match base+stack, Q4_0
 markers gone, Q8_0 intact), stamp refreshed (58 lines, dry-run OK).
 
-**Artifacts:** k4 eboot `deploy-162/eboot-k4.bin` (`91c98595…`, rejected — kept for reference); k4 delta
+**Artifacts:** k4 eboot `deploy-162/eboot-k4.bin` (`91c98595&`, rejected  kept for reference); k4 delta
 archived `~/kernel/k4-0110-rejected.patch` (59 lines, clean-checkout-verified to apply on base+stack); gate
 JSONs `bench/battery-159-{k4,k4g,k1cold}.json`, `bench/bench-depth-screen-{k4g,k4g-warm}.json`.
 
 **Lever #4 status:** k1 ADOPTED (sustained +17.5%); k4 REJECTED. Remaining surveyed candidates all conflict
 with our stack (k2 mmvq K-quant hoist collides with 0033; k3 FA split_k+MLA collides with our GQA dispatch).
-**The dequant_kv fast path is a dead end for sustained decode on RDNA2** — deprioritize further KV-dequant
+**The dequant_kv fast path is a dead end for sustained decode on RDNA2**  deprioritize further KV-dequant
 cherry-picks; k1's compute-bound IQ-grid win stands.
 
-## Cold-prefill investigation — 2026-12-12: first turn is storage-I/O-bound (expert streaming), not GDDR6/compute
+## Cold-prefill investigation  2026-12-12: first turn is storage-I/O-bound (expert streaming), not GDDR6/compute
 
 **Question (user):** treat bandwidth as hypothesis; keep k1/model/68K/KV fixed; measurement-only; one fixed
 prompt; cold TTFT + prefill tok/s, then replay against the RAM prefix cache; separate GPU exec / idle gaps /
@@ -1306,68 +1306,68 @@ CPU fence waits / streamed I/O; account for overlap; don't call it GDDR6-bound u
 report: `cold-prefill-report.md`.
 
 **Setup.** Fixed 4,043-tok prompt (reproduces the slow first turn). Trace boot added only
-`LLAMA_MOE_CACHE_TRACE` (reverted). Cold: **TTFT 17.61 s, 229.67 tok/s** (prior session 17.10 s / 236.55 —
+`LLAMA_MOE_CACHE_TRACE` (reverted). Cold: **TTFT 17.61 s, 229.67 tok/s** (prior session 17.10 s / 236.55 
 reproducible). First ubatch ~40 % of wall (7.01 s). Controls: RAM-prefix replay 67 ms (`cache_n 4039`);
-full re-prefill w/ warm MoE = **8.66 s / 466.86 tok/s** (compute floor). **Cold tax ≈ 8.9 s.**
+full re-prefill w/ warm MoE = **8.66 s / 466.86 tok/s** (compute floor). **Cold tax H 8.9 s.**
 
 **Mechanism (trace sim).** MCT1 trace (420 recs) replayed through a faithful `plan()` re-implementation.
 Geometry: 40 MoE layers (blk.40 = unused nextn), 256 experts, 3 groups; full payload 8,880 MiB; cache
-7165 MiB = 80.7 % (8262 slots). Routing is **concentrated** (~120 distinct/layer/ubatch) → working set
-~5.7 GiB **fits** the cache → **no thrash, no evictions, one-time fill only.** Simulated cold fill =
+7165 MiB = 80.7 % (8262 slots). Routing is **concentrated** (~120 distinct/layer/ubatch) � working set
+~5.7 GiB **fits** the cache � **no thrash, no evictions, one-time fill only.** Simulated cold fill =
 **5,719 MiB** (first window s0+s1+s2 = 4,168 MiB).
 
-**Attribution.** Cold excess over the compute floor = 9.46 s; 5719 MiB / 9.46 s = **605 MiB/s** ≈ the prior
+**Attribution.** Cold excess over the compute floor = 9.46 s; 5719 MiB / 9.46 s = **605 MiB/s** H the prior
 DUMP's **measured 555 MiB/s** (within 9 %). Per-ubatch excess tracks fill volume. **Storage-I/O-bound:** the
-NVMe→VRAM expert streaming (~0.55–0.6 GB/s) is the bottleneck; GDDR6 (compute expert reads ~3–10 GB/s ≪ 448
+NVMe�VRAM expert streaming (~0.550.6 GB/s) is the bottleneck; GDDR6 (compute expert reads ~310 GB/s j 448
 GB/s) and compute (~7.5 s floor) are not. Reads are largely **serialized** with compute (GPU starved during
 the feeds; shadow prefetch is decode-only). A long fence/driver wait here = the CPU blocked on the read, not
 the GPU busy.
 
-**Gaps (couldn't measure):** k1 per-read rate (no prof; `_Exit` skips `log_stats` → 605 is implied, 555 from
+**Gaps (couldn't measure):** k1 per-read rate (no prof; `_Exit` skips `log_stats` � 605 is implied, 555 from
 the prior build); GPU-idle vs CPU-fence split (nested opaque driver cycles); clock ramp (sensors dead);
 ctor-log silence (n_slots reproduced from source + header); s0/s1 identity (651 MiB warmup-vs-template
 ambiguous); trace truncation (tail sweep + warm replay lost to `_Exit`).
 
-**Next experiment (single):** a stats-capturing k1 build — flush the trace + emit `log_stats`
+**Next experiment (single):** a stats-capturing k1 build  flush the trace + emit `log_stats`
 (hits/misses/read-MiB/`t_read`/`t_copy`) before `_Exit` (or graceful quit so `~impl()` runs), re-run the fixed
-cold prompt → converts the implied 605 MiB/s into a **measured `t_read`**, closing the rate/overlap gaps.
+cold prompt � converts the implied 605 MiB/s into a **measured `t_read`**, closing the rate/overlap gaps.
 No-rebuild alt: boot at `--moe-cache-mib 4096` to force thrash; the cold-TTFT delta isolates the I/O fraction
 (weaker; changes args + pool headroom).
 
-**Prod unchanged.** k1 `f308a502…` still deployed; this was measurement-only. k5 (IQ2_XXS direct-grid MMVQ)
+**Prod unchanged.** k1 `f308a502&` still deployed; this was measurement-only. k5 (IQ2_XXS direct-grid MMVQ)
 remains built, gate PENDING.
 
-## k5 GATE VERDICT — 2026-12-12: REJECTED (neutral vs k1; MMVQ IQ2_XXS shmem copy is not the decode bottleneck)
+## k5 GATE VERDICT  2026-12-12: REJECTED (neutral vs k1; MMVQ IQ2_XXS shmem copy is not the decode bottleneck)
 
 **k5** = IQ2_XXS matvec direct-grid: drop k1's per-workgroup `init_iq_shmem` grid copy + barrier from
 `mul_mat_vec_iq2_xxs` (read the grid straight from the `iq_grid` storage buffer). Numerically bit-identical,
-prefill path untouched. Built eboot `30b0804b…` (105,474,096 B), tree stamp `b7af5307…`. Deployed + gated
-(battery reg,prefill → depth-proper --screen fresh → --screen warm), single run, ~3 min.
+prefill path untouched. Built eboot `30b0804b&` (105,474,096 B), tree stamp `b7af5307&`. Deployed + gated
+(battery reg,prefill � depth-proper --screen fresh � --screen warm), single run, ~3 min.
 
 | metric | k5 | k1 (prod) | k1rev | k4 | criterion |
 |---|---|---|---|---|---|
 | reg | PASS | PASS | PASS | FAIL | PASS |
-| prefill tok/s | 81.8 | 82.4 | 82.8 | 83.6 | ≥82 |
+| prefill tok/s | 81.8 | 82.4 | 82.8 | 83.6 | e82 |
 | fresh cold | 25.3 | 25.3 | 25.4 | 26.2 | no-reg |
-| fresh hot | **30.0** | 29.8 | 32.6 | 32.3 | ≥31.5 |
-| warm avg | 38.8 | 38.8 | 33.5 | 32.1 | ≥38.5 |
+| fresh hot | **30.0** | 29.8 | 32.6 | 32.3 | e31.5 |
+| warm avg | 38.8 | 38.8 | 33.5 | 32.1 | e38.5 |
 
-**Verdict: REJECT.** k5 is neutral vs k1 — every metric within noise (fresh-hot +0.2, warm identical, cold
-identical, prefill −0.6 noise). The fresh-hot criterion (the entire point of k5: recover k1's fresh-hot
-regression toward k1rev's 32.6) was missed by 1.5 tok/s (30.0 vs ≥31.5). Under the no-regression rule
-(adopt only improvements), k5 improves nothing measurably → not adopted.
+**Verdict: REJECT.** k5 is neutral vs k1  every metric within noise (fresh-hot +0.2, warm identical, cold
+identical, prefill 0.6 noise). The fresh-hot criterion (the entire point of k5: recover k1's fresh-hot
+regression toward k1rev's 32.6) was missed by 1.5 tok/s (30.0 vs e31.5). Under the no-regression rule
+(adopt only improvements), k5 improves nothing measurably � not adopted.
 
 **Finding:** removing the MMVQ IQ2_XXS shmem copy + barrier yields **no measurable end-to-end decode gain**.
 k1's premise ("the 2 KiB copy + barrier is first-order in the kernel") may hold at kernel level, but MMVQ is
-not the sustained-decode bottleneck — end-to-end decode is dominated elsewhere (MoE-cache VRAM reads / memory
+not the sustained-decode bottleneck  end-to-end decode is dominated elsewhere (MoE-cache VRAM reads / memory
 bandwidth), or the direct-grid storage-buffer read latency offsets the saved copy. k1's compute-bound IQ-grid
 win stands; k5's direct-grid refinement does not pay. (Consistent with the cold-prefill finding that decode /
 prefill are I/O- and memory-bound, not kernel-compute-bound.)
 
 **Actions taken:** reverse-applied `k5-0110-delta.patch` (3,105 B; 18 ins / 1 del across `types.glsl` +
-`mul_mat_vec_iq2_xxs.comp`) → k1 tree (stamp `8489e275…`, matching the known k1 state) → rebuild reproduced
-`f308a502…` (105,480,112 B) **byte-exactly** → redeployed k1 → smoke PASS (pool free 12.18 GiB, chat ok).
-**Prod = k1 `f308a502…` (restored).** k5 delta archived: `k5-0110-delta.patch` (ops repo + `~/kernel/`).
+`mul_mat_vec_iq2_xxs.comp`) � k1 tree (stamp `8489e275&`, matching the known k1 state) � rebuild reproduced
+`f308a502&` (105,480,112 B) **byte-exactly** � redeployed k1 � smoke PASS (pool free 12.18 GiB, chat ok).
+**Prod = k1 `f308a502&` (restored).** k5 delta archived: `k5-0110-delta.patch` (ops repo + `~/kernel/`).
 Artifacts: `bench/battery-159-k5.json`, `bench/bench-depth-screen-k5{,-warm}.json`, `bench/verdict-k5.json`,
 `bench/gate-k5-run.log`. Patch stack ends at 0109 (k1); k5 not promoted.
 
@@ -1377,51 +1377,51 @@ from the cold-prefill capture) deleted.
 
 **API correction (updates the "delete 400s" note above):** `/api/delete` works on /data/PS5LM paths when
 called with the **form field `paths=`** (form-urlencoded; newline-separated for multiple), e.g.
-`POST /api/delete` body `paths=%2Fdata%2FPS5LM%2Fscratch%2Fmoe-cold-trace.bin` → `{"ok":true,"task_id":…}`.
-The 400 "invalid path" errors came from the query-param form `?path=` — that variant is rejected. The earlier
+`POST /api/delete` body `paths=%2Fdata%2FPS5LM%2Fscratch%2Fmoe-cold-trace.bin` � `{"ok":true,"task_id":&}`.
+The 400 "invalid path" errors came from the query-param form `?path=`  that variant is rejected. The earlier
 quit/syscache 400s were likely the same wrong form (or the degraded-wrapper state noted there); delete is
 reliable on a healthy wrapper. (Working example: `configure-nmin32.js`.)
 
 ---
 
-## k6a — LLAMA_PREAD_THREADS sweep (2026-12-12, env-only, zero rebuild) + GameOS VFS read-path findings
+## k6a  LLAMA_PREAD_THREADS sweep (2026-12-12, env-only, zero rebuild) + GameOS VFS read-path findings
 
 **Bench-read probe findings (this console, GGUF on /data):** (a) cached random reads carry a fixed ~1.4 ms
-per-call overhead at all sizes; (b) 4-thread same-fd convoy collapse at ≥256 KiB (x4: 55–118 MB/s vs x1:
-751–1392 MB/s cached; O_DIRECT random peak ~125 MB/s at 256K x1; 1M x1 O_DIRECT med 2.81 ms, p99 62 ms);
-(c) cold buffered sequential 8 MiB reads hit 1708 MB/s. The cold expert-fill path (~5.7 GiB at 555–605
-MiB/s) issues ~120–165 ~1 MiB preads per layer through the 8-worker pool (`parallel_pread_pool`, n≥4,
-llama-model.cpp:3832–3935) on ONE fd — exactly the convoy regime. `LLAMA_PREAD_THREADS` (read once at
-first pool start, llama-model.cpp:3850–3853, clamped 1..16) is the cheapest probe of pool shape.
+per-call overhead at all sizes; (b) 4-thread same-fd convoy collapse at e256 KiB (x4: 55118 MB/s vs x1:
+7511392 MB/s cached; O_DIRECT random peak ~125 MB/s at 256K x1; 1M x1 O_DIRECT med 2.81 ms, p99 62 ms);
+(c) cold buffered sequential 8 MiB reads hit 1708 MB/s. The cold expert-fill path (~5.7 GiB at 555605
+MiB/s) issues ~120165 ~1 MiB preads per layer through the 8-worker pool (`parallel_pread_pool`, ne4,
+llama-model.cpp:38323935) on ONE fd  exactly the convoy regime. `LLAMA_PREAD_THREADS` (read once at
+first pool start, llama-model.cpp:38503853, clamped 1..16) is the cheapest probe of pool shape.
 
-**Protocol:** `bench/k6a-sweep.js` — configs [8 control, 1, 2, 4] × 2 interleaved rounds, full app restart
+**Protocol:** `bench/k6a-sweep.js`  configs [8 control, 1, 2, 4] � 2 interleaved rounds, full app restart
 per sample, env verified per boot via app.log "env ..." lines, cold fixed 4043-tok prompt TTFT (streaming,
 true TTFT). Prod env restored at end. Results: `bench/k6a-sweep.json` / `.out`.
 
 | N | r1 | r2 | avg | vs control |
 |---|----|----|-----|-----------|
-| 8 (control) | 17359 | 17234 | 17297 | — |
+| 8 (control) | 17359 | 17234 | 17297 |  |
 | 1 | 23710 | 23910 | 23810 | +6513 ms |
 | 2 | 17618 | 17780 | 17699 | +402 ms |
-| **4** | **16034** | **15849** | **15942** | **−1355 ms (−7.8%)** |
+| **4** | **16034** | **15849** | **15942** | **1355 ms (7.8%)** |
 
-Baseline k1 (N=8): 17608/17095 ms (cold report) — the in-sweep control reproduces it (17359/17234).
+Baseline k1 (N=8): 17608/17095 ms (cold report)  the in-sweep control reproduces it (17359/17234).
 **Sweep verdict: N=4 WINS, no distribution overlap** (worst N=4 sample 1.2 s faster than worst control).
 All env_ok flags true (PREAD_THREADS present/absent exactly per config). Mechanism: fewer workers = less
 VFS lock convoy on the single model fd; N=2 under-parallelizes, N=1 serializes. Decode-path risk is low:
-decode fills are typically n<4 → inline path (pool not engaged).
+decode fills are typically n<4 � inline path (pool not engaged).
 
-**k6c offline design analysis (`sim-k6c.js` → `bench/k6c-shape-sim.json`):** MCT1 trace replayed through
+**k6c offline design analysis (`sim-k6c.js` � `bench/k6c-shape-sim.json`):** MCT1 trace replayed through
 plan() reproduces the exact req shapes. V0 (current coalescer) = 14,094 ranges @ 416 KiB avg for the trace
 prompt (the old DUMP's 16,872 was a different prompt). Gap-tolerant span-merge (G = max inter-expert gap):
-G1 calls −22% / bytes ×1.15; G2 −34% / ×1.34; G4 −47% / ×1.65; G∞ −92% / ×10.35 (sparse sweeps read
-near-full tensors; G∞ is whale-only). Whale s2 (the 6 s excess): G2 = calls −64%, bytes ×1.49, avg read
+G1 calls 22% / bytes �1.15; G2 34% / �1.34; G4 47% / �1.65; G 92% / �10.35 (sparse sweeps read
+near-full tensors; G is whale-only). Whale s2 (the 6 s excess): G2 = calls 64%, bytes �1.49, avg read
 ~2.1 MiB. Slot capacity: all variants fit (worst live+padding 82% of group pools; live 6625 < 8262 slots,
 zero evictions preserved). Mirror-slot design fragments (released padding breaks future contiguity;
-unreleased padding overflows g0 5463/4958) → **staging-span design selected**: V0 slot/LRU semantics
+unreleased padding overflows g0 5463/4958) � **staging-span design selected**: V0 slot/LRU semantics
 untouched, padding lives in the staging buffer (chunked), CPU memcpy of needed slices to the host-coherent
-bank, single-fill spans stay direct-to-bank (warm path untouched). Projected gain over N=4: ~+0.8–1.6 s
-(G2), bounded 0–3.7 s. Build decision follows the k6a gate verdict.
+bank, single-fill spans stay direct-to-bank (warm path untouched). Projected gain over N=4: ~+0.81.6 s
+(G2), bounded 03.7 s. Build decision follows the k6a gate verdict.
 
 **API note (rename):** `/api/rename` takes QUERY params (`?path=<file>&name=<newname>`), same-dir only -
 cross-dir fails ("Invalid argument" for both `../` relative and absolute `name=`, and no `dest=`/`to=`
@@ -3278,3 +3278,33 @@ request); a warmup captures 85-91% of it (2026-12-13).**
   future gates: decode floor 44.7 cold / 45.3 hot (baseline -1.0),
   prefill ref 236-342. Artifacts: bench/battery-159-n2-base.json,
   bench/bench-depth-proper-n2-base.json, bench/battery-n2-base.log.
+
+## #162 ladder - Arm 1 (0048): VERDICT - FAIL (depth -50%, MTP acceptance collapse)
+Date: 2026-12-13 22:01. Test title PPSA99593 ('PS5LM APR Uncensored
+IQ2 MTP2 0048', run bec41bdad9033bfe), tree = n2 stack (0001-0109 incl.
+k1, 0049, 0050, dflash tok_embd fix) + 0048 only - first time 0048
+active under MTP n2. Args = in-iq2-b2 (n2 exact), R2 guard tuple.
+- Reconcile: 0048 applied 14/15 files clean; 3 rejects in
+  common/speculative.cpp hand-placed (base deferred-catch-up hooks,
+  draft-mtp greedy_backend + SPC_TRC, set_state 5-member reset).
+- Build: ninja 122/122 edges (libllama +16 KB, libllama-common +21 KB,
+  libserver-context +1.6 KB); eboot 39a33769 (105,508,896 B, +26 KB vs
+  n2). Pack 23,471,081,142 B (480a1cb6, 0 warnings); installed image
+  23,446,552,576 B. Boot: VERDICT ACTIVE 2/2, MTP draft context
+  created, pool free 0.99 GiB @ready.
+- Battery r162-0048 (reg,depth,prefill): reg PASS (391/tools/vision).
+  Depth 40k: cold 23.0 / hot 24.5 tok/s vs floors 44.7 / 45.3 and
+  baseline 45.7 / 46.3 - FAIL by -22.7 / -21.8. Prefill 2.5k 343.5 vs
+  342.4 (flat, cached_n 0). Small-decode 13.7 vs 11.8 (+16%).
+- Cause: MTP acceptance 44/2138 = 2.1% (baseline 66.6%); pos0 41 /
+  pos1 3. Drafts generated (n_max 2) but rejected - draft/target
+  handshake broken. 0048's graph/batch trims real (small-decode +16%)
+  but the MTP collapse halves depth.
+- Suspects: the 3 hand-placed rejects (drifted base: our tree's extra
+  clear_state virtual; deferred-catch-up hooks and set_state reset
+  placed by anchor) vs upstream #162 head 3354cfac.
+- Prod untouched (n2 pinned). Artifacts:
+  bench/battery-159-r162-0048.json,
+  bench/bench-depth-proper-r162-0048.json.
+- Next: arm 2 (+0047, MoE memory/leaks - low odds of repairing
+  handshake) vs diagnose 0048 vs step 3 (0110 prefix cache).
