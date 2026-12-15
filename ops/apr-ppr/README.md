@@ -281,8 +281,9 @@ node ops/apr-ppr/prod.mjs mtp2a2    # switch to the tested A2 rollback
 node ops/apr-ppr/prod.mjs switch    # return to production via launch-apr-production.elf
 ```
 
-`mtp2a2` launches `PPSA99596` via `apr-aa0e7f49da29949c.elf`. A1 (`mtp2a1`)
-and 0110 (`mtp2sc`) are also retained. `rollback` refers to historical G1.
+`mtp2a2` launches `PPSA99596` via `apr-aa0e7f49da29949c.elf`. `rollback`
+refers to historical G1. A1 (`mtp2a1`) and 0110 (`mtp2sc`) are no longer
+installed; their launchers and digests remain pinned for a re-install.
 On the shared `syscache` directory RS selects `13fbb6f378518708` and A2
 selects `932f43631b67f268`. Keep the archived pre-fix A345 test directory
 separate: its incompatible replay files carry the old A2 fingerprint.
