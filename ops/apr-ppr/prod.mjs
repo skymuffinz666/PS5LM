@@ -47,7 +47,7 @@ export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b3447
   // #162 arm A1 test title (PPSA99593): #33784 + #33170 + #34398 on the prod stack.
   [mtp2a1]: '62a7b6288a930ea2',
   [mtp2a2]: 'aa0e7f49da29949c',
-  [mtp2a345]: '85388d506fec348b',
+  [mtp2a345]: 'f353beb41b055303',
   [dflash2]: '881e6f33afa0e520' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
@@ -62,7 +62,7 @@ const launcherHashes = {
   [mtp1]: '95ac6709e8a859c9b92944e2e7442112b9e3eefdef1276273f0a904670bdc524',
   [mtp2a1]: '889e6f7ac5c9213daea6d141704c3571d76dceb94b35f14f6b87cf1e204927be',
   [mtp2a2]: '24de3fc1c24d88f82b98bd61ea2993db88af321a9678e80e05d95dc97cf1b2ef',
-  [mtp2a345]: 'f93486fd02dc1772e337eac3e186f9460f47536e9e24ed746b3ebab003b4b096',
+  [mtp2a345]: 'be3ceb8d073168208df5a182c5b0a7fc67c4e9bbab223ba9870294b5ebe52ae4',
   [dflash2]: '81c437f1bd149ab05c80353727bfeb7bfd55a13537fddd1b02d4ffee8162c30a',
   [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
 };
@@ -211,12 +211,18 @@ async function checkSpecBoot(id) {
 }
 
 async function stop(id) {
-  await checkServer(id);
-  await idleQuiet();
-  await checkServer(id);
+  // a half-dead title (server exited, app stuck) has no :8081 to query; still signal it via the quit file
+  let up = true;
+  try {
+    await checkServer(id);
+    await idleQuiet();
+    await checkServer(id);
+  } catch { up = false; }
   const name = id === G1 ? 'quit' : 'apr-quit';
-  const m = await metrics();
-  assert.ok(m.processing === '0' && m.deferred === '0', 'Server became busy');
+  if (up) {
+    const m = await metrics();
+    assert.ok(m.processing === '0' && m.deferred === '0', 'Server became busy');
+  }
   await post('text/create?path=' + enc(root) + '&name=' + name, {});
   assert.ok(await waitFor(async () => !await activeTitle() && !await healthy(), 120), `Title did not exit via ${name}`);
   await delay(3000);
