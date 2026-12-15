@@ -1,5 +1,5 @@
 // The IQ2 APR packages share one /v1/models ID; IQ3, IQ4, IQ4NL, IQ1S and IQ1M differ. Check the live sandbox.
-// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup|original|huihui|iq3|iq4|iq4nl|iq1s|iq1m|mtp2|mtp2sc|mtp2a1|mtp2a2|mtp1|dflash2
+// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup|original|huihui|iq3|iq4|iq4nl|iq1s|iq1m|mtp2|mtp2sc|mtp2a1|mtp2a2|mtp2a345|mtp1|dflash2
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -10,7 +10,8 @@ const root = '/data/PS5LM';
 const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581', iq3 = 'PPSA99582',
   iq4 = 'PPSA99583', iq4nl = 'PPSA99584', iq1s = 'PPSA99585', iq1m = 'PPSA99586';
 export const dflash2 = 'PPSA99590', mtp1 = 'PPSA99591', mtp2 = 'PPSA99592',
-  mtp2sc = 'PPSA99594', mtp2a1 = 'PPSA99593', mtp2a2 = 'PPSA99596';
+  mtp2sc = 'PPSA99594', mtp2a1 = 'PPSA99593', mtp2a2 = 'PPSA99596',
+  mtp2a345 = 'PPSA99597';
 // mtp2a2 (PPSA99596): A2 wave — p33000 + b33382 + b33704 + a30738 + p34371 +
 // a30190 on the prod stack (reconciled with bias_bins stripped, GQA_TOK = spec
 // const 16). Production since 2026-12-15 1:5x AM: gate PASS (fresh-boot hot
@@ -20,6 +21,9 @@ export const dflash2 = 'PPSA99590', mtp1 = 'PPSA99591', mtp2 = 'PPSA99592',
 // dequant_transpose dispatch vs the unified 3-binding shader); fixed with a
 // q_buf third descriptor. launch-apr-production.elf carries the mtp2a2
 // launcher (status.elf of build-iq2-a2b, 24de3fc1...).
+// mtp2a345 (PPSA99597): A345 combined wave — A3 QSA rows fusion + A4 GDN
+// replay + A5 moe-cache O_DIRECT (9 PRs, master 17cc84664 tip) on the prod
+// stack; gate vs A2 (decode 47.7/48.0, prefill 355, fill 306.7) pending.
 // n2 (PPSA99592, MTP n2 R2) was production 2026-12-13: back-to-back
 // battery winner (54.7 tok/s steady vs n1 48.7, stable 44.3, dflash2 28.2).
 // mtp2sc (PPSA99594, MTP n2 + 0110 sys-cache restore guards + --sys-cache-dir)
@@ -43,6 +47,7 @@ export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b3447
   // #162 arm A1 test title (PPSA99593): #33784 + #33170 + #34398 on the prod stack.
   [mtp2a1]: '62a7b6288a930ea2',
   [mtp2a2]: 'aa0e7f49da29949c',
+  [mtp2a345]: 'FILL-RUN',
   [dflash2]: '881e6f33afa0e520' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
@@ -57,6 +62,7 @@ const launcherHashes = {
   [mtp1]: '95ac6709e8a859c9b92944e2e7442112b9e3eefdef1276273f0a904670bdc524',
   [mtp2a1]: '889e6f7ac5c9213daea6d141704c3571d76dceb94b35f14f6b87cf1e204927be',
   [mtp2a2]: '24de3fc1c24d88f82b98bd61ea2993db88af321a9678e80e05d95dc97cf1b2ef',
+  [mtp2a345]: 'FILL-LAUNCH',
   [dflash2]: '81c437f1bd149ab05c80353727bfeb7bfd55a13537fddd1b02d4ffee8162c30a',
   [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
 };
@@ -70,7 +76,8 @@ const installedSizes = { [original]: 23446552576, [huihui]: 23446552576,
   [iq3]: 28775153664, [iq4]: 32089833472, [iq4nl]: 33131397120,
   [iq1s]: 21321482240, [iq1m]: 22396469248,
   [mtp2]: 23446552576, [mtp1]: 23446552576, [dflash2]: 23446552576,
-  [mtp2sc]: 23446552576, [mtp2a1]: 23446552576, [mtp2a2]: 23446683648 };const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
+  [mtp2sc]: 23446552576, [mtp2a1]: 23446552576, [mtp2a2]: 23446683648,
+  [mtp2a345]: 23446683648 };const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
 const enc = encodeURIComponent;
 
 // Boot warmup (lever #5, upstream-watch.md): the first request after boot pays a
@@ -190,7 +197,7 @@ async function checkSpecBoot(id) {
   const args = boot.split(/\r?\n/).filter(l => l.includes('ps5lm-app: arg ')).map(l => l.split('ps5lm-app: arg ')[1]);
   const value = flag => args[args.lastIndexOf(flag) + 1];
   assert.equal(value('--moe-cache-mib'), '5888');
-  assert.equal(value('--spec-draft-n-max'), id === mtp1 ? '1' : (id === mtp2 || id === mtp2sc || id === mtp2a1 || id === mtp2a2) ? '2' : '7');
+  assert.equal(value('--spec-draft-n-max'), id === mtp1 ? '1' : (id === mtp2 || id === mtp2sc || id === mtp2a1 || id === mtp2a2 || id === mtp2a345) ? '2' : '7');
   if (id === dflash2) {
     assert.ok(boot.includes('dense block draft: moe_stream=0 (target=1)'), 'Missing draft-only streaming fix');
     assert.ok(boot.includes("adding speculative implementation 'draft-dflash2'"), 'DFlash2 did not initialize');
@@ -258,7 +265,7 @@ export async function activate(id, { restart = false, warm = true, switchTitle =
     assert.ok(await waitFor(healthy, 125), `${id} did not become ready`);
   }
   await checkServer(id);
-  if ([dflash2, mtp1, mtp2, mtp2sc, mtp2a1, mtp2a2].includes(id)) await checkSpecBoot(id);
+  if ([dflash2, mtp1, mtp2, mtp2sc, mtp2a1, mtp2a2, mtp2a345].includes(id)) await checkSpecBoot(id);
   console.log(id, running ? 'already running' : 'ready');
   if (warm && id !== G1) return warmupApr();
 }
@@ -291,6 +298,7 @@ if (import.meta.main) {
   else if (action === 'mtp2sc') await activate(mtp2sc);
   else if (action === 'mtp2a1') await activate(mtp2a1);
   else if (action === 'mtp2a2') await activate(mtp2a2);
+  else if (action === 'mtp2a345') await activate(mtp2a345);
   else if (action === 'mtp1') await activate(mtp1);
   else if (action === 'dflash2') await activate(dflash2);
   else if (action === 'rollback') await activate(G1);
@@ -300,6 +308,6 @@ if (import.meta.main) {
     if (action === 'stop') await stop(id);
     else { await checkServer(id); await warmupApr(true); }
   } else {
-    throw Error('Expected status, start, stop, rollback, warmup, switch, original, huihui, iq3, iq4, iq4nl, iq1s, iq1m, mtp2, mtp2sc, mtp2a1, mtp1 or dflash2');
+    throw Error('Expected status, start, stop, rollback, warmup, switch, original, huihui, iq3, iq4, iq4nl, iq1s, iq1m, mtp2, mtp2sc, mtp2a1, mtp2a345, mtp1 or dflash2');
   }
 }
