@@ -3558,3 +3558,32 @@ Date: 2026-12-14 8:49 PM (user: updates? ps5 running inference - health check on
 - Console: health only, no tests/benches while inference is running.
   llama-server :8081/health 200 {"status":"ok"}; manager :8888 alive
   (env.txt read); nothing written.
+
+## Goal 2026-12-14: faster prefill + decode, hardware maxed; batch-A staging probe
+Date: 2026-12-14 9:10 PM (user: goal is to increase inference by speeding up prefill and decode while maxing out the hardware).
+- Goal pinned: lift prefill (344.8 t/s baseline) and decode (46.0 avg
+  depth band) inside the fixed envelope (IQ2_XXS body + F16 mmproj,
+  ctk q8_0 / ctv q4_0, moe-cache 5888, pool gate >=0.75 GiB, MTP own
+  heads, screen already off). Console is inference-running -> no tests;
+  staging is PC-side only, nothing touched on PS5.
+- WSL staging /home/skylar/PS5LM/stage-batchA: 16 patches fetched and
+  git apply --check run vs the tree at d2bceda3d + full stack (84 dirty
+  files). CLEAN: a33784 (#33784 GCN large tile, IQ2_XXS/RADV) - arm-A
+  headliner, applies as-is; b34647 (#34647 Hadamard-folded enable for
+  Qwen4-Exp, 2-line src/llama-model.cpp: arch allowlist + attn_qkv_gate
+  kind) - quality lever, inert unless the GGUF carries folded metadata.
+  CONFLICTS (manual reconcile expected, like 0047-0050): a34398 (10
+  hunks/4 files), a33170 (3/1, topk_moe.comp), a30738 (6/4),
+  a33698 (21/8), a33963 (32/14; moe-cache series, sequential deps),
+  a30190 (41/14; FA tile fold), b33704 (4/4), b33382 (3/2),
+  b34164 (16/6), b34421 (31/7), b33007 (27/9), b33172 (107/20),
+  b31669 (200/8), b32721 (21/6).
+- Queue: arm A1 = #33784 + reconciled #33170 + #34398 (+ #30738/#30190)
+  -> one build in WSL -> gate when console idle (fresh baseline first);
+  then batch B (QSA row-lists #33007+#33172+#34421, GDN), #34647 only if
+  the folded-weight GGUF question resolves yes, SYS_CKPT_MIN args lever.
+- Hardware-max inventory: already banked = screen off, compact kpool,
+  pool 0.98-1.00 GiB, IQ2 body, q8_0/q4_0 KV, 5888 MoE cache + 4 pread
+  threads + span gap; live limits = GCN MMQ occupancy (#33784), sync +
+  realloc (#34398/#33963), SSD miss-read tax 555 MiB/s (#33698), QSA
+  attention scaling with total cache (#33007), router reg spill (#33170).
