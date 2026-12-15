@@ -292,7 +292,7 @@ export async function activate(id, { restart = false, warm = true, switchTitle =
         const app = JSON.parse(await text(`/user/app/${id}/app.json`));
         assert.equal(app.pieces?.[0]?.url, `/user/data/PS5LM/apr-${aprRuns[id]}.pkg`, 'Unexpected A345 build');
         const pinned = { [mtp2a345]: '8173774EE8193DD9E5FA4C40D258C55F22B2DECF3FE6E1F269594A062088C90C',
-          [mtp2a345ov]: '0C284E35FC2E9C9BB8BCBE1BBE64C240346C4CCCCEEB0481590B6577CD8177DD' };
+          [mtp2a345ov]: 'EF50F33C8BEB4909EA649AE67168F75B66EB0CF61E526FEB7CD3393072080B53' };
         assert.equal(app.packageDigest, pinned[id], 'Unexpected A345 package digest');
       }
       const { entries } = await get('list?path=' + enc(`/user/app/${id}`));
