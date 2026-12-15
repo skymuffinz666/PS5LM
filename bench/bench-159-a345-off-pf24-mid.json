@@ -1,0 +1,29 @@
+{
+ "label": "a345-off-pf24-mid",
+ "mode": "full",
+ "system_chars": 33633,
+ "A": {
+  "wall_s": 0.7,
+  "prompt_n": 13,
+  "cached_n": 5919,
+  "prefill_tok_s": 23.1,
+  "ttft_ms": 563.815,
+  "content": "Ok."
+ },
+ "B": {
+  "wall_s": 0.5,
+  "prompt_n": 13,
+  "cached_n": 5919,
+  "prefill_tok_s": 40.6,
+  "ttft_ms": 320.169,
+  "content": "Ready. How can I help you today"
+ },
+ "C": {
+  "wall_s": 0.5,
+  "prompt_n": 13,
+  "cached_n": 5919,
+  "prefill_tok_s": 40.4,
+  "ttft_ms": 322.177,
+  "content": "I'm ready. What would you like"
+ }
+}
