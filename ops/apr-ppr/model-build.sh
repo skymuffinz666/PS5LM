@@ -32,6 +32,7 @@ case "$id" in
     PPSA99593) name="PS5LM APR Uncensored IQ2 MTP2 A1" ;;
     PPSA99594) name="PS5LM APR Uncensored IQ2 MTP2 0110" ;;
     PPSA99595) name="PS5LM APR Uncensored IQ2 MTP2 A2" ;;
+    PPSA99596) name="PS5LM APR Uncensored IQ2 MTP2 A2" ;;
     *) echo "Unexpected APR model title: $id" >&2; exit 1 ;;
 esac
 run=$(openssl rand -hex 8)
@@ -107,7 +108,7 @@ if "--spec-type\ndraft-dflash2\n" in args:
         // per-seq output positions:''')
     (work / "speculative.cpp").write_text(spec)
     compile_private("common/CMakeFiles/llama-common.dir/speculative.cpp.o")
-if tid in ("PPSA99591", "PPSA99592", "PPSA99593", "PPSA99594", "PPSA99595"):
+if tid in ("PPSA99591", "PPSA99592", "PPSA99593", "PPSA99594", "PPSA99595", "PPSA99596"):
     # The prompt batch is already populated here. An optional snapshot
     # must not release the slot before slot_batched is assigned.
     server = (root / "third_party/llama.cpp/tools/server/server-context.cpp").read_text()

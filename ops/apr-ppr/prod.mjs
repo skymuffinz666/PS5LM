@@ -10,10 +10,12 @@ const root = '/data/PS5LM';
 const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581', iq3 = 'PPSA99582',
   iq4 = 'PPSA99583', iq4nl = 'PPSA99584', iq1s = 'PPSA99585', iq1m = 'PPSA99586';
 export const dflash2 = 'PPSA99590', mtp1 = 'PPSA99591', mtp2 = 'PPSA99592',
-  mtp2sc = 'PPSA99594', mtp2a1 = 'PPSA99593', mtp2a2 = 'PPSA99595';
-// mtp2a2 (PPSA99595): A2 wave — p33000 + b33382 + b33704 + a30738 + p34371 +
+  mtp2sc = 'PPSA99594', mtp2a1 = 'PPSA99593', mtp2a2 = 'PPSA99596';
+// mtp2a2 (PPSA99596): A2 wave — p33000 + b33382 + b33704 + a30738 + p34371 +
 // a30190 on the prod stack (reconciled with bias_bins stripped, GQA_TOK = spec
-// const 16). Gate arm; promotion pending.
+// const 16). Gate arm; promotion pending. PPSA99595 was the first A2 pack -
+// crashed at first FA dispatch (stale 2-buffer dequant_transpose dispatch vs
+// the unified 3-binding shader); fixed with a q_buf third descriptor.
 // n2 (PPSA99592, MTP n2 R2) was production 2026-12-13: back-to-back
 // battery winner (54.7 tok/s steady vs n1 48.7, stable 44.3, dflash2 28.2).
 // mtp2sc (PPSA99594, MTP n2 + 0110 sys-cache restore guards + --sys-cache-dir)
@@ -37,7 +39,7 @@ export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b3447
   [mtp2sc]: 'a9ca96b187cc0091',
   // #162 arm A1 test title (PPSA99593): #33784 + #33170 + #34398 on the prod stack.
   [mtp2a1]: '62a7b6288a930ea2',
-  [mtp2a2]: '90c3334d2de4bab9',
+  [mtp2a2]: 'aa0e7f49da29949c',
   [dflash2]: '881e6f33afa0e520' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
@@ -51,7 +53,7 @@ const launcherHashes = {
   [mtp2sc]: 'e0b0686996cf344665b438895596e268594ce8f811cceebbbfd8a47f54806db3',
   [mtp1]: '95ac6709e8a859c9b92944e2e7442112b9e3eefdef1276273f0a904670bdc524',
   [mtp2a1]: '889e6f7ac5c9213daea6d141704c3571d76dceb94b35f14f6b87cf1e204927be',
-  [mtp2a2]: 'cc6ae23c67c6416ee6741bbaef288a9a2878e28066453839ab4e640bbcf0a659',
+  [mtp2a2]: '24de3fc1c24d88f82b98bd61ea2993db88af321a9678e80e05d95dc97cf1b2ef',
   [dflash2]: '81c437f1bd149ab05c80353727bfeb7bfd55a13537fddd1b02d4ffee8162c30a',
   [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
 };
@@ -65,8 +67,7 @@ const installedSizes = { [original]: 23446552576, [huihui]: 23446552576,
   [iq3]: 28775153664, [iq4]: 32089833472, [iq4nl]: 33131397120,
   [iq1s]: 21321482240, [iq1m]: 22396469248,
   [mtp2]: 23446552576, [mtp1]: 23446552576, [dflash2]: 23446552576,
-  [mtp2sc]: 23446552576, [mtp2a1]: 23446552576, [mtp2a2]: 23446552576 };
-const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
+  [mtp2sc]: 23446552576, [mtp2a1]: 23446552576, [mtp2a2]: 23446683648 };const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
 const enc = encodeURIComponent;
 
 // Boot warmup (lever #5, upstream-watch.md): the first request after boot pays a
