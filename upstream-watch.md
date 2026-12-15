@@ -3542,3 +3542,19 @@ Date: 2026-12-14 3:52 PM (user: screen has been off the entire project).
   non-# line - no last-line drop in the app loader. The Dec 11 06:25
   "env loader drops the LAST line" gotcha lives in the write path that
   produced the file, not in the app. env.txt lines on disk all apply.
+
+## Updates 2026-12-14 8:49 PM: upstream batch (#34647 Hadamard Qwen4-Exp), repo #153, health-only check
+Date: 2026-12-14 8:49 PM (user: updates? ps5 running inference - health check only).
+- Upstream llama.cpp: 12 commits since Dec 14 21:10 UTC; master ca230f75
+  -> 60882b9e5f -> 0da2b846c5 (Dec 15 01:39 UTC). Watch items: #34647
+  llama: enable Hadamard-folded weights for Qwen4-Exp (Dec 15 01:05
+  UTC) - new arch-family lever, evaluate; #34431 erf GELU Spark/DFlash
+  (draft-mtp unaffected); #34732 HIP RDNA2 MMVQ 2-8 col (HIP only, we
+  run Vulkan/RADV); rest CI/opencl/mtmd/CUDA/hrx N/A.
+- Repo cobanov/PS5LM: 1 new comment - #153 funkypickledpickle
+  (Dec 14 22:35 UTC): Ubuntu build won't start, asks cobanov to post a
+  recent working build. Not PS5-runtime relevant. No PR movement:
+  #159 static (Dec 12), #165/#166 open ours, #154 unchanged.
+- Console: health only, no tests/benches while inference is running.
+  llama-server :8081/health 200 {"status":"ok"}; manager :8888 alive
+  (env.txt read); nothing written.
