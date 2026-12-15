@@ -1,0 +1,13 @@
+{
+ "label": "a345-rs-rollback",
+ "mode": "b",
+ "system_chars": 33633,
+ "B": {
+  "wall_s": 1.9,
+  "prompt_n": 13,
+  "cached_n": 5919,
+  "prefill_tok_s": 15.4,
+  "ttft_ms": 841.883,
+  "content": "Ready! How can I help you today"
+ }
+}
