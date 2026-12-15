@@ -77,7 +77,7 @@ const installedSizes = { [original]: 23446552576, [huihui]: 23446552576,
   [iq1s]: 21321482240, [iq1m]: 22396469248,
   [mtp2]: 23446552576, [mtp1]: 23446552576, [dflash2]: 23446552576,
   [mtp2sc]: 23446552576, [mtp2a1]: 23446552576, [mtp2a2]: 23446683648,
-  [mtp2a345]: 23446683648 };const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
+  [mtp2a345]: 23419092992 };const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
 const enc = encodeURIComponent;
 
 // Boot warmup (lever #5, upstream-watch.md): the first request after boot pays a
