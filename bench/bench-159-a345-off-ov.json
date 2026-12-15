@@ -1,0 +1,29 @@
+{
+ "label": "a345-off-ov",
+ "mode": "full",
+ "system_chars": 33633,
+ "A": {
+  "wall_s": 20.1,
+  "prompt_n": 5932,
+  "cached_n": 0,
+  "prefill_tok_s": 296.1,
+  "ttft_ms": 20032.112,
+  "content": "Ok."
+ },
+ "B": {
+  "wall_s": 0.5,
+  "prompt_n": 13,
+  "cached_n": 5919,
+  "prefill_tok_s": 40.4,
+  "ttft_ms": 321.706,
+  "content": "Ready. How can I help you today"
+ },
+ "C": {
+  "wall_s": 0.5,
+  "prompt_n": 13,
+  "cached_n": 5919,
+  "prefill_tok_s": 41.5,
+  "ttft_ms": 313.284,
+  "content": "I'm ready. What would you like"
+ }
+}
