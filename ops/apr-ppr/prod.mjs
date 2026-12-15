@@ -29,6 +29,11 @@ export const dflash2 = 'PPSA99590', mtp1 = 'PPSA99591', mtp2 = 'PPSA99592',
 // baseline, flat vs 344.8 ref; fresh-boot cold dip matched by a fresh
 // prod control at 40.5; reg PASS; pool 1.00). PPSA99594 stays installed
 // as rollback.
+// thin (PPSA99599) 2026-12-15: the fast-iteration title. Same A345-RS code as
+// production, but the pkg ships only eboot/args/assets (~82 MB) and the model
+// streams from the shared /data/PS5LM/models/. Raw /data files are APR-resolvable
+// but NOT DMA-mappable (errno 25), so thin always runs the pread path - compare
+// its prefill/decode against the APR production pins, not expecting APR rates.
 const production = mtp2a345;
 export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec',
   [iq3]: '3077b023c6bcef5b', [iq4]: '7c8f27a8727f96ef', [iq4nl]: '1e6aeb1f0396f353',
