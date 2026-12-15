@@ -1,0 +1,28 @@
+{
+ "label": "a345-off-rs",
+ "avg": 52.2,
+ "samples": [
+  {
+   "sample": "cold",
+   "prompt_n": 40030,
+   "cached_n": 0,
+   "prefill_tok_s": 303.6,
+   "decode_tok_s": 47.6,
+   "decoded_n": 512,
+   "draft_n": 468,
+   "draft_n_accepted": 277,
+   "content_head": "# How NVMe Solid-State Drives Work: From"
+  },
+  {
+   "sample": "hot",
+   "prompt_n": 4,
+   "cached_n": 40026,
+   "prefill_tok_s": 18.4,
+   "decode_tok_s": 56.8,
+   "decoded_n": 512,
+   "draft_n": 468,
+   "draft_n_accepted": 277,
+   "content_head": "# How NVMe Solid-State Drives Work: From"
+  }
+ ]
+}
