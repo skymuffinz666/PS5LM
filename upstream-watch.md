@@ -3624,7 +3624,7 @@ Date: 2026-12-15 12:33 AM (UTC Dec 15 07:33). User: promote A1 to prod.
 
 
 ## Survey of all queued patches: 20 PRs mapped, 4 prereqs newly fetched, wave plan A2-A5
-Date: 2026-12-14 5 PM:39 PM (UTC 12-15 07:39). User: look into all of them.
+Date: 2026-12-15 12:39 AM (UTC Dec 15 07:39). User: look into all of them.
 - Tree facts: base d2bceda3d (2026-11-23, #32799); ALL 20 PRs are post-base (git log --grep over committed history); A1 edits (#33784/#33170/#34398) are uncommitted working-tree changes; the staged .chk files predate A1, so git apply --check was re-run against the CURRENT tree for every patch.
 - Newly fetched into WSL stage-batchA (p*.patch + .chk): #33000 ggml internal-ops core (7 files +128; fun==NULL custom nodes = backend internal ops; CPU implements all it knows -> fallback exists; 2 conflicts), #33600 CUDA internal ops (3 files +89; CLEAN; needed for a33963/b33007 CUDA file layout), #34371 vulkan unified dequant+transpose fast path (2 commits, 15 files; 6 conflicts; creates dequant_transpose.comp that b34421 edits), #32916 vulkan SSM_SCAN opts + coopmat2 (8 files; 6 conflicts; new ssm_scan_cm2/prefill shaders).
 - b34647 Hadamard: applies CLEAN (2 lines) but is a NO-OP on the current GGUF: no prism.hadamard.* metadata in either shard (first-4MB scan; GGUF KV metadata lives at file head). Parked until a folded-weights GGUF exists.
