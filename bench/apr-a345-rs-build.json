@@ -1,0 +1,47 @@
+{
+  "title": "PPSA99597",
+  "run": "7f5bea8761b9c108",
+  "overlay": {
+    "bytes": 1032459,
+    "sha256": "ee3d72011e62b9a9fbd95570fcfb47b837c3aae31de8d84326adc7358fc7d630"
+  },
+  "launcher": {
+    "bytes": 110312,
+    "sha256": "3fa04b8a1baf683dbf5f6fd0bbd288a022f361bf7d91bfc03f062ee48991f0d0"
+  },
+  "eboot": {
+    "bytes": 78087456,
+    "sha256": "577ba929728a89299a81758bfd7489518596ab967c57b1f259bdeeaeb21da5a7"
+  },
+  "args": {
+    "bytes": 431,
+    "sha256": "b79d8c9e33dd334a6d955901da19f523ade2fd34eaddd0bfd60f787c36a28fa1"
+  },
+  "models": [
+    {
+      "file": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+      "size": 11876524128,
+      "sha256": "471d06abd0faea21d9930204739de15d023ddda265b83940dc44ef61e2ddac38"
+    },
+    {
+      "file": "Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf",
+      "size": 11520258240,
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    }
+  ],
+  "package": {
+    "file": "UP9000-PPSA99597_00-PS5LMAPRMODEL001-A0100-V0100.pkg",
+    "bytes": 23443592858,
+    "sha256": "0a37f28925adee2224278525df8a4eb5d314b44b5d3f4342d1c600297bd7c08a",
+    "outerBlocksVerified": 357167,
+    "napsChunksDecoded": 89619,
+    "filesDecoded": 27
+  },
+  "install": {
+    "check": "metadata-only",
+    "bytes": 23419092992,
+    "source": "/user/data/PS5LM/apr-7f5bea8761b9c108.pkg",
+    "expectedSha256": "4d3c450142c287a38bc32ee8ff9c35329c67c09a16340c26da6be9af2eb7b27b",
+    "packageDigest": "8173774EE8193DD9E5FA4C40D258C55F22B2DECF3FE6E1F269594A062088C90C"
+  }
+}
