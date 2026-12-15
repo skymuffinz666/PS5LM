@@ -130,7 +130,9 @@ async function checkInstallTarget() {
     const storage = (await get('space')).spaces.find(e => e.path === '/data');
     assert.ok(storage.available && storage.free > 2 * pkgSize + 5e9, 'Insufficient free space');
   }
-  const dirs = ['/data/homebrew', '/mnt/sandbox'];
+  // A crashed launch can leave a stale /mnt/sandbox/<title>_000 FUSE mount
+  // behind. It does not block the installer, so only probes need the check.
+  const dirs = model ? ['/data/homebrew'] : ['/data/homebrew', '/mnt/sandbox'];
   if (!replace) dirs.push('/user/app', '/user/appmeta');
   for (const entries of await Promise.all(dirs.map(list)))
     assert.ok(!entries.some(e => e.name.startsWith(title)), `${title} already present`);
