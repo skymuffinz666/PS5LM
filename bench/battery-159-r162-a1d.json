@@ -1,0 +1,39 @@
+{
+ "label": "r162-a1d",
+ "started_utc": "2026-12-15T07:07:40.229Z",
+ "phases": [
+  "prefill",
+  "depth"
+ ],
+ "n_ctx": 69632,
+ "build_info": "b12641-d2bceda3d",
+ "prefill": {
+  "prefill_tok_s": 330.3,
+  "prefill_n": 2532,
+  "cached_n": 0,
+  "small_decode_tok_s": 11.3
+ },
+ "depth": {
+  "status": "done"
+ },
+ "metrics": {
+  "prompt_tokens_total": 125947,
+  "prompt_tokens_cached_total": 200130,
+  "prompt_seconds_total": 534.196,
+  "tokens_predicted_total": 4202,
+  "tokens_predicted_seconds_total": 89.5185,
+  "n_decode_total": 2233,
+  "n_tokens_max": 40541,
+  "spec_decode_num_draft_tokens_total": 3903,
+  "spec_decode_num_accepted_tokens_total": 2230,
+  "spec_decode_num_drafts_total": 1955,
+  "prompt_tokens_seconds": 0,
+  "predicted_tokens_seconds": 50.2029,
+  "requests_processing": 0,
+  "requests_deferred": 0,
+  "n_busy_slots_per_decode": 1,
+  "spec_decode_num_accepted_tokens_per_pos_total{position=\"0\"}": 1372,
+  "spec_decode_num_accepted_tokens_per_pos_total{position=\"1\"}": 858
+ },
+ "finished_utc": "2026-12-15T07:11:01.556Z"
+}

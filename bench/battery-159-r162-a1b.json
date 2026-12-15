@@ -1,0 +1,16 @@
+{
+ "label": "r162-a1b",
+ "started_utc": "2026-12-15T07:03:07.014Z",
+ "phases": [
+  "depth"
+ ],
+ "n_ctx": 69632,
+ "build_info": "b12641-d2bceda3d",
+ "depth": {
+  "status": "done"
+ },
+ "metrics": {
+  "error": "fetch failed"
+ },
+ "finished_utc": "2026-12-15T07:06:19.392Z"
+}

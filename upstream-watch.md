@@ -3601,3 +3601,14 @@ Date: 2026-12-14 11:39 PM (UTC Dec 15 06:39). Test title PPSA99593 (run 62a7b628
   Artifacts: bench/battery-159-a1-base.json, bench/bench-depth-proper-a1-base.json, bench/battery-a1-base.log.
 - Console stage PPSA99593 (23.47 GB pkg + launcher) complete (exit 0); install in progress; prod still PPSA99594 running untouched.
 
+
+## Arm A1 (#33784+#33170+#34398) gate: VERDICT - PASS (no regression; steady decode +3-4, prefill +5%; fresh-boot parity)
+Date: 2026-12-15 12:21 AM (UTC Dec 15 07:21). Test title PPSA99593 (run 62a7b6288a930ea2, launcher 889e6f7a..., installed 23,446,552,576 B sha 755cccf1...) installed side by side; prod PPSA99594 untouched until the final switch-back (now re-booted fresh).
+- r162-a1 (fresh boot): reg PASS (391/get_weather/Red, Green); depth 40k cold 41.5 / hot 46.0 (avg 43.8); prefill 2.5k 344.0 (cached_n 0) vs fresh baseline 327.4; fill cold 237.0 vs 224.5; small-decode 11.7.
+- Confirmations: r162-a1b cold 48.2 / hot 48.4 (avg 48.3, full prefill, mid-session); r162-a1c cold cached-contaminated (prompt_n 4) 47.8/50.3; r162-a1d (prefill,depth) cold 47.4 / hot 50.2 (avg 48.8), prefill 330.3; r162-a1e (fresh boot) cold 40.5 / hot 48.9 (avg 44.7).
+- Fresh prod controls: prod-fresh (fresh boot) cold 40.5 / hot 49.0 (avg 44.8) - IDENTICAL to A1 fresh 40.5/48.9: the first-boot cold-decode dip is a universal fresh-boot property, not an A1 regression. prod-2nd (mid-session) 49.9/50.7 (cold cached 40026).
+- Verdict: no regression on matched conditions. Steady-state decode A1 47.4-48.2 cold / 48.4-50.3 hot vs baseline 44.2/47.9 (avg +2.3 to +2.8); prefill +5% steady (344.0/330.3 vs 327.4; fill 237.0-249.6 vs 224.5), flat vs the 344.8 all-time ref. First-battery cold 41.5 below the 44.7 floor is the fresh-boot dip (prod matched 40.5); hot 46.0 > 45.3 floor; 0110 precedent accepts cold below floor when hot above and avg at baseline.
+- Acceptance band: A1 267-279 / 463-489 (54.8-60.3%) vs baseline 57.5-58.4% - normal deep-context variance. Pool free 1.00 GiB (A1) / 0.98 (prod), both >= 0.75 floor.
+- Console state: PPSA99594 running (production, fresh boot), PPSA99593 installed alongside; /data free 237.1 GiB. Promotion decision pending.
+- Artifacts: bench/battery-159-{a1-base,r162-a1,r162-a1b,r162-a1c,r162-a1d,r162-a1e,prod-fresh,prod-2nd}.json + bench/bench-depth-proper-{a1-base,r162-a1,r162-a1b,r162-a1c,r162-a1d,r162-a1e,prod-fresh,prod-2nd}.json (logs untracked).
+
