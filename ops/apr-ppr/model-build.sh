@@ -29,7 +29,7 @@ case "$id" in
     PPSA99590) name="PS5LM APR Uncensored IQ2 DFLASH2 R2" ;;
     PPSA99591) name="PS5LM APR Uncensored IQ2 MTP1 R2" ;;
     PPSA99592) name="PS5LM APR Uncensored IQ2 MTP2 R2" ;;
-    PPSA99593) name="PS5LM APR Uncensored IQ2 MTP2 0048" ;;
+    PPSA99593) name="PS5LM APR Uncensored IQ2 MTP2 A1" ;;
     PPSA99594) name="PS5LM APR Uncensored IQ2 MTP2 0110" ;;
     *) echo "Unexpected APR model title: $id" >&2; exit 1 ;;
 esac

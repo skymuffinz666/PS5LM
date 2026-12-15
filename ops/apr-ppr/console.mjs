@@ -34,7 +34,7 @@ const titleName = { PPSA99579: 'PS5LM APR Probe', PPSA99580: 'PS5LM APR Test',
   PPSA99590: 'PS5LM APR Uncensored IQ2 DFLASH2 R2',
   PPSA99591: 'PS5LM APR Uncensored IQ2 MTP1 R2',
   PPSA99592: 'PS5LM APR Uncensored IQ2 MTP2 R2',
-  PPSA99593: 'PS5LM APR Uncensored IQ2 MTP2 0048',
+  PPSA99593: 'PS5LM APR Uncensored IQ2 MTP2 A1',
   PPSA99594: 'PS5LM APR Uncensored IQ2 MTP2 0110' }[title];
 assert.equal(manifest.contentId, content);
 assert.equal(manifest.localizedParameters['en-US'].titleName, titleName);

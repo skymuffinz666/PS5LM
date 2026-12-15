@@ -3587,3 +3587,17 @@ Date: 2026-12-14 9:10 PM (user: goal is to increase inference by speeding up pre
   threads + span gap; live limits = GCN MMQ occupancy (#33784), sync +
   realloc (#34398/#33963), SSD miss-read tax 555 MiB/s (#33698), QSA
   attention scaling with total cache (#33007), router reg spill (#33170).
+
+## Arm A1 (#33784+#33170+#34398) - build, pack, fresh baseline, stage
+Date: 2026-12-14 11:39 PM (UTC Dec 15 06:39). Test title PPSA99593 (run 62a7b6288a930ea2).
+- Staging: arm A1 on the prod stack (d2bceda3d + 0001-0110 incl. k1=0109, 0110 sys-cache, 0049/0050, dflash tok_embd fix) = one build; backups stage-batchA/backup-pre-a1/; reconcile note RECONCILE-A1.md.
+  #33784 applied clean (RADV eMesaRadv + AMD_GCN 128x128 large tile list incl IQ2_XXS; hunk offsets +25/-18/-133).
+  #33170 hand-reconciled in topk_moe.comp (register bounds experts_per_thread*WARP_SIZE, -INFINITY inits; hunks 1+3 landed via --reject).
+  #34398 hand-reconciled in ggml-backend.cpp/h + llama-context.h (set_graph_size/fit_graph merged with PS5 lazy backend_ids_capacity + 512 split cap; can_reuse drops max_nodes; tests/test-alloc.cpp skipped - test-only).
+- Build (WSL build-a1.log): stamp refreshed 58 patches; 163 edges built; topk_moe.comp shader regenerated at [24/163]; eboot.elf 106,781,184 B sha 82a894fa...; title app eboot 105,454,928 B sha 9eeeaa5f...; eboot-ppr 105,455,184 B sha f53878f8...
+  Per-title relink model-build.sh -> ops/mtp-abc/build-iq2-a1 PPSA99593 'PS5LM APR Uncensored IQ2 MTP2 A1': src/eboot.bin 105,455,936 B sha 0b0cf09816dfec84...; status.elf 110,312 B sha 889e6f7ac5c9213d...; args = in-iq2-b3 (prod exact: -c 69632, q8_0/q4_0, moe-cache 5888, draft-mtp n-max 2, sys-cache-dir).
+- Pack: UP9000-PPSA99593_00-PS5LMAPRMODEL001-A0100-V0100.pkg 23,471,081,142 B sha ea447bad..., warnings 0; round-trip verified eboot.bin 105,455,944 B (+8 trailer align), libc.prx, apr-args.txt 431 B, both IQ2_XXS shards (11876524128/11520258240), 357585 outer blocks, 89724 chunks, 27 files; installed image 23,446,552,576 B installed sha 755cccf1...; verified.json written.
+- Fresh baseline battery a1-base (prod PPSA99594, UTC 06:23-06:26 = 11:23-11:26 PM): reg PASS (391/get_weather/Red, Green); depth 40k cold 44.2 / hot 47.9 avg 46.0 (floors 44.7/45.3 from n2-base 45.7/46.3; cold single sample below floor, vs 0110 43.3/48.6 avg 46.0); prefill 2.5k 327.4 tok/s cached_n 0 (refs 342.4/344.8); small-decode 10.5.
+  Artifacts: bench/battery-159-a1-base.json, bench/bench-depth-proper-a1-base.json, bench/battery-a1-base.log.
+- Console stage PPSA99593 (23.47 GB pkg + launcher) complete (exit 0); install in progress; prod still PPSA99594 running untouched.
+
