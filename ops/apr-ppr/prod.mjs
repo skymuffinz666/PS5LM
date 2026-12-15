@@ -21,9 +21,8 @@ export const dflash2 = 'PPSA99590', mtp1 = 'PPSA99591', mtp2 = 'PPSA99592',
 // dequant_transpose dispatch vs the unified 3-binding shader); fixed with a
 // q_buf third descriptor. launch-apr-production.elf carries the mtp2a2
 // launcher (status.elf of build-iq2-a2b, 24de3fc1...).
-// mtp2a345 (PPSA99597): A345 combined wave — A3 QSA rows fusion + A4 GDN
-// replay + A5 moe-cache O_DIRECT (9 PRs, master 17cc84664 tip) on the prod
-// stack; gate vs A2 (decode 47.7/48.0, prefill 355, fill 306.7) pending.
+// mtp2a345 (PPSA99597): A345-RS — QSA row fusion, GDN replay and MoE cache
+// updates (17cc84664 + PS5 overlay). Replay states need their own fingerprint.
 // n2 (PPSA99592, MTP n2 R2) was production 2026-12-13: back-to-back
 // battery winner (54.7 tok/s steady vs n1 48.7, stable 44.3, dflash2 28.2).
 // mtp2sc (PPSA99594, MTP n2 + 0110 sys-cache restore guards + --sys-cache-dir)
@@ -47,7 +46,7 @@ export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b3447
   // #162 arm A1 test title (PPSA99593): #33784 + #33170 + #34398 on the prod stack.
   [mtp2a1]: '62a7b6288a930ea2',
   [mtp2a2]: 'aa0e7f49da29949c',
-  [mtp2a345]: 'f96a76f271945729',
+  [mtp2a345]: '7f5bea8761b9c108',
   [dflash2]: '881e6f33afa0e520' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
@@ -62,7 +61,7 @@ const launcherHashes = {
   [mtp1]: '95ac6709e8a859c9b92944e2e7442112b9e3eefdef1276273f0a904670bdc524',
   [mtp2a1]: '889e6f7ac5c9213daea6d141704c3571d76dceb94b35f14f6b87cf1e204927be',
   [mtp2a2]: '24de3fc1c24d88f82b98bd61ea2993db88af321a9678e80e05d95dc97cf1b2ef',
-  [mtp2a345]: '5059d3419925ce55dc599fe904f190a1aaabe862ff09ca5be8e9fce1f907ef58',
+  [mtp2a345]: '3fa04b8a1baf683dbf5f6fd0bbd288a022f361bf7d91bfc03f062ee48991f0d0',
   [dflash2]: '81c437f1bd149ab05c80353727bfeb7bfd55a13537fddd1b02d4ffee8162c30a',
   [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
 };
@@ -77,7 +76,8 @@ const installedSizes = { [original]: 23446552576, [huihui]: 23446552576,
   [iq1s]: 21321482240, [iq1m]: 22396469248,
   [mtp2]: 23446552576, [mtp1]: 23446552576, [dflash2]: 23446552576,
   [mtp2sc]: 23446552576, [mtp2a1]: 23446552576, [mtp2a2]: 23446683648,
-  [mtp2a345]: 23419092992 };const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
+  [mtp2a345]: 23419092992 };
+const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
 const enc = encodeURIComponent;
 
 // Boot warmup (lever #5, upstream-watch.md): the first request after boot pays a
@@ -197,6 +197,14 @@ async function checkSpecBoot(id) {
   const args = boot.split(/\r?\n/).filter(l => l.includes('ps5lm-app: arg ')).map(l => l.split('ps5lm-app: arg ')[1]);
   const value = flag => args[args.lastIndexOf(flag) + 1];
   assert.equal(value('--moe-cache-mib'), '5888');
+  if (id === mtp2a345) {
+    assert.equal(value('--spec-type'), 'draft-mtp');
+    assert.equal(value('-ctk'), 'q8_0');
+    assert.equal(value('-ctv'), 'q4_0');
+    assert.equal(value('--sys-cache-dir'), `${root}/syscache`);
+    const fp = boot.match(/system cache: \d+ prefix state\(s\) in \/data\/PS5LM\/syscache for fp ([0-9a-f]{16})/)?.[1];
+    assert.ok(fp && fp !== '932f43631b67f268', 'Missing or legacy A345 replay cache fingerprint');
+  }
   assert.equal(value('--spec-draft-n-max'), id === mtp1 ? '1' : (id === mtp2 || id === mtp2sc || id === mtp2a1 || id === mtp2a2 || id === mtp2a345) ? '2' : '7');
   if (id === dflash2) {
     assert.ok(boot.includes('dense block draft: moe_stream=0 (target=1)'), 'Missing draft-only streaming fix');
@@ -259,6 +267,11 @@ export async function activate(id, { restart = false, warm = true, switchTitle =
       assert.ok(installed.entries.some(e => e.name === id), `${id} is not installed; reinstall before switching`);
       const meta = JSON.parse(await text(`/user/appmeta/${id}/param.json`));
       assert.equal(meta.contentId, `UP9000-${id}_00-PS5LMAPRMODEL001`);
+      if (id === mtp2a345) {
+        // The incompatible earlier image had exactly the same installed size.
+        const app = JSON.parse(await text(`/user/app/${id}/app.json`));
+        assert.equal(app.pieces?.[0]?.url, `/user/data/PS5LM/apr-${aprRuns[id]}.pkg`, 'Unexpected A345 build');
+      }
       const { entries } = await get('list?path=' + enc(`/user/app/${id}`));
       assert.equal(entries.find(e => e.name === 'app.pkg')?.size, installedSizes[id],
         `${id} installation incomplete`);
@@ -314,6 +327,6 @@ if (import.meta.main) {
     if (action === 'stop') await stop(id);
     else { await checkServer(id); await warmupApr(true); }
   } else {
-    throw Error('Expected status, start, stop, rollback, warmup, switch, original, huihui, iq3, iq4, iq4nl, iq1s, iq1m, mtp2, mtp2sc, mtp2a1, mtp2a345, mtp1 or dflash2');
+    throw Error('Expected status, start, stop, rollback, warmup, switch, original, huihui, iq3, iq4, iq4nl, iq1s, iq1m, mtp2, mtp2sc, mtp2a1, mtp2a2, mtp2a345, mtp1 or dflash2');
   }
 }
