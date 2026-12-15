@@ -55,3 +55,7 @@ __pycache__/
 # the fleet control server's settings (python3 -m fleet control)
 fleet/control.json
 fleet/control.json.tmp
+
+# dotnet build output for the pack tool (regenerable)
+ops/apr-ppr/bin/
+ops/apr-ppr/obj/
