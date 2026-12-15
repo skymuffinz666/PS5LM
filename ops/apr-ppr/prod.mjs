@@ -47,7 +47,7 @@ export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b3447
   // #162 arm A1 test title (PPSA99593): #33784 + #33170 + #34398 on the prod stack.
   [mtp2a1]: '62a7b6288a930ea2',
   [mtp2a2]: 'aa0e7f49da29949c',
-  [mtp2a345]: 'f353beb41b055303',
+  [mtp2a345]: '62174200bc6ce850',
   [dflash2]: '881e6f33afa0e520' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
@@ -62,7 +62,7 @@ const launcherHashes = {
   [mtp1]: '95ac6709e8a859c9b92944e2e7442112b9e3eefdef1276273f0a904670bdc524',
   [mtp2a1]: '889e6f7ac5c9213daea6d141704c3571d76dceb94b35f14f6b87cf1e204927be',
   [mtp2a2]: '24de3fc1c24d88f82b98bd61ea2993db88af321a9678e80e05d95dc97cf1b2ef',
-  [mtp2a345]: 'be3ceb8d073168208df5a182c5b0a7fc67c4e9bbab223ba9870294b5ebe52ae4',
+  [mtp2a345]: '0586f1ba88f7ceb5c16affd960da588740bf26b40098015e8aed7c84e894dd3f',
   [dflash2]: '81c437f1bd149ab05c80353727bfeb7bfd55a13537fddd1b02d4ffee8162c30a',
   [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
 };
