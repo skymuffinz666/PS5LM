@@ -3686,3 +3686,17 @@ Date: 2026-12-15 1:57 AM (UTC Dec 15 08:57). Test title PPSA99596 (run aa0e7f49d
 - Promotion: prod.mjs production = mtp2a2 (PPSA99596 pinned: aprRuns aa0e7f49da29949c, launcher 24de3fc1..., installed 23,446,683,648 B sha 4f27c531...); launch-apr-production.elf swapped to the A2 launcher bytes (tmp-promote-a1-launcher.mjs, remote hash re-verified post-upload); prod.mjs switch: checkSpecBoot PASS (APR ACTIVE 2/2, vision loaded, moe-cache 5888, n-max 2, pool 0.99), warmup 3899 ms (493 tok). Status: healthy, title=PPSA99596=production.
 - Cleanup: ops/mtp-abc/build-iq2-a2 + build-iq2-a2b deleted (~44 GiB: 21.9 GiB pkg each + shard hardlinks + records); PPSA99595 (crashed first pack) uninstalled (app + appmeta + launcher apr-90c3334d2de4bab9.elf); /data free 213.7 GiB. Rollback chain: mtp2a1 (PPSA99593) via prod.mjs mtp2a1; mtp2sc (PPSA99594) via mtp2sc.
 - Artifacts: bench/battery-159-{a2-base,r162-a2,r162-a2f,r162-a2g,a2-prod-fresh,a2-prod-2nd}.json + bench/bench-depth-proper-{a2-base,r162-a2f,r162-a2g,a2-prod-fresh,a2-prod-2nd}.json (logs untracked in ops/mtp-abc/).
+
+## Arm A345 (A3+A4+A5 combined): 9-PR wave applied - 23 rejects / 34 hunks, backup-pre-a3.tgz
+Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one arm with A3 (QSA rows fusion) + A4 (GDN replay) + A5 (moe-cache O_DIRECT), 9 PRs in dependency order: p33600 -> b33007 -> b34421 -> b33172 -> b31669 -> b32721 -> p32916 -> a33698 -> a33963.
+- Snapshot: 86 touched files -> stage-batchA/backup-pre-a3.tgz (1,432,197 B) before apply.
+- Apply: GNU patch -p1 --fuzz=2 --no-backup-if-mismatch. p33600 CLEAN (cuda internal-ops only). b31669 fully clean (52 files, replay-not-rollback). All 9 patches touched the tree; 23 .rej files / 34 hunks remain:
+  - b33007: internal-ops.cu h3, llama-cparams.h h1, qwen4exp.cpp h8+h10 (2).
+  - b34421: vulkan.cpp ~18 hunks (LOST to overwrite - p32916's single-hunk vulkan.cpp.rej replaced them; recover from patch text, A2 pattern), vulkan-shaders-gen.cpp 2, ggml-vulkan-types.h 1, ggml-vulkan-common.h 1, ggml-vulkan-debug.cpp 1, dequant_q8_0.comp 2.
+  - b33172: flash_attn_base.glsl 1, flash_attn.comp 2, flash_attn_cm1.comp 3, flash_attn_cm2.comp 2, flash_attn_decode_phase_1.comp 1 (kv-rows FA shader family).
+  - b32721/p32916: llama-memory-hybrid-idx.cpp 1, llama-memory-recurrent.cpp 2, vulkan.cpp 1 (p32916), ssm/coopmat2 shaders present.
+  - a33698: common/common.h 1 (whitespace-only), docs/moe-cache.md 1, llama-moe-cache.cpp 2, llama-moe-cache.h 2.
+  - tests/test-backend-ops.cpp 2.
+- Markers landed: b33172 kv_rows x30 vulkan.cpp; b34421 top_k_rows.comp + gen x3; b33007 cpu ops x5 / cuda internal-ops x2; b31669 replay x23; p32916 ssm_scan* shaders; a33698 llama-mmap use_direct_io; GQA_TOK constant_id 16 intact (positional constants).
+- Debt carried: dequant_transpose dispatch third descriptor = q_buf stub (stride_b=0 only); b33172 kv-rows makes stride_b live -> must pass real indices_buf.
+- Next: reconcile 34 hunks (+ vulkan.cpp recovery), indices_buf fix, build PPSA99597, gate, promote.
