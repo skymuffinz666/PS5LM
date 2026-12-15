@@ -310,6 +310,16 @@ export async function activate(id, { restart = false, warm = true, switchTitle =
         `${id} installation incomplete`);
     }
     if (current) await stop(current);
+    else if (await healthy()) {
+      // A title outside aprRuns (the loose ShadowMount folder PPSA99600)
+      // holds the port; quit it the same quiet way.
+      await idleQuiet();
+      await post('text/create?path=' + enc(root) + '&name=apr-quit', {});
+      assert.ok(await waitFor(async () => !await healthy(), 120), 'Unknown title did not exit');
+      await delay(3000);
+      const { entries } = await get('list?path=' + enc(root));
+      if (entries.some(e => e.name === 'apr-quit')) await post('delete', { paths: `${root}/apr-quit` });
+    }
     assert.ok(!await activeTitle() && !await healthy(), 'PS5LM is still running');
     const { entries } = await get('list?path=' + enc(root));
     assert.ok(!entries.some(e => e.name === (id === G1 ? 'quit' : 'apr-quit')), 'Quit signal present');
