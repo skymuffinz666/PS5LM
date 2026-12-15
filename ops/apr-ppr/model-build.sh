@@ -34,6 +34,7 @@ case "$id" in
     PPSA99595) name="PS5LM APR Uncensored IQ2 MTP2 A2" ;;
     PPSA99596) name="PS5LM APR Uncensored IQ2 MTP2 A2" ;;
     PPSA99597) name="PS5LM APR Uncensored IQ2 MTP2 A345" ;;
+    PPSA99598) name="PS5LM APR Uncensored IQ2 MTP2 A345 OV" ;;
     *) echo "Unexpected APR model title: $id" >&2; exit 1 ;;
 esac
 run=$(openssl rand -hex 8)
@@ -109,11 +110,11 @@ if "--spec-type\ndraft-dflash2\n" in args:
         // per-seq output positions:''')
     (work / "speculative.cpp").write_text(spec)
     compile_private("common/CMakeFiles/llama-common.dir/speculative.cpp.o")
-if tid in ("PPSA99591", "PPSA99592", "PPSA99593", "PPSA99594", "PPSA99595", "PPSA99596", "PPSA99597"):
+if tid in ("PPSA99591", "PPSA99592", "PPSA99593", "PPSA99594", "PPSA99595", "PPSA99596", "PPSA99597", "PPSA99598"):
     # The prompt batch is already populated here. An optional snapshot
     # must not release the slot before slot_batched is assigned.
     server = (root / "third_party/llama.cpp/tools/server/server-context.cpp").read_text()
-    if tid == "PPSA99597":
+    if tid in ("PPSA99597", "PPSA99598"):
         # Replay adds rs_pend and pending input rows to GGSQ v4. A2 uses the
         # same model, KV types and cache directory but cannot read that layout.
         server = one(server, '        mix("SYSK1", 5);', '''        mix("SYSK1", 5);
@@ -129,6 +130,15 @@ if tid in ("PPSA99591", "PPSA99592", "PPSA99593", "PPSA99594", "PPSA99595", "PPS
                      'if (ctxs_bufs.no_alloc || sinfo.empty() || sinfo.size() == 0) {')
         (work / "llama-kv-cache.cpp").write_text(kv)
         compile_private("src/CMakeFiles/llama.dir/llama-kv-cache.cpp.o")
+    if tid == "PPSA99598":
+        # build_moe_ffn computes allow_overlap but passed the bias flag into
+        # that field, leaving biases defaulted and the 2-phase APR path off.
+        graph = (root / "third_party/llama.cpp/src/llama-graph.cpp").read_text()
+        graph = one(graph,
+            "weight_before_ffn, up_exps_b || gate_exps_b || gate_up_exps_b }, selected_experts);",
+            "weight_before_ffn, allow_overlap, up_exps_b || gate_exps_b || gate_up_exps_b }, selected_experts);")
+        (work / "llama-graph.cpp").write_text(graph)
+        compile_private("src/CMakeFiles/llama.dir/llama-graph.cpp.o")
     call = "create_checkpoint(slot, n_tokens_cur, pos_min, pos_max, sys_ckpt, sys_ckpt);"
     server = one(server, call, r'''try {
                             create_checkpoint(slot, n_tokens_cur, pos_min, pos_max, sys_ckpt, sys_ckpt);
@@ -143,6 +153,9 @@ cp "$build/llama/src/libllama.a" "$work/"
 "$sdk/bin/llvm-ar" rcs "$work/libllama.a" "$work/llama-model.cpp.o"
 if [[ -f "$work/llama-kv-cache.cpp.o" ]]; then
     "$sdk/bin/llvm-ar" rcs "$work/libllama.a" "$work/llama-kv-cache.cpp.o"
+fi
+if [[ -f "$work/llama-graph.cpp.o" ]]; then
+    "$sdk/bin/llvm-ar" rcs "$work/libllama.a" "$work/llama-graph.cpp.o"
 fi
 gl=$root/third_party/ps5-homebrew-ui
 "$root/ps5/app/ps5cxx" -std=c++20 -O2 -ffunction-sections -fdata-sections \
