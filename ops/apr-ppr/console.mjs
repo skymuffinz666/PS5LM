@@ -23,8 +23,11 @@ const title = manifest.titleId;
 const model = ['PPSA99580', 'PPSA99581', 'PPSA99582', 'PPSA99583', 'PPSA99584',
   'PPSA99585', 'PPSA99586', 'PPSA99587', 'PPSA99588', 'PPSA99589', 'PPSA99590',
   'PPSA99591', 'PPSA99592', 'PPSA99593', 'PPSA99594', 'PPSA99595', 'PPSA99596',
-  'PPSA99597', 'PPSA99598'].includes(title);
+  'PPSA99597', 'PPSA99598', 'PPSA99599'].includes(title);
 assert.ok(model || title === 'PPSA99579');
+// Thin titles ship only the eboot/args/assets; the model shards live in the
+// shared /data/PS5LM/models/ and are referenced by the bundled apr-args.txt.
+const thin = title === 'PPSA99599';
 const content = `UP9000-${title}_00-PS5LMAPR${model ? 'MODEL' : 'PROBE'}001`;
 const titleName = { PPSA99579: 'PS5LM APR Probe', PPSA99580: 'PS5LM APR Test',
   PPSA99581: 'PS5LM APR Uncensored', PPSA99582: 'PS5LM APR Uncensored IQ3',
@@ -40,7 +43,8 @@ const titleName = { PPSA99579: 'PS5LM APR Probe', PPSA99580: 'PS5LM APR Test',
   PPSA99595: 'PS5LM APR Uncensored IQ2 MTP2 A2',
   PPSA99596: 'PS5LM APR Uncensored IQ2 MTP2 A2',
   PPSA99597: 'PS5LM APR Uncensored IQ2 MTP2 A345',
-  PPSA99598: 'PS5LM APR Uncensored IQ2 MTP2 A345 OV' }[title];
+  PPSA99598: 'PS5LM APR Uncensored IQ2 MTP2 A345 OV',
+  PPSA99599: 'PS5LM APR Thin' }[title];
 assert.equal(manifest.contentId, content);
 assert.equal(manifest.localizedParameters['en-US'].titleName, titleName);
 const run = local('run.txt').toString().trim();
@@ -56,8 +60,8 @@ assert.equal(verified.run, run);
 assert.equal(verified.file, filename);
 if (model) {
   assert.equal(pkgSize, verified.bytes);
-  const installedFloor = { PPSA99582: 28735222048, PPSA99583: 32036540704,
-    PPSA99584: 33102024992, PPSA99585: 21272334624, PPSA99586: 22346076448 }[title] ?? 23396782368;
+  const installedFloor = thin ? 41943040 : ({ PPSA99582: 28735222048, PPSA99583: 32036540704,
+    PPSA99584: 33102024992, PPSA99585: 21272334624, PPSA99586: 22346076448 }[title] ?? 23396782368);
   assert.ok(verified.installedBytes > installedFloor && verified.installedBytes < pkgSize);
   assert.match(verified.installedSha256, /^[a-f0-9]{64}$/);
 } else {
@@ -113,7 +117,9 @@ async function upload(name, data, bytes = data.length) {
   } finally {
     await post('upload/finish?task_id=' + enc(task_id), {});
   }
-  assert.equal((await list(root)).find(e => e.name === name)?.size, bytes);
+  const parts = name.split('/');
+  const parent = parts.length > 1 ? root + '/' + parts.slice(0, -1).join('/') : root;
+  assert.equal((await list(parent)).find(e => e.name === parts.at(-1))?.size, bytes);
 }
 
 function installedHash(bytes) {
@@ -257,6 +263,7 @@ async function runModel(evidence, save, label, previousStatus, previousEngineTim
   const prefix = `apr-${run}`;
   const started = Date.now();
   const log = `${root}/apr-${run}-engine.txt`;
+  const modelDir = thin ? `${root}/models` : '/app0/models';
   const modelPath = title === 'PPSA99584'
     ? '/app0/models/Qwen4-35B-A3B-UD-IQ4_NL-00001-of-00002.gguf'
     : title === 'PPSA99583'
@@ -267,7 +274,7 @@ async function runModel(evidence, save, label, previousStatus, previousEngineTim
           ? '/app0/models/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf'
           : title === 'PPSA99586'
             ? '/app0/models/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf'
-            : '/app0/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf';
+            : `${modelDir}/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
   const ready = await waitFor(async () => {
     const slot = await sandbox(title);
     if (slot) evidence.slot = slot;
@@ -290,7 +297,7 @@ async function runModel(evidence, save, label, previousStatus, previousEngineTim
   assert.equal(evidence.modelId, modelPath);
   assert.match(evidence.engine, /VERDICT: ACTIVE \(2\/2 files/);
   for (const { file, size } of JSON.parse(local('shards.json')))
-    assert.ok(evidence.engine.split('\n').some(l => l.includes(`RESOLVED '/app0/models/${file}'`) &&
+    assert.ok(evidence.engine.split('\n').some(l => l.includes(`RESOLVED '${thin ? `${root}/models` : '/app0/models'}/${file}'`) &&
       l.endsWith(`size=${size}`)), `Unresolved shard ${file}`);
   assert.ok(await waitFor(async () => {
     const lines = (await logText('apr-app.log')).split('\n');
@@ -472,8 +479,9 @@ async function runProbe(backup) {
     assert.deepEqual(prior.app, JSON.parse(await text(`/user/app/${title}/app.json`)));
     assert.deepEqual(prior.meta, installed);
     assert.equal((await list(`/user/app/${title}`)).find(e => e.name === 'app.pkg')?.size, verified.installedBytes);
-    assert.equal(local('src/apr-args.txt').toString(), saved('app-args.txt').toString()
-      .replace('-m\n/data/PS5LM/models/', '-m\n/app0/models/'));
+    const savedArgs = saved('app-args.txt').toString();
+    assert.equal(local('src/apr-args.txt').toString(), thin ? savedArgs
+      : savedArgs.replace('-m\n/data/PS5LM/models/', '-m\n/app0/models/'));
   }
   assert.ok(!fs.existsSync(`bench/${attempt}.json`), 'Use a fresh attempt');
   const entries = await list(root);
@@ -648,6 +656,19 @@ if (action === 'stage') {
       { flag: 'wx' });
     console.log('Verified installed image:', title, bytes, verified.installedSha256);
   }
+} else if (action === 'model-push') {
+  // One-time: place the two IQ2 shards in shared /data so thin titles can
+  // reference them via apr-args.txt instead of bundling them per pkg.
+  const shardDir = path.join(dir, 'src', 'models');
+  for (const s of JSON.parse(local('shards.json'))) {
+    const src = path.join(shardDir, s.file);
+    assert.equal(fs.statSync(src).size, s.size, s.file);
+    const existing = (await list(`${root}/models`)).find(e => e.name === s.file);
+    if (existing?.size === s.size) { console.log('Already in /data:', s.file); continue; }
+    console.log('Pushing', s.file, s.size, 'bytes');
+    await upload('models/' + s.file, fs.createReadStream(src, { highWaterMark: 1 << 20 }), s.size);
+    console.log('Pushed', s.file);
+  }
 } else if (action === 'backup') {
   assert.ok(!model);
   const r = await fetch(`http://${host}:8888/fs?path=${enc(`/user/app/${title}/app.pkg`)}`,
@@ -662,5 +683,5 @@ if (action === 'stage') {
 } else if (model ? action === 'gate' : action === 'run' || action === 'diagnose') {
   await runProbe(process.argv[4]);
 } else {
-  throw Error('Expected stage, install, unstage, backup, verify, run, diagnose, gate or compare');
+  throw Error('Expected stage, install, unstage, model-push, backup, verify, run, diagnose, gate or compare');
 }

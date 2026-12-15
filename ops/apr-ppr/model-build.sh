@@ -35,6 +35,7 @@ case "$id" in
     PPSA99596) name="PS5LM APR Uncensored IQ2 MTP2 A2" ;;
     PPSA99597) name="PS5LM APR Uncensored IQ2 MTP2 A345" ;;
     PPSA99598) name="PS5LM APR Uncensored IQ2 MTP2 A345 OV" ;;
+    PPSA99599) name="PS5LM APR Thin" ;;
     *) echo "Unexpected APR model title: $id" >&2; exit 1 ;;
 esac
 run=$(openssl rand -hex 8)
@@ -61,7 +62,10 @@ meta.update(titleId=tid, conceptId=tid.removeprefix("PPSA"),
 meta["localizedParameters"]["en-US"]["titleName"] = tname
 (src / "sce_sys/param.json").write_text(json.dumps(meta, indent=2) + "\n")
 args = (backup / "app-args.txt").read_text()
-(src / "apr-args.txt").write_text(one(args, "-m\n/data/PS5LM/models/", "-m\n/app0/models/"))
+# Thin titles keep the shared /data model path; full titles stream from /app0.
+if tid != "PPSA99599":
+    args = one(args, "-m\n/data/PS5LM/models/", "-m\n/app0/models/")
+(src / "apr-args.txt").write_text(args)
 main = (root / "ps5/app/main.cpp").read_text()
 main = one(main, 'args(root + "/app-args.txt")', 'args("/app0/apr-args.txt")')
 for name in ("app.log", "llama.log", "quit", "model.txt", "text-only"):
@@ -110,11 +114,11 @@ if "--spec-type\ndraft-dflash2\n" in args:
         // per-seq output positions:''')
     (work / "speculative.cpp").write_text(spec)
     compile_private("common/CMakeFiles/llama-common.dir/speculative.cpp.o")
-if tid in ("PPSA99591", "PPSA99592", "PPSA99593", "PPSA99594", "PPSA99595", "PPSA99596", "PPSA99597", "PPSA99598"):
+if tid in ("PPSA99591", "PPSA99592", "PPSA99593", "PPSA99594", "PPSA99595", "PPSA99596", "PPSA99597", "PPSA99598", "PPSA99599"):
     # The prompt batch is already populated here. An optional snapshot
     # must not release the slot before slot_batched is assigned.
     server = (root / "third_party/llama.cpp/tools/server/server-context.cpp").read_text()
-    if tid in ("PPSA99597", "PPSA99598"):
+    if tid in ("PPSA99597", "PPSA99598", "PPSA99599"):
         # Replay adds rs_pend and pending input rows to GGSQ v4. A2 uses the
         # same model, KV types and cache directory but cannot read that layout.
         server = one(server, '        mix("SYSK1", 5);', '''        mix("SYSK1", 5);

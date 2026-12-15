@@ -35,16 +35,24 @@ bool model = (options.TitleId == "PPSA99580" || options.TitleId == "PPSA99581" |
     options.TitleId == "PPSA99595" ||
     options.TitleId == "PPSA99596" ||
     options.TitleId == "PPSA99597" ||
-    options.TitleId == "PPSA99598") &&
+    options.TitleId == "PPSA99598" ||
+    options.TitleId == "PPSA99599") &&
     options.ContentId == $"UP9000-{options.TitleId}_00-PS5LMAPRMODEL001";
 if (!model && (options.TitleId != "PPSA99579" || options.ContentId != "UP9000-PPSA99579_00-PS5LMAPRPROBE001"))
     throw new InvalidDataException("Unexpected diagnostic title");
 if (meta.GetProperty("downloadDataSize").GetInt32() != 256)
     throw new InvalidDataException("Expected the diagnostic's 256 MiB download0 allocation");
 
-var shards = model ? JsonDocument.Parse(File.ReadAllBytes(Path.Combine(output, "shards.json"))).RootElement
-    .EnumerateArray().ToArray() : Array.Empty<JsonElement>();
-if (model && (shards.Length != 2 || Directory.GetFiles(Path.Combine(src, "models")).Length != 2))
+// Thin titles carry no shards in src/models; the model is referenced from the
+// shared /data/PS5LM/models/ at runtime. Detect by absence of GGUF shards.
+var modelDir = Path.Combine(src, "models");
+var shardFiles = Directory.Exists(modelDir) ? Directory.GetFiles(modelDir, "*.gguf") : [];
+var thin = model && shardFiles.Length == 0;
+var shards = (model && shardFiles.Length == 2)
+    ? JsonDocument.Parse(File.ReadAllBytes(Path.Combine(output, "shards.json"))).RootElement
+        .EnumerateArray().ToArray()
+    : Array.Empty<JsonElement>();
+if (model && shardFiles.Length > 0 && shards.Length != 2)
     throw new InvalidDataException("The two complete model shards are required");
 var quant = options.TitleId == "PPSA99584" ? "UD-IQ4_NL" :
     options.TitleId == "PPSA99583" ? "UD-IQ4_XS" :

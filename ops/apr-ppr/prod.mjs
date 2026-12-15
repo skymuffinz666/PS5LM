@@ -1,5 +1,5 @@
 // The IQ2 APR packages share one /v1/models ID; IQ3, IQ4, IQ4NL, IQ1S and IQ1M differ. Check the live sandbox.
-// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup|original|huihui|iq3|iq4|iq4nl|iq1s|iq1m|mtp2|mtp2sc|mtp2a1|mtp2a2|mtp2a345|mtp1|dflash2
+// usage: node ops/apr-ppr/prod.mjs status|start|stop|rollback|switch|warmup|original|huihui|iq3|iq4|iq4nl|iq1s|iq1m|mtp2|mtp2sc|mtp2a1|mtp2a2|mtp2a345|mtp2a345ov|thin|mtp1|dflash2
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -11,7 +11,7 @@ const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581', iq3 = 'PPS
   iq4 = 'PPSA99583', iq4nl = 'PPSA99584', iq1s = 'PPSA99585', iq1m = 'PPSA99586';
 export const dflash2 = 'PPSA99590', mtp1 = 'PPSA99591', mtp2 = 'PPSA99592',
   mtp2sc = 'PPSA99594', mtp2a1 = 'PPSA99593', mtp2a2 = 'PPSA99596',
-  mtp2a345 = 'PPSA99597', mtp2a345ov = 'PPSA99598';
+  mtp2a345 = 'PPSA99597', mtp2a345ov = 'PPSA99598', thin = 'PPSA99599';
 // Production 2026-12-15: A345-RS + PF24 (QSA rows, GDN replay and MoE cache
 // updates on 17cc84664 + PS5 overlay). Headless fresh/mid 40K fill 317.4/323.0,
 // cold decode 47.6/49.7, hot 56.9/55.6. See bench/apr-a345-off-pf24.json.
@@ -42,6 +42,7 @@ export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b3447
   [mtp2a2]: 'aa0e7f49da29949c',
   [mtp2a345]: '7f5bea8761b9c108',
   [mtp2a345ov]: '11a4a3b53dae558f',
+  [thin]: 'bf32b8ddc63c8f8e',
   [dflash2]: '881e6f33afa0e520' };
 const launcherHashes = {
   [original]: '0697367760fb3ef406151b5bffd35815ad3fdf4a0fd25d777049df981f07bbeb',
@@ -58,6 +59,7 @@ const launcherHashes = {
   [mtp2a2]: '24de3fc1c24d88f82b98bd61ea2993db88af321a9678e80e05d95dc97cf1b2ef',
   [mtp2a345]: '3fa04b8a1baf683dbf5f6fd0bbd288a022f361bf7d91bfc03f062ee48991f0d0',
   [mtp2a345ov]: '517dcbf817729bd8986717885406f3e385a8eabcbd18e616dfc67296c6540a73',
+  [thin]: 'f1e9b0c7fc3fd8aa0326406392f865c1394c97464a0ca15b7df120bf3ae5ed0d',
   [dflash2]: '81c437f1bd149ab05c80353727bfeb7bfd55a13537fddd1b02d4ffee8162c30a',
   [G1]: '8c49a6ed3457d088856926b16fde27d8598606ca96c63a43784323641dd03340',
 };
@@ -72,7 +74,7 @@ const installedSizes = { [original]: 23446552576, [huihui]: 23446552576,
   [iq1s]: 21321482240, [iq1m]: 22396469248,
   [mtp2]: 23446552576, [mtp1]: 23446552576, [dflash2]: 23446552576,
   [mtp2sc]: 23446552576, [mtp2a1]: 23446552576, [mtp2a2]: 23446683648,
-  [mtp2a345]: 23419092992, [mtp2a345ov]: 23419092992 };
+  [mtp2a345]: 23419092992, [mtp2a345ov]: 23419092992, [thin]: 82116608 };
 const G1_MODEL = `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`;
 const enc = encodeURIComponent;
 
@@ -183,7 +185,9 @@ async function checkServer(id) {
   assert.equal(await activeTitle(), id, 'Unexpected PS5LM sandbox');
   assert.equal(await modelId(), id === G1 ? G1_MODEL : id === iq3 ? APR_MODEL_IQ3
     : id === iq4 ? APR_MODEL_IQ4 : id === iq4nl ? APR_MODEL_IQ4NL
-      : id === iq1s ? APR_MODEL_IQ1S : id === iq1m ? APR_MODEL_IQ1M : APR_MODEL,
+      : id === iq1s ? APR_MODEL_IQ1S : id === iq1m ? APR_MODEL_IQ1M
+        : id === thin ? `${root}/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf`
+          : APR_MODEL,
     'Unexpected model');
 }
 
@@ -209,7 +213,7 @@ async function checkSpecBoot(id) {
   const args = boot.split(/\r?\n/).filter(l => l.includes('ps5lm-app: arg ')).map(l => l.split('ps5lm-app: arg ')[1]);
   const value = flag => args[args.lastIndexOf(flag) + 1];
   assert.equal(value('--moe-cache-mib'), '5888');
-  if (id === mtp2a345 || id === mtp2a345ov) {
+  if (id === mtp2a345 || id === mtp2a345ov || id === thin) {
     assert.match(boot, /^ps5lm-app: dashboard off\r?$/m, 'Set PS5LM_SCREEN=off in apr-tune.txt before launch');
     assert.equal(value('--spec-type'), 'draft-mtp');
     assert.equal(value('-ctk'), 'q8_0');
@@ -218,7 +222,7 @@ async function checkSpecBoot(id) {
     const fp = boot.match(/system cache: \d+ prefix state\(s\) in \/data\/PS5LM\/syscache for fp ([0-9a-f]{16})/)?.[1];
     assert.equal(fp, '13fbb6f378518708', 'Unexpected A345 replay cache fingerprint');
   }
-  assert.equal(value('--spec-draft-n-max'), id === mtp1 ? '1' : (id === mtp2 || id === mtp2sc || id === mtp2a1 || id === mtp2a2 || id === mtp2a345 || id === mtp2a345ov) ? '2' : '7');
+  assert.equal(value('--spec-draft-n-max'), id === mtp1 ? '1' : (id === mtp2 || id === mtp2sc || id === mtp2a1 || id === mtp2a2 || id === mtp2a345 || id === mtp2a345ov || id === thin) ? '2' : '7');
   if (id === dflash2) {
     assert.ok(boot.includes('dense block draft: moe_stream=0 (target=1)'), 'Missing draft-only streaming fix');
     assert.ok(boot.includes("adding speculative implementation 'draft-dflash2'"), 'DFlash2 did not initialize');
@@ -287,12 +291,13 @@ export async function activate(id, { restart = false, warm = true, switchTitle =
       assert.ok(installed.entries.some(e => e.name === id), `${id} is not installed; reinstall before switching`);
       const meta = JSON.parse(await text(`/user/appmeta/${id}/param.json`));
       assert.equal(meta.contentId, `UP9000-${id}_00-PS5LMAPRMODEL001`);
-      if (id === mtp2a345 || id === mtp2a345ov) {
+      if (id === mtp2a345 || id === mtp2a345ov || id === thin) {
         // The incompatible earlier image had exactly the same installed size.
         const app = JSON.parse(await text(`/user/app/${id}/app.json`));
         assert.equal(app.pieces?.[0]?.url, `/user/data/PS5LM/apr-${aprRuns[id]}.pkg`, 'Unexpected A345 build');
         const pinned = { [mtp2a345]: '8173774EE8193DD9E5FA4C40D258C55F22B2DECF3FE6E1F269594A062088C90C',
-          [mtp2a345ov]: 'EF50F33C8BEB4909EA649AE67168F75B66EB0CF61E526FEB7CD3393072080B53' };
+          [mtp2a345ov]: 'EF50F33C8BEB4909EA649AE67168F75B66EB0CF61E526FEB7CD3393072080B53',
+          [thin]: 'BB39D634E169566E3CB88B678B1D6661A5BA617AABEA4D090802C44C3CA6F3BA' };
         assert.equal(app.packageDigest, pinned[id], 'Unexpected A345 package digest');
       }
       const { entries } = await get('list?path=' + enc(`/user/app/${id}`));
@@ -342,6 +347,7 @@ if (import.meta.main) {
   else if (action === 'mtp2a2') await activate(mtp2a2);
   else if (action === 'mtp2a345') await activate(mtp2a345);
   else if (action === 'mtp2a345ov') await activate(mtp2a345ov);
+  else if (action === 'thin') await activate(thin);
   else if (action === 'mtp1') await activate(mtp1);
   else if (action === 'dflash2') await activate(dflash2);
   else if (action === 'rollback') await activate(G1);
@@ -351,6 +357,6 @@ if (import.meta.main) {
     if (action === 'stop') await stop(id);
     else { await checkServer(id); await warmupApr(true); }
   } else {
-    throw Error('Expected status, start, stop, rollback, warmup, switch, original, huihui, iq3, iq4, iq4nl, iq1s, iq1m, mtp2, mtp2sc, mtp2a1, mtp2a2, mtp2a345, mtp2a345ov, mtp1 or dflash2');
+    throw Error('Expected status, start, stop, rollback, warmup, switch, original, huihui, iq3, iq4, iq4nl, iq1s, iq1m, mtp2, mtp2sc, mtp2a1, mtp2a2, mtp2a345, mtp2a345ov, thin, mtp1 or dflash2');
   }
 }
