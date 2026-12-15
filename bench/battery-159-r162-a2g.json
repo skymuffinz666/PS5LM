@@ -1,0 +1,23 @@
+{
+ "label": "r162-a2g",
+ "started_utc": "2026-12-15T08:45:27.163Z",
+ "phases": [
+  "reg",
+  "depth"
+ ],
+ "n_ctx": 69632,
+ "build_info": "b12641-d2bceda3d",
+ "reg": {
+  "c391": "391",
+  "tools": "get_weather",
+  "vision": "Red, Green",
+  "status": "passed"
+ },
+ "depth": {
+  "status": "done"
+ },
+ "metrics": {
+  "error": "fetch failed"
+ },
+ "finished_utc": "2026-12-15T08:48:30.663Z"
+}

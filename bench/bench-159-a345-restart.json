@@ -1,0 +1,13 @@
+{
+ "label": "a345-restart",
+ "mode": "b",
+ "system_chars": 33633,
+ "B": {
+  "wall_s": 1.4,
+  "prompt_n": 13,
+  "cached_n": 5919,
+  "prefill_tok_s": 20.5,
+  "ttft_ms": 633.494,
+  "content": "Ready."
+ }
+}

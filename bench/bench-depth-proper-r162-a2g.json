@@ -1,0 +1,28 @@
+{
+ "label": "r162-a2g",
+ "avg": 47.4,
+ "samples": [
+  {
+   "sample": "cold",
+   "prompt_n": 40030,
+   "cached_n": 0,
+   "prefill_tok_s": 256,
+   "decode_tok_s": 46.7,
+   "decoded_n": 512,
+   "draft_n": 460,
+   "draft_n_accepted": 280,
+   "content_head": "# The Architecture of NVMe Solid-State D"
+  },
+  {
+   "sample": "hot",
+   "prompt_n": 4,
+   "cached_n": 40026,
+   "prefill_tok_s": 18.1,
+   "decode_tok_s": 48,
+   "decoded_n": 512,
+   "draft_n": 472,
+   "draft_n_accepted": 274,
+   "content_head": "# The Architecture of NVMe Solid-State D"
+  }
+ ]
+}
