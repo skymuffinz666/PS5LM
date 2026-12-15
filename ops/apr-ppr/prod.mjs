@@ -189,7 +189,8 @@ async function checkSpecBoot(id) {
     const log = await request(`http://${host}:8888/fs?path=${enc(`${root}/apr-app.log`)}`);
     const start = log.lastIndexOf('ps5lm-app: arg --log-file');
     if (start < 0) return false;
-    boot = log.slice(start);
+    const screen = log.lastIndexOf('ps5lm-app: dashboard ', start);
+    boot = log.slice(screen > log.lastIndexOf('memory when ready:', start) ? screen : start);
     pool = boot.match(/memory when ready: .*?pool free ([\d.]+) GiB/);
     return !!pool;
   }, 12);
@@ -198,6 +199,7 @@ async function checkSpecBoot(id) {
   const value = flag => args[args.lastIndexOf(flag) + 1];
   assert.equal(value('--moe-cache-mib'), '5888');
   if (id === mtp2a345) {
+    assert.match(boot, /^ps5lm-app: dashboard off\r?$/m, 'Set PS5LM_SCREEN=off in apr-tune.txt before launch');
     assert.equal(value('--spec-type'), 'draft-mtp');
     assert.equal(value('-ctk'), 'q8_0');
     assert.equal(value('-ctv'), 'q4_0');
@@ -219,15 +221,20 @@ async function checkSpecBoot(id) {
 }
 
 async function stop(id) {
-  // a half-dead title (server exited, app stuck) has no :8081 to query; still signal it via the quit file
+  // Only a refused connection indicates a title left behind by an exited server.
+  // A busy timeout or a failed identity check must never trigger a quit.
   let up = true;
   try {
     await checkServer(id);
-    await idleQuiet();
-    await checkServer(id);
-  } catch { up = false; }
+  } catch (e) {
+    if (e.cause?.code !== 'ECONNREFUSED') throw e;
+    assert.equal(await activeTitle(), id);
+    up = false;
+  }
   const name = id === G1 ? 'quit' : 'apr-quit';
   if (up) {
+    await idleQuiet();
+    await checkServer(id);
     const m = await metrics();
     assert.ok(m.processing === '0' && m.deferred === '0', 'Server became busy');
   }
