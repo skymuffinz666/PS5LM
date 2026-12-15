@@ -3612,3 +3612,13 @@ Date: 2026-12-15 12:21 AM (UTC Dec 15 07:21). Test title PPSA99593 (run 62a7b628
 - Console state: PPSA99594 running (production, fresh boot), PPSA99593 installed alongside; /data free 237.1 GiB. Promotion decision pending.
 - Artifacts: bench/battery-159-{a1-base,r162-a1,r162-a1b,r162-a1c,r162-a1d,r162-a1e,prod-fresh,prod-2nd}.json + bench/bench-depth-proper-{a1-base,r162-a1,r162-a1b,r162-a1c,r162-a1d,r162-a1e,prod-fresh,prod-2nd}.json (logs untracked).
 
+
+## Production promotion: mtp2a1 (PPSA99593, arm A1) replaces mtp2sc - 0110 sys-cache kept as rollback
+Date: 2026-12-15 12:33 AM (UTC Dec 15 07:33). User: promote A1 to prod.
+- prod.mjs: production = mtp2a1 (PPSA99593 pinned: aprRuns 62a7b6288a930ea2, launcher 889e6f7a..., installed 23,446,552,576 B sha 755cccf1...); checkSpecBoot + action dispatch already covered mtp2a1 from staging.
+- launch-apr-production.elf swapped on console to the A1 launcher bytes (ops/tmp-promote-a1-launcher.mjs, task 9; remote hash re-verified 889e6f7a... post-upload).
+- Foreground: prod.mjs switch stopped PPSA99594 and launched PPSA99593 via the new production launcher: checkSpecBoot PASS (APR ACTIVE 2/2, vision loaded, moe-cache 5888, n-max 2, pool free 1.00 GiB), warmup 4062 ms (493 tok). Status: healthy, title=PPSA99593=production.
+- PPSA99594 (0110 sys-cache) stays installed as rollback (prod.mjs mtp2sc command; launcher bytes kept at apr-a9ca96b187cc0091.elf).
+- Cleanup: ops/mtp-abc/build-iq2-a1 deleted (43.75 GiB: 21.9 GiB pkg + shard hardlinks + records; hashes live in prod.mjs and this log); in-iq2-b3 args kept as prod-args provenance. OpenCode ps5 provider display name -> 'self-MTP n2 A1 #33784+#33170+#34398 (PS5)', releaseDate 2026-12-15.
+- Prod gain vs mtp2sc: steady-state decode +2.3 to +2.8 tok/s avg (47.4-48.2 cold / 48.4-50.3 hot vs 44.2/47.9), prefill +5% steady (344.0/330.3 vs 327.4) and fill prefill +5.6% (237.0 vs 224.5), flat vs the 344.8 all-time ref; fresh-boot behavior identical (40.5 cold both titles).
+

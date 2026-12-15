@@ -14,11 +14,17 @@ export const dflash2 = 'PPSA99590', mtp1 = 'PPSA99591', mtp2 = 'PPSA99592',
 // n2 (PPSA99592, MTP n2 R2) was production 2026-12-13: back-to-back
 // battery winner (54.7 tok/s steady vs n1 48.7, stable 44.3, dflash2 28.2).
 // mtp2sc (PPSA99594, MTP n2 + 0110 sys-cache restore guards + --sys-cache-dir)
-// is production since 2026-12-13 10:45 PM: step-3 gate PASS (needle TTFT
-// 8.80 -> 2.87 s, depth avg 46.0 = baseline, reg PASS, pool 0.98). n2 stays
-// installed as rollback. launch-apr-production.elf carries the mtp2sc
-// launcher (status.elf of build-iq2-0110, e0b06869...).
-const production = mtp2sc;
+// was production 2026-12-13 10:45 PM: step-3 gate PASS (needle TTFT
+// 8.80 -> 2.87 s, depth avg 46.0 = baseline, reg PASS, pool 0.98).
+// mtp2a1 (PPSA99593, #33784 GCN large tile + #33170 topk_moe register
+// bounds + #34398 in-place scheduler growth) is production since
+// 2026-12-15 12:2x AM: gate PASS (steady decode 47.4-48.2 cold /
+// 48.4-50.3 hot vs baseline 44.2/47.9; prefill 344.0 vs 327.4 fresh
+// baseline, flat vs 344.8 ref; fresh-boot cold dip matched by a fresh
+// prod control at 40.5; reg PASS; pool 1.00). PPSA99594 stays installed
+// as rollback. launch-apr-production.elf carries the mtp2a1 launcher
+// (status.elf of build-iq2-a1, 889e6f7a...).
+const production = mtp2a1;
 export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec',
   [iq3]: '3077b023c6bcef5b', [iq4]: '7c8f27a8727f96ef', [iq4nl]: '1e6aeb1f0396f353',
   [iq1s]: '013564f4499793b6', [iq1m]: '9dfee4de60c9230b',
