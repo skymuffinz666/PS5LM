@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Relink existing objects with private copies of main, llama-model and (for DFlash2) speculative.
+# Relink existing objects with private copies of the title-specific translation units.
 # No edits to the WSL checkout, its build outputs, or the production title.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -113,6 +113,22 @@ if tid in ("PPSA99591", "PPSA99592", "PPSA99593", "PPSA99594", "PPSA99595", "PPS
     # The prompt batch is already populated here. An optional snapshot
     # must not release the slot before slot_batched is assigned.
     server = (root / "third_party/llama.cpp/tools/server/server-context.cpp").read_text()
+    if tid == "PPSA99597":
+        # Replay adds rs_pend and pending input rows to GGSQ v4. A2 uses the
+        # same model, KV types and cache directory but cannot read that layout.
+        server = one(server, '        mix("SYSK1", 5);', '''        mix("SYSK1", 5);
+        mix("GDN1", 4);
+        mix_u64(LLAMA_STATE_SEQ_VERSION);
+        mix_u64(llama_n_rs_seq(ctx_tgt));
+        mix_u64(ctx_dft ? llama_n_rs_seq(ctx_dft) : 0);''')
+
+        # state_clear has already removed the sequence. The compact QSA
+        # indexer owns metadata only, so there are no tensor rows to zero.
+        kv = (root / "third_party/llama.cpp/src/llama-kv-cache.cpp").read_text()
+        kv = one(kv, 'if (sinfo.empty() || sinfo.size() == 0) {',
+                     'if (ctxs_bufs.no_alloc || sinfo.empty() || sinfo.size() == 0) {')
+        (work / "llama-kv-cache.cpp").write_text(kv)
+        compile_private("src/CMakeFiles/llama.dir/llama-kv-cache.cpp.o")
     call = "create_checkpoint(slot, n_tokens_cur, pos_min, pos_max, sys_ckpt, sys_ckpt);"
     server = one(server, call, r'''try {
                             create_checkpoint(slot, n_tokens_cur, pos_min, pos_max, sys_ckpt, sys_ckpt);
@@ -125,6 +141,9 @@ if tid in ("PPSA99591", "PPSA99592", "PPSA99593", "PPSA99594", "PPSA99595", "PPS
 PY
 cp "$build/llama/src/libllama.a" "$work/"
 "$sdk/bin/llvm-ar" rcs "$work/libllama.a" "$work/llama-model.cpp.o"
+if [[ -f "$work/llama-kv-cache.cpp.o" ]]; then
+    "$sdk/bin/llvm-ar" rcs "$work/libllama.a" "$work/llama-kv-cache.cpp.o"
+fi
 gl=$root/third_party/ps5-homebrew-ui
 "$root/ps5/app/ps5cxx" -std=c++20 -O2 -ffunction-sections -fdata-sections \
     -I "$build/sdk-heap/include" -DPS5LM_PATCHED_HEAP=1 -fexceptions -fcxx-exceptions -frtti \

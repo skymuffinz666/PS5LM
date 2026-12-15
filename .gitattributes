@@ -7,3 +7,5 @@
 *.png binary
 *.dds binary
 *.prx binary
+ops/apr-ppr/model-build.sh text eol=lf
+stage-162/a345-ps5.patch text eol=lf
