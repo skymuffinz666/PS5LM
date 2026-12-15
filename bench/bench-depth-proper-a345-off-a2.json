@@ -1,0 +1,28 @@
+{
+ "label": "a345-off-a2",
+ "avg": 44.8,
+ "samples": [
+  {
+   "sample": "cold",
+   "prompt_n": 40030,
+   "cached_n": 0,
+   "prefill_tok_s": 307.9,
+   "decode_tok_s": 41.4,
+   "decoded_n": 512,
+   "draft_n": 481,
+   "draft_n_accepted": 269,
+   "content_head": "# The Architecture of Modern Storage: A "
+  },
+  {
+   "sample": "hot",
+   "prompt_n": 4,
+   "cached_n": 40026,
+   "prefill_tok_s": 18.7,
+   "decode_tok_s": 48.2,
+   "decoded_n": 512,
+   "draft_n": 474,
+   "draft_n_accepted": 273,
+   "content_head": "# The Architecture of Modern Storage: A "
+  }
+ ]
+}
