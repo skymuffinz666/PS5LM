@@ -1,0 +1,29 @@
+{
+ "label": "a345-thin-mid",
+ "mode": "full",
+ "system_chars": 33633,
+ "A": {
+  "wall_s": 1.2,
+  "prompt_n": 13,
+  "cached_n": 5919,
+  "prefill_tok_s": 13,
+  "ttft_ms": 999.051,
+  "content": "Ok."
+ },
+ "B": {
+  "wall_s": 0.9,
+  "prompt_n": 13,
+  "cached_n": 5919,
+  "prefill_tok_s": 25.5,
+  "ttft_ms": 509.622,
+  "content": "Ready. How can I help you today"
+ },
+ "C": {
+  "wall_s": 0.8,
+  "prompt_n": 13,
+  "cached_n": 5919,
+  "prefill_tok_s": 26.5,
+  "ttft_ms": 490.667,
+  "content": "I'm ready. What would you like"
+ }
+}

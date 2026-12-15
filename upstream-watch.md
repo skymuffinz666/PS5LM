@@ -4011,3 +4011,43 @@ Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one 
 - **A2 rollback PASS** (a345-rs-rollback): verified launch-apr-production.elf still equals the A2 run-specific launcher and local rollback bytes (24de3fc1...), and checked the new run launcher (3fa04b8a...). Switch RS -> A2 with PF24 retained: 1.35 GiB free, dashboard off, APR 2/2 and wave rc=0, two entries for 932f43631b67f268 only. B loaded 5919 legacy tokens (118.9 MiB in 0.26 s), evaluated 13, 842 ms prompt. All four headers unchanged including both RS entries. Both directions and the throughput gate clear for production handover.
 - **Production promotion PASS.** First switch aborted after 120 s with `Title did not exit via apr-quit`, but the console had no server and `/mnt/sandbox/PPSA99596_000` held only the shared `data` mount: A2 had exited, and `activeTitle()` mistook the leftover mount for a running title. `activeTitle()` now ignores a sandbox whose only mount is `data` (or disappears mid-check); `stop()` returns early when the server is refused and app0 is already unmounted, so it cannot strand a quit file. Re-ran `prod.mjs switch`: launcher 3fa04b8a... verified, A345-RS ready in 1.55 GiB, warmup 4889 ms / 493 tokens, dashboard off, APR 2/2, pf=52 MiB x2 banks. **Prod cert a345-off-prod PASS**: fp 13fbb6f378518708, two RS prefixes discovered, B restored 5919 tokens (123.9 MiB in 0.27 s), ttft 637 ms, 391/tools/vision PASS, wave rc=0, all four header digests unchanged. Production is now PPSA99597 (A345-RS + PF24); PPSA99596 A2 remains the verified rollback. Also pinned the exact package digest and replay fingerprint in `prod.mjs`, and documented the live env/tune settings and paired rates.
 - **Overlap fix (PPSA99598 / mtp2a345ov, run 11a4a3b53dae558f) gated vs PF24 â€” prefill win, decode miss, not promoted.** The `llama-graph.cpp:2763` repair passes the computed `allow_overlap` as the 7th `llama_moe_cache_layer` field and the bias expression 8th (previously the bias test landed in `allow_overlap`, so the bias-free model never took the 2-phase APR split path). With the fix the overlap path activates. First install died on a UTF-8 BOM in `apr-args.txt` (`invalid argument: -m`, title never ready); BOM stripped, repacked (pkg sha `6fd04495â€¦`, installed digest **EF50F33C8BEB4909EA649AE67168F75B66EB0CF61E526FEB7CD3393072080B53**), digest pinned in `prod.mjs`, stale launchers (A1/0110/round-5 + unmapped) and the staged pkg cleared. Paired battery, clean RS syscache (bootPrefixes 0, legacy 932f group retained), seeds 345162/345163: OV fresh short 376.7 / 40K fill 325.8 / cold 47.8 / hot 53.1; mid short 379.5 / fill 333.1 / cold 49.2 / hot 52.9. Harmonic vs PF24: **short +2.6%, 40K fill +2.9%, cold -0.3%, hot -5.8%, combined decode -2.9%, acceptance 56.6% vs 57.9%, avg depth seconds 141.7 vs 144.7 (-2.0%)**. The 2-phase split is more efficient on large prefills, but the fix missed its decode target â€” cold flat, hot worse, acceptance down â€” and a decode-dominated chat workload loses. Latent risk: the first paired run's hot request erased the context checkpoint (`erasing old context checkpoint n_tokens=39518`) and re-prefilled all 40030 (`cached_n=0`, +123 s); the rerun reused (`cached_n=40026`). Non-deterministic checkpoint invalidation in the overlap path. **Decision: keep PF24 (PPSA99597) production; PPSA99598 stays installed as the alternative.** Follow-up: prefill-only overlap (keep the split for prefill, restore the non-overlap decode path) to bank the +2.9% fill without the decode regression or the re-prefill risk.
+## Thin-title pipeline + loose ShadowMount lane (2026-12-15) - PPSA99599/PPSA99600
+
+- Motivation: every eboot iteration paid the full 23.4 GB pkg cycle (relink +
+  kraken repack + 23.4 GB upload + install, ~30-40 min) although the two IQ2
+  shards are byte-identical across A345 arms and only the 78 MB eboot changes.
+- Thin pipeline (PPSA99599, run bf32b8ddc63c8f8e): model-build.sh keeps
+  `-m /data/PS5LM/models/...` (no /app0 rewrite); Pack.cs thin mode detects
+  shardless src/models -> 82,213,058 B pkg (installed 82,116,608 B);
+  console.mjs `model-push` uploaded the two shards once to /data/PS5LM/models/
+  (sizes + shard shas verified; 471d06ab/419b9385). eboot d76fd7d4...,
+  pkg e9728db2..., app.json packageDigest BB39D634... (system-recorded digest
+  differs from Pack's installedSha256 BBE892F9... - the app.json value pins).
+  Stage+install+verify: ~1 min (vs ~30-40).
+- DECISIVE: the APR resolver FINDS raw /data files in pkg-title mode but the
+  DMA-mapping step rejects them (errno 25 = ENOTTY, both shards, n_resolved=0/2,
+  VERDICT: init aborted - pread path) - the ShadowMount-era v7/v8 finding holds
+  for pkg titles too. APR streaming requires pkg-payload storage; the /data
+  model always rides LLAMA_PREAD_THREADS=4. Thin is the fast-iteration lane,
+  not a speed candidate; the fat APR pkg stays the prefill lane.
+- Paired thin battery (seeds 345162/345163, bootPrefixes 0, fp 13fbb6f378518708
+  inherited - the fingerprint hashes model metadata + KV/spec layout, never the
+  -m path): PASS. Fresh short/fill/cold/hot 77.1/98.9/22.4/45.5, mid
+  77.6/114.3/26.5/45.4 vs PF24 (APR) 366.5/317.4/47.6/56.9 + 370.8/323.0/49.7/
+  55.6: pread is -79% short, -67% fill, -50% cold, -19% hot (decode harmonic
+  31.9 vs 52.2, -39%). MTP acceptance identical (57.93%; 936/554 + 956/542 -
+  transport-independent). Reg passed both seeds; b159 B ttft 494/510 ms (prefix
+  reuse), A cold 5,932 @ 107 tok/s. Pool 1.62 GiB.
+- Loose ShadowMount lane (PPSA99600): ShadowMountPlus scans /data/homebrew
+  every 15 s and registers title folders; loose-status.sh + loose.mjs deploy
+  the built folder and launch via sceLncUtilLaunchApp. No pkg, no install,
+  no /user/app writes: the fastest iteration lane. WFM findings en route:
+  mkdir is flaky (400 "No error"/"Operation canceled" - never creates), the
+  7zip extract helper is not running, upload-file mkdir -p's a nested rel
+  (24 files deployed), one task slot (409 active_task; cancel = POST
+  /api/cancel?id=N query), /api/list is shallow. [mount] mode flipped ro->rw.
+  Boot test: PPSA99600 healthy, VERDICT pread path (ShadowMount = raw /data).
+- Tidy: syscache-a2-dashboard snapshot deleted (duplicate of the legacy group);
+  staged thin pkg unstaged; /data free 186.1 GiB after the 23.4 GB model move.
+- Next arms: PREAD_THREADS sweep on the pread lane (4 -> 6/8/12: recover the
+  prefill gap cheaply), overlap-prefill-only on the fat lane, MoE cache sizing.

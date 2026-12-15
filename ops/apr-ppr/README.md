@@ -266,11 +266,40 @@ power off can still leave the app rendering; check `dashboard off` in
 | [A2](../../bench/apr-a345-off-a2.json) fresh / mid | 347.5 / 354.3 | 307.9 / 258.9 | 41.4 / 47.1 | 48.2 / 48.5 |
 | [RS default](../../bench/apr-a345-off-rs.json) fresh / mid | 352.8 / 357.1 | 303.6 / 308.0 | 47.6 / 49.7 | 56.8 / 55.6 |
 | [RS PF24](../../bench/apr-a345-off-pf24.json) fresh / mid | 366.5 / 370.8 | 317.4 / 323.0 | 47.6 / 49.7 | 56.9 / 55.6 |
+| [Thin pread](../../bench/apr-a345-thin.json) fresh / mid | 77.1 / 77.6 | 98.9 / 114.3 | 22.4 / 26.5 | 45.5 / 45.4 |
 
 Rates are tokens/s. Each boot used the same 493-token warmup, then two
 `battery-159.js` runs (`reg,depth,b159,prefill`, `PS5LM_PREFILL_SEED`
 345162 then 345163). Cold decode follows the full fill; hot repeats the
 same prompt. All four decodes per title/configuration generated 512 tokens.
+
+## Iteration lanes (thin pkg + loose folder)
+
+The 23.4 GB FAT pkg cycle (relink + repack + upload + install, ~30-40 min)
+is only for prefill-lane work. Both iteration lanes reuse the same A345-RS
+eboot and stream the model from `/data/PS5LM/models/` (shards pushed once
+with `console.mjs model-push`):
+
+- **Thin pkg title** `PPSA99599` (run `bf32b8ddc63c8f8e`): an 82 MB pkg
+  (eboot/args/assets/sce_sys), stage + install + verify in ~1 min.
+- **Loose ShadowMount folder** `PPSA99600`: `node ops/apr-ppr/loose.mjs
+  <build-dir> PPSA99600 deploy` uploads the 24 title files as nested rels
+  under `/data/homebrew` (WFM `mkdir` is flaky - 400 "No error"/"Operation
+  canceled" - while `upload-file` mkdir -p's the rel parent; the 7zip
+  extract helper is not running, so zip + extract is out). `boot` then
+  launches `status-loose.elf` (`loose-status.sh`) via
+  `sceLncUtilLaunchApp`; ShadowMountPlus re-scans every 15 s. No pkg, no
+  install, no `/user/app` writes.
+
+Both ride the **pread path**: the APR resolver finds the raw `/data` files
+but DMA mapping rejects them (`errno 25` ENOTTY - the ShadowMount-era v7/v8
+finding), `VERDICT: init aborted - no file resolved (active=false, pread
+path)`. Pread runs 3-5x behind APR DMA streaming (table above), so the fat
+APR pkg stays the speed lane; these buy iteration speed. WFM quirks: one
+task slot (409 `active_task`; cancel with `POST /api/cancel?id=N` as a
+query), shallow `/api/list`, `/api/extract` needs the 7zip helper.
+ShadowMount's `[mount] mode` was flipped to `rw` (default `ro`; reads are
+unaffected).
 
 ```powershell
 node ops/apr-ppr/prod.mjs status    # active/default title, health, model, metrics, APR and space
