@@ -1,0 +1,86 @@
+{
+  "mode": "prod",
+  "label": "a345-off-prod",
+  "title": "PPSA99597",
+  "run": "7f5bea8761b9c108",
+  "started": "2026-12-15T20:37:43.694Z",
+  "fillerSha256": "4bd50d9c712235f789755e5ee71091525554ec93d8b2b5611cf32f0e9b63746e",
+  "argsSha256": "b79d8c9e33dd334a6d955901da19f523ade2fd34eaddd0bfd60f787c36a28fa1",
+  "env": [
+    "LLAMA_COMPACT_KPOOL=1",
+    "LLAMA_PREAD_THREADS=4",
+    "LLAMA_MOE_SPAN_GAP=1",
+    "LLAMA_MTP_MOE_MIB=1024",
+    "LLAMA_DFLASH_DEV=0",
+    "PS5LM_SCREEN=off",
+    "LLAMA_APR_PF_PREFILL_K=24",
+    "LLAMA_APR_PF_BANKS=2",
+    "LLAMA_APR_PF_MIB=52"
+  ],
+  "dashboard": "off",
+  "poolFreeGiB": 1.55,
+  "bootPrefixes": 2,
+  "fp": "13fbb6f378518708",
+  "B": {
+    "wall_s": 1.6,
+    "prompt_n": 13,
+    "cached_n": 5919,
+    "prefill_tok_s": 20.4,
+    "ttft_ms": 637.171,
+    "content": "Ready. How can I help you today"
+  },
+  "engine": [
+    "VERDICT: ACTIVE (2/2 files, sync=24 MiB, pf=52 MiB x2 banks, copy_threads=4)",
+    "wave rc=0 wait_us=2421"
+  ],
+  "disk": [
+    "loaded 5919 tokens (123.9 MiB) in 0.27 s (477 MB/s)"
+  ],
+  "headers": [
+    {
+      "fp": "13fbb6f378518708",
+      "hash": "b61883df838db39b",
+      "tokens": 5919,
+      "sizes": {
+        "seq": 122988408,
+        "dft.seq": 6925668,
+        "spec": 32768
+      },
+      "headerSha256": "a6dd3da582d06c9a68402af5c35cd78e106306aa3cdb2a65dd6803536fe0e75c"
+    },
+    {
+      "fp": "13fbb6f378518708",
+      "hash": "bd0d0dfa03eb6187",
+      "tokens": 5420,
+      "sizes": {
+        "seq": 118640056,
+        "dft.seq": 6341532,
+        "spec": 32768
+      },
+      "headerSha256": "183f6334b50cbcf8e16e7dd56ca8e6b119ddc6238377948ea48e40b4156d8702"
+    },
+    {
+      "fp": "932f43631b67f268",
+      "hash": "b61883df838db39b",
+      "tokens": 5919,
+      "sizes": {
+        "seq": 117705380,
+        "dft.seq": 6925668,
+        "spec": 32768
+      },
+      "headerSha256": "bec1deb59c8d5d08493fc78d530f9e278717588977fd68c05f2197f3d121e29a"
+    },
+    {
+      "fp": "932f43631b67f268",
+      "hash": "bd0d0dfa03eb6187",
+      "tokens": 5420,
+      "sizes": {
+        "seq": 113357028,
+        "dft.seq": 6341532,
+        "spec": 32768
+      },
+      "headerSha256": "17e795c2559f1854e2edf87a297c1e703fcb5c81839b3b6bebc9bd51db07d6d0"
+    }
+  ],
+  "finished": "2026-12-15T20:37:53.190Z"
+}

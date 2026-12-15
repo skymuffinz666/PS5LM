@@ -5,11 +5,9 @@ status): [`APR-DMA.md`](../../docs/APR-DMA.md). This README is the workflow.
 
 `PPSA99579` is a standalone diagnostic. It resolves marked fixtures from
 `/app0`, checks their sizes and tests actual APR DMA reads against `pread`.
-`PPSA99592` (MTP n2) is [production](#production-mtp-n2-apr) since
-2026-12-13. The other installed model titles (PPSA99581, PPSA99587-99591)
-and G1 (`PPSA99575`, the PS5LMVULKAN homebrew) were deleted in that
-cleanup; the original APR `PPSA99580` had been uninstalled earlier. Only
-one title can run at a time.
+See [production and rollback](#production-and-rollback) for the current
+titles. The older probe and model experiments below refer to historical
+title IDs. Only one title can run at a time.
 
 Removing the PC's weights and packages does not remove production from the
 console. Rebuilding production needs the two UD-IQ2_XXS source GGUF shards,
@@ -205,8 +203,7 @@ python bench/gguf-header-diff.py deploy-162/apr-model-01 $out
 `verified.json`, `shards.json` and `src/apr-args.txt` in the APR rollback
 directory, alongside binary copies of the live `env.txt`, `app-args.txt`,
 `model.txt` and `settings.json`. Save the original build's `status.elf` there
-as `launch-apr-production.elf`; the live production launcher now targets
-n2 (`PPSA99592`). Use a fresh label:
+as `launch-apr-production.elf`. Use a fresh label:
 
 ```powershell
 node ops/apr-ppr/console.mjs deploy-162/apr-model-02 compare $originalBackup apr-huihui-03 --metadata-only
@@ -231,36 +228,66 @@ This reuses the first run's prefill seed, runs Huihui first, and compares the
 two runs' mean rates for each title. The original per-run measurements remain
 in the two evidence files. Only the original APR title is restored afterward.
 
-## Production: MTP n2 APR
+## Production and rollback
 
-`PPSA99592` runs huihui-ai's Qwen4-35B-A3B Abliterated (Unsloth
-UD-IQ2_XXS, PLE IQ4_NL) with self-MTP at n-max 2 (R2: adds the bad_alloc
-checkpoint guard). It won the 2026-12-13 four-title back-to-back battery
-(54.7 tok/s steady vs n1 48.7, stable 44.3, dflash2 28.2; see
-`upstream-watch.md`). `ops/mtp-abc/build-iq2-b2/` retains the build's
-`status.elf`, `verified.json` and `shards.json`, and the two source GGUF
-shards remain in `models/`, so a re-pack is one Pack.dll step away. The
-console's installed package is self-contained. `launch-apr-production.elf`
-is the verified copy of that build's `status.elf` (sha256 `b1a838ce...`).
-The former production `PPSA99581` (Huihui APR) and the other installed
-model titles were deleted in the same cleanup; `deploy-162/apr-model-02/`
-retains Huihui's build records. See [`APR-DMA.md`](../../docs/APR-DMA.md).
+`prod.mjs` pins **A345-RS** (`PPSA99597`, run `7f5bea8761b9c108`) with
+24-expert prefetch. It runs huihui-ai's Qwen4-35B-A3B Abliterated
+(UD-IQ2_XXS, PLE IQ4_NL), F16 vision projector, 69,632 context, q8_0/q4_0
+KV, 5888 MiB MoE cache and the model's own MTP heads at n-max 2. See the
+[build receipt](../../bench/apr-a345-rs-build.json) and
+[source rebuild instructions](../../stage-162/A345.md).
 
-The 16 removed files total 49482320632 bytes (46.08 GiB); their SHA-256
-digests are listed in `deploy-162/pc-artifact-checksums.sha256` (ignored;
-not pushed to GitHub). The original G1, Huihui, MTP and projector weights,
-all local model/app packages and both app ZIPs have been removed. The
-SHA-256 sidecars for the ZIPs remain tracked. Source code, documents,
-launcher/configuration records and benchmark evidence stay in the Windows
-working tree.
+In `/data/PS5LM/env.txt`:
+
+```ini
+LLAMA_COMPACT_KPOOL=1
+LLAMA_PREAD_THREADS=4
+LLAMA_MOE_SPAN_GAP=1
+LLAMA_MTP_MOE_MIB=1024
+```
+
+In `/data/PS5LM/apr-tune.txt` (read after `env.txt` at launch):
+
+```ini
+LLAMA_DFLASH_DEV=0
+PS5LM_SCREEN=off
+LLAMA_APR_PF_PREFILL_K=24
+LLAMA_APR_PF_BANKS=2
+LLAMA_APR_PF_MIB=52
+```
+
+The 52 MiB is split between two 26 MiB banks. On the packaged shards the
+largest 24-expert request is 24.84 MiB before range merging. A TV with its
+power off can still leave the app rendering; check `dashboard off` in
+`apr-app.log`. The ready pool must be at least 0.75 GiB.
+
+| Headless 40,030-token test | 2,532 prefill | 40K prefill | Cold decode | Hot decode |
+| --- | ---: | ---: | ---: | ---: |
+| [A2](../../bench/apr-a345-off-a2.json) fresh / mid | 347.5 / 354.3 | 307.9 / 258.9 | 41.4 / 47.1 | 48.2 / 48.5 |
+| [RS default](../../bench/apr-a345-off-rs.json) fresh / mid | 352.8 / 357.1 | 303.6 / 308.0 | 47.6 / 49.7 | 56.8 / 55.6 |
+| [RS PF24](../../bench/apr-a345-off-pf24.json) fresh / mid | 366.5 / 370.8 | 317.4 / 323.0 | 47.6 / 49.7 | 56.9 / 55.6 |
+
+Rates are tokens/s. Each boot used the same 493-token warmup, then two
+`battery-159.js` runs (`reg,depth,b159,prefill`, `PS5LM_PREFILL_SEED`
+345162 then 345163). Cold decode follows the full fill; hot repeats the
+same prompt. All four decodes per title/configuration generated 512 tokens.
 
 ```powershell
 node ops/apr-ppr/prod.mjs status    # active/default title, health, model, metrics, APR and space
 node ops/apr-ppr/prod.mjs start     # start production from idle and auto-warm
 node ops/apr-ppr/prod.mjs stop      # quiet window, normal apr-quit
 node ops/apr-ppr/prod.mjs warmup    # explicit one-request warmup on idle APR
-node ops/apr-ppr/prod.mjs switch    # switch to production (also: huihui)
+node ops/apr-ppr/prod.mjs mtp2a2    # switch to the tested A2 rollback
+node ops/apr-ppr/prod.mjs switch    # return to production via launch-apr-production.elf
 ```
+
+`mtp2a2` launches `PPSA99596` via `apr-aa0e7f49da29949c.elf`. A1 (`mtp2a1`)
+and 0110 (`mtp2sc`) are also retained. `rollback` refers to historical G1.
+On the shared `syscache` directory RS selects `13fbb6f378518708` and A2
+selects `932f43631b67f268`. Keep the archived pre-fix A345 test directory
+separate: its incompatible replay files carry the old A2 fingerprint.
+See the [RS restart](../../bench/apr-a345-rs-restart.json) and
+[A2 rollback](../../bench/apr-a345-rs-rollback.json) disk-restore checks.
 
 `ps5lm-watch.bat` (repository root; a copy with an absolute path lives in
 the desktop StrataModels folder) opens a small live monitor for the console

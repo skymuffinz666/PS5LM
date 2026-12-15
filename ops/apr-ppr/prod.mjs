@@ -12,17 +12,11 @@ const G1 = 'PPSA99575', original = 'PPSA99580', huihui = 'PPSA99581', iq3 = 'PPS
 export const dflash2 = 'PPSA99590', mtp1 = 'PPSA99591', mtp2 = 'PPSA99592',
   mtp2sc = 'PPSA99594', mtp2a1 = 'PPSA99593', mtp2a2 = 'PPSA99596',
   mtp2a345 = 'PPSA99597';
-// mtp2a2 (PPSA99596): A2 wave — p33000 + b33382 + b33704 + a30738 + p34371 +
-// a30190 on the prod stack (reconciled with bias_bins stripped, GQA_TOK = spec
-// const 16). Production since 2026-12-15 1:5x AM: gate PASS (fresh-boot hot
-// 47.7 vs prod 46.0; mid-session 46.7/48.0 parity; prefill 355 vs 339.5-347.3;
-// fill prefill 306.7 vs A1 237.0; reg PASS x2; pool 1.00). PPSA99595 was the
-// first A2 pack - crashed at first FA dispatch (stale 2-buffer
-// dequant_transpose dispatch vs the unified 3-binding shader); fixed with a
-// q_buf third descriptor. launch-apr-production.elf carries the mtp2a2
-// launcher (status.elf of build-iq2-a2b, 24de3fc1...).
-// mtp2a345 (PPSA99597): A345-RS — QSA row fusion, GDN replay and MoE cache
-// updates (17cc84664 + PS5 overlay). Replay states need their own fingerprint.
+// Production 2026-12-15: A345-RS + PF24 (QSA rows, GDN replay and MoE cache
+// updates on 17cc84664 + PS5 overlay). Headless fresh/mid 40K fill 317.4/323.0,
+// cold decode 47.6/49.7, hot 56.9/55.6. See bench/apr-a345-off-pf24.json.
+// mtp2a2 (PPSA99596) is the tested rollback. Its 932f43631b67f268 prefix
+// states and A345 replay states coexist, but must never be cross-loaded.
 // n2 (PPSA99592, MTP n2 R2) was production 2026-12-13: back-to-back
 // battery winner (54.7 tok/s steady vs n1 48.7, stable 44.3, dflash2 28.2).
 // mtp2sc (PPSA99594, MTP n2 + 0110 sys-cache restore guards + --sys-cache-dir)
@@ -35,7 +29,7 @@ export const dflash2 = 'PPSA99590', mtp1 = 'PPSA99591', mtp2 = 'PPSA99592',
 // baseline, flat vs 344.8 ref; fresh-boot cold dip matched by a fresh
 // prod control at 40.5; reg PASS; pool 1.00). PPSA99594 stays installed
 // as rollback.
-const production = mtp2a2;
+const production = mtp2a345;
 export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec',
   [iq3]: '3077b023c6bcef5b', [iq4]: '7c8f27a8727f96ef', [iq4nl]: '1e6aeb1f0396f353',
   [iq1s]: '013564f4499793b6', [iq1m]: '9dfee4de60c9230b',
@@ -144,7 +138,22 @@ async function waitFor(predicate, seconds) {
 }
 export async function activeTitle() {
   const { entries } = await get('list?path=' + enc('/mnt/sandbox'));
-  const active = entries.map(e => e.name.split('_')[0]).filter(id => Object.hasOwn(aprRuns, id) || id === G1 || id === 'PPSA99579');
+  const active = [];
+  for (const entry of entries) {
+    const id = entry.name.split('_')[0];
+    if (!Object.hasOwn(aprRuns, id) && id !== G1 && id !== 'PPSA99579') continue;
+    // A normal exit can leave only the shared data mount behind. Keep it
+    // intact, but don't mistake it for a title with app0 still mounted.
+    let mounts;
+    try {
+      mounts = (await get('list?path=' + enc(`/mnt/sandbox/${entry.name}`))).entries;
+    } catch (e) {
+      if (e.status === 404) continue; // disappeared during shutdown
+      throw e;
+    }
+    if (mounts.length === 1 && mounts[0].name === 'data' && mounts[0].type === 'd') continue;
+    active.push(id);
+  }
   assert.ok(active.length <= 1, `Multiple PS5LM titles: ${active}`);
   return active[0] ?? null;
 }
@@ -205,7 +214,7 @@ async function checkSpecBoot(id) {
     assert.equal(value('-ctv'), 'q4_0');
     assert.equal(value('--sys-cache-dir'), `${root}/syscache`);
     const fp = boot.match(/system cache: \d+ prefix state\(s\) in \/data\/PS5LM\/syscache for fp ([0-9a-f]{16})/)?.[1];
-    assert.ok(fp && fp !== '932f43631b67f268', 'Missing or legacy A345 replay cache fingerprint');
+    assert.equal(fp, '13fbb6f378518708', 'Unexpected A345 replay cache fingerprint');
   }
   assert.equal(value('--spec-draft-n-max'), id === mtp1 ? '1' : (id === mtp2 || id === mtp2sc || id === mtp2a1 || id === mtp2a2 || id === mtp2a345) ? '2' : '7');
   if (id === dflash2) {
@@ -228,7 +237,9 @@ async function stop(id) {
     await checkServer(id);
   } catch (e) {
     if (e.cause?.code !== 'ECONNREFUSED') throw e;
-    assert.equal(await activeTitle(), id);
+    // The server thread is gone. If app0 is unmounted too, the title already
+    // exited and the quit file would only strand the next launch.
+    if (await activeTitle() !== id) return;
     up = false;
   }
   const name = id === G1 ? 'quit' : 'apr-quit';
@@ -278,6 +289,8 @@ export async function activate(id, { restart = false, warm = true, switchTitle =
         // The incompatible earlier image had exactly the same installed size.
         const app = JSON.parse(await text(`/user/app/${id}/app.json`));
         assert.equal(app.pieces?.[0]?.url, `/user/data/PS5LM/apr-${aprRuns[id]}.pkg`, 'Unexpected A345 build');
+        assert.equal(app.packageDigest, '8173774EE8193DD9E5FA4C40D258C55F22B2DECF3FE6E1F269594A062088C90C',
+          'Unexpected A345 package digest');
       }
       const { entries } = await get('list?path=' + enc(`/user/app/${id}`));
       assert.equal(entries.find(e => e.name === 'app.pkg')?.size, installedSizes[id],
