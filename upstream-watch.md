@@ -4217,3 +4217,34 @@ Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one 
   "filled K times") is suppressed in the server log, so n_move/n_fill stay
   unmeasured. GGML_OP_OFFLOAD_MIN_BATCH is env-only -> next knob-sweep on
   the installed D2 title toward the 60+ tok/s target.
+## GGML_OP_OFFLOAD_MIN_BATCH knob arm (2026-12-16) - drift engine, min=1
+
+- Motivation: clamping GGML_OP_OFFLOAD_MIN_BATCH (Vulkan device init:
+  ggml_backend_vk_device_offload_op = ggml_vk_get_op_batch_size(op) >=
+  min_batch; ggml_vk_get_op_batch_size(MUL_MAT_ID) = op->ne[2]; default 32)
+  to 1 offloads every MoE lookup to the GPU/VRAM cache slots - decode
+  verify ubatch (3 tokens) included - and zeroes #33473's borrow_n_tokens
+  (borrow disabled); the default keeps decode ubatches on CPU/host.
+- Protocol: env.txt + GGML_OP_OFFLOAD_MIN_BATCH=1 (boot log confirms
+  "ps5lm-app: env GGML_OP_OFFLOAD_MIN_BATCH=1"); prod title PPSA99601
+  restarted (pool 1.55 GiB, warmup 493 tok, 4886 ms); essay-primed
+  protocol (nmax warmup 74/70 + 512 gen, then depth-proper 40,030 fill +
+  512 gen).
+- Results: shallow 51.7 / 63.5 tok/s (dp-drift 51.7 / 63.4; dp-base K=1
+  RS 51.9/63.6; dp-pf4 51.7/63.5); depth cold 55.4 / hot 61.1 (dp-drift
+  55.3 / 61.1, avg 58.3 vs 58.2); MTP acceptance identical 59.66%
+  (556/932, mean_len 2.46, tokens_per_cycle 1.597).
+- VERDICT: decode-neutral (delta <=0.2% at both shapes) -> retired; default
+  GGML_OP_OFFLOAD_MIN_BATCH=32 stays (min=1 would also zero #33473's
+  borrow_n_tokens). env.txt reverted; PPSA99601 restarted at default
+  (pool 1.55 GiB, warmup 493 tok, 4888 ms).
+- Evidence: bench/nmax-apr-dp-k1-warm.json,
+  bench/bench-depth-proper-apr-dp-k1.json.
+- Next: MoE-cache eviction knobs. Overlay getenv inventory: LLAMA_MOE_CRF
+  _HALF_LIFE (default 1024 tok, clamp 8..2048), LLAMA_MOE_PREFILL_PROTECT
+  (default true) + LLAMA_MOE_PREFILL_MIN_NTOK (default 8): prefill ubatches
+  (n_tokens > min) do not advance the LRU clock or disturb warm decode
+  experts, misses recycle transient head[0] slots; also LLAMA_MOE_SPAN_GAP
+  (span-merge staging, default env 1), LLAMA_APR_SHADOW_* / LLAMA_APR_PF_*
+  (shadow-router + conditional prefetcher; PREFETCH_K=4 retired neutral).
+  Sweep CRF half-life 2048 / 128 first (essay-primed protocol).
