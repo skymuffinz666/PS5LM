@@ -4078,3 +4078,31 @@ Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one 
   TTFT-only, decode never measured) on the depth shape; batch A rebuild
   (#33704 mul_mat_vec dequant-once-per-row b1-4 IQ2 family, #33784 large
   tile 128x128, #30190 verify fold, #33170 router scan, #30738 Q4_0 KV FA).
+## PREFETCH_K decode arm (2026-12-15) - PPSA99597 PF_K=4
+
+- Motivation: the Dec-12 knob sweep measured TTFT only; PREFETCH_K's
+  decode-side effect was never measured (expert lookahead overlaps DMA
+  with compute; cold decode is memory-bandwidth bound).
+- Protocol: /data/PS5LM/env.txt + LLAMA_APR_PREFETCH_K=4 (default 1,
+  clamp 0-16, llama-model.cpp). Restart prod; identical shape for both
+  arms: nmax-measure warmup (same NVMe essay primes the MoE cache) then
+  depth-proper (40,030-token cold fill + 512-gen decode, hot repeat).
+  Greedy (temperature 0) - acceptance is deterministic across arms.
+- Results (tokens/s):
+  - shallow (74 prompt / 70 cached, 512 gen): base2 51.9/63.6 vs
+    pf4 51.7/63.5
+  - depth 40K: dp-base cold 55.5 / hot 61.3 vs dp-pf4 cold 55.3 /
+    hot 61.1 (avg 58.4 vs 58.2)
+  - MTP acceptance identical both arms (59.74%, mean_len 2.595/2.19)
+- VERDICT: decode-neutral at every point (delta <= 0.4%, inside noise).
+  PREFETCH_K retired at K=4; default 1 stays. Cumulative pf_hit ~18.5%
+  in both runs - K deepens lookahead, not hit rate, at this scale.
+- Protocol note: dp-base/dp-pf4 hot 61.3/61.1 exceed the cert-era
+  56.9 because both runs are essay-primed (same-topic warmup before
+  the depth fill); the cert-era numbers were the unprimed protocol.
+  Same RS engine (built 12:37, pre-tree-sync) in both cases.
+- Next arm: full-drift FAT rebuild PPSA99601 (run f42966a5b3aabbec) -
+  the Dec-14 synced tree (17cc84664 + a345-ps5.patch): batch A
+  (#33704 mul_mat_vec dequant-once, #33784 GCN large tile, #30190
+  verify fold, #33170 topk_moe, #30738 Q4_0 KV FA) + tier-2 QSA
+  row-lists (#33007 et al) + MoE-cache IO. Standard gate.
