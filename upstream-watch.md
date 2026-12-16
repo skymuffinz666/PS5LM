@@ -4180,3 +4180,40 @@ Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one 
   installed; paired cert a345-drift2 vs baseline a345-drift.
 - Evidence: bench/bench-depth-proper-apr-dp-drift.json,
   bench/nmax-apr-dp-drift-warm.json.
+## A345-D2 cert (a345-drift2) vs a345-drift (2026-12-16) - PPSA99602 FLAT/RETIRED
+
+- Arm: drift + upstream #33473 (f2eb66341 large prefill scratch as decode
+  MoE-cache borrow, union-resolved with the PS5 patch layer) + #34737
+  (08298222f mtmd F16 K/V cast) + fixup bc2feadd3 (reset_slots keeps
+  transient/n_filled; ctor scope). Built PPSA99602 run 1d24058232a8eedd:
+  eboot 78,107,584 B (+20,128 vs drift) sha 81aff9b3...; launcher
+  110,312 B sha 4c4cf161...; args BYTE-IDENTICAL to RS/drift (B79D8C9E,
+  431 B) - pure engine A/B. Pack 23,443,592,858 B, full verify PASS
+  (357,167 outer blocks, 89,619 NAPS chunks, 27-file round-trip); install
+  + metadata verify PASS; app.json packageDigest C39E6AE5.... Receipt
+  bench/apr-a345-d2-build.json.
+- Cert a345-drift2: seeds 345162/345163; RS-fp prefix states cleared first
+  (legacy 8 kept), bootPrefixes=0 -> drift2 rebuilds [5420,5919] at fp
+  13fbb6f378518708; reg PASS 391=391 + tools + vision green both; APR
+  ACTIVE (2/2 files), wave rc=0; pool 1.54 GiB; argsSha256 == RS
+  (b79d8c9e). Gated samples fresh/mid: short 375.9/379.6, fill 325.5/331.2,
+  cold 48.9/51.3, hot 58.6/57.2; acceptance 57.93% both.
+- Compare vs a345-drift (harmonic fresh+mid): short +0.17%, fill -0.08%,
+  cold 0.00% (50.07 both), hot -0.09%, decode harmonic -0.04%, acceptance
+  identical 57.93%, avgDepthSeconds +0.07% - flat within noise (<=0.2%)
+  at every metric; prefetch/copy stats identical to drift (pf_hit
+  16.6%/18.6%). VERDICT: #33473+#34737 decode-neutral on this model/shape
+  -> REJECTED/RETIRED; drift stays production, RS+A2 rollback unchanged.
+  D2 pkg unstaged (21.8 GiB upload reclaimed); prod title restored:
+  PPSA99601 ready via launch-apr-production.elf, APR ACTIVE, pool 1.55 GiB,
+  warmup 493 tok in 4878 ms. PPSA99602 stays installed as candidate only;
+  evidence bench/apr-a345-drift2.json (+ fresh/mid battery/159/depth
+  counterparts).
+- Mechanism note (#33473): borrow_n_tokens = min_batch-1 = 31 at the
+  default GGML_OP_OFFLOAD_MIN_BATCH=32 (Vulkan: ggml_vk_get_op_batch_size
+  (MUL_MAT_ID) = op->ne[2], threshold read at device init). The small-ubatch
+  reserve succeeded (no "failed to reserve" / no "banks moved" WARN in
+  apr-llama.log), but library INFO ("moved N layers to the compute buffer",
+  "filled K times") is suppressed in the server log, so n_move/n_fill stay
+  unmeasured. GGML_OP_OFFLOAD_MIN_BATCH is env-only -> next knob-sweep on
+  the installed D2 title toward the 60+ tok/s target.
