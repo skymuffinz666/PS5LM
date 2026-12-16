@@ -1,0 +1,47 @@
+{
+ "label": "apr-dp-drift-warm",
+ "n_max": 2,
+ "reqs": [
+  {
+   "wall_s": 10.7,
+   "prompt_n": 74,
+   "cached_n": 0,
+   "gen_n": 512,
+   "decode_tok_s": 51.7,
+   "finish": "length"
+  },
+  {
+   "wall_s": 8.1,
+   "prompt_n": 4,
+   "cached_n": 70,
+   "gen_n": 512,
+   "decode_tok_s": 63.4,
+   "finish": "length"
+  }
+ ],
+ "drafts": [
+  {
+   "acc": 1,
+   "accepted": 2,
+   "drafted": 2,
+   "mean_len": 3
+  },
+  {
+   "acc": 0.5957,
+   "accepted": 277,
+   "drafted": 465,
+   "mean_len": 2.19
+  },
+  {
+   "acc": 0.5957,
+   "accepted": 277,
+   "drafted": 465,
+   "mean_len": 2.19
+  }
+ ],
+ "accepted": 556,
+ "drafted": 932,
+ "acceptance_pct": 59.66,
+ "mean_len": 2.46,
+ "tokens_per_cycle": 1.597
+}

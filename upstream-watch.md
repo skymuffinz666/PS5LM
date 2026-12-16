@@ -4157,3 +4157,26 @@ Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one 
   PREFETCH_K retired (K=4 decode-neutral).
 - Evidence: bench/apr-a345-drift.json (+ -mid battery/159/depth
   counterparts), bench/apr-a345-drift-build.json.
+## Essay-primed decode KPI on drift engine (2026-12-16) - PPSA99601
+
+- Protocol: essay-prime shape identical to the PREFETCH_K arm (nmax
+  warmup 74 prompt / 70 cached + 512 gen, then depth-proper 40,030-token
+  cold fill + 512-gen decode, hot repeat); greedy. Engine PPSA99601
+  (drift, prod); env LLAMA_APR_PREFETCH_K=4 still set from the retired
+  arm (decode-neutral).
+- Results (PPSA99601): shallow 51.7 / 63.4; depth cold 55.3 / hot 61.1
+  tok/s (avg 58.2); MTP acceptance 59.66% (556/932 drafted, mean_len
+  2.46, tokens_per_cycle 1.597).
+- Compare vs RS essay-primed (dp-base K=1: shallow 51.9/63.6, depth
+  cold 55.5 / hot 61.3; dp-pf4 K=4: 51.7/63.5, 55.3/61.1): identical
+  within noise (+0.1/-0.3% shallow, 0.0/-0.3% depth); acceptance
+  identical.
+- Protocol delta: essay-prime pre-populates the MoE cache with the essay
+  experts, so hot decode streams less from disk - the drift bundle's
+  +3% (cert protocol, unprimed) does not reproduce under essay priming.
+  Tracked KPI remains the unprimed cert hot (57.9 harmonic; RS 56.2).
+- Next arm: A345-D2 PPSA99602 = drift + #33473 (prefill scratch ->
+  decode MoE borrow) + #34737 (mtmd F16 K/V cast); built, staged,
+  installed; paired cert a345-drift2 vs baseline a345-drift.
+- Evidence: bench/bench-depth-proper-apr-dp-drift.json,
+  bench/nmax-apr-dp-drift-warm.json.
