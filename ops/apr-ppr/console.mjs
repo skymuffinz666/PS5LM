@@ -23,7 +23,7 @@ const title = manifest.titleId;
 const model = ['PPSA99580', 'PPSA99581', 'PPSA99582', 'PPSA99583', 'PPSA99584',
   'PPSA99585', 'PPSA99586', 'PPSA99587', 'PPSA99588', 'PPSA99589', 'PPSA99590',
   'PPSA99591', 'PPSA99592', 'PPSA99593', 'PPSA99594', 'PPSA99595', 'PPSA99596',
-  'PPSA99597', 'PPSA99598', 'PPSA99599'].includes(title);
+  'PPSA99597', 'PPSA99598', 'PPSA99599', 'PPSA99601'].includes(title);
 assert.ok(model || title === 'PPSA99579');
 // Thin titles ship only the eboot/args/assets; the model shards live in the
 // shared /data/PS5LM/models/ and are referenced by the bundled apr-args.txt.
@@ -44,7 +44,8 @@ const titleName = { PPSA99579: 'PS5LM APR Probe', PPSA99580: 'PS5LM APR Test',
   PPSA99596: 'PS5LM APR Uncensored IQ2 MTP2 A2',
   PPSA99597: 'PS5LM APR Uncensored IQ2 MTP2 A345',
   PPSA99598: 'PS5LM APR Uncensored IQ2 MTP2 A345 OV',
-  PPSA99599: 'PS5LM APR Thin' }[title];
+  PPSA99599: 'PS5LM APR Thin',
+  PPSA99601: 'PS5LM APR Uncensored IQ2 MTP2 A345 DRIFT' }[title];
 assert.equal(manifest.contentId, content);
 assert.equal(manifest.localizedParameters['en-US'].titleName, titleName);
 const run = local('run.txt').toString().trim();

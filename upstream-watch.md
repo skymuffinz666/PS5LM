@@ -4106,3 +4106,26 @@ Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one 
   (#33704 mul_mat_vec dequant-once, #33784 GCN large tile, #30190
   verify fold, #33170 topk_moe, #30738 Q4_0 KV FA) + tier-2 QSA
   row-lists (#33007 et al) + MoE-cache IO. Standard gate.
+## Full-drift FAT build PPSA99601 (2026-12-15)
+
+- Tree: WSL checkout synced 14:50 local = 17cc84664 + a345-ps5.patch
+  (EE3D7201..., 1,032,459 B): batch A (#33704 mul_mat_vec dequant-once,
+  #33784 GCN large tile, #30190 verify fold, #33170 topk_moe, #30738
+  Q4_0 KV FA) + tier-2 QSA row-lists (#33007 et al) + MoE-cache IO +
+  scheduler - one arm. ninja objects rebuilt post-sync (ggml-vulkan.cpp.o
+  +46 s after source sync; ninja -n clean), so the relink carries the
+  full drift bundle. RS prod (PPSA99597, built 12:37) is pre-sync: the
+  drift arm is the first FAT image of the bundle.
+- Relink PPSA99601, run f42966a5b3aabbec: eboot 78,087,456 B
+  sha 0f8b7808...; launcher status.elf 110,312 B sha a2389c5a...;
+  apr-args.txt BYTE-IDENTICAL to RS prod (B79D8C9E..., 431 B) - pure
+  engine-binary A/B, same shards (hardlinked), same assets.
+- Pack: pkg 23,443,592,858 B sha 30f63a90...; full verification (357,167
+  outer blocks, 89,619 NAPS chunks, 27-file round-trip) PASS; install +
+  metadata verify PASS; installed 23,419,092,992 B (== RS), app.json
+  digest CE8841DC.... Receipt bench/apr-a345-drift-build.json.
+- Pins: prod.mjs drift (run/launcher/digest/size/n-max-2/spec-boot
+  lists); console.mjs + Pack.cs + model-build.sh know PPSA99601.
+- Gate: paired cert a345-drift (seeds 345162/345163, battery reg/depth/
+  b159/prefill + bench-depth-proper + bench-159, bootPrefixes=0) vs
+  baseline a345-off-pf24; promote on win, RS stays rollback.
