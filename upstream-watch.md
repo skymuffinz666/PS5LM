@@ -4248,3 +4248,28 @@ Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one 
   (span-merge staging, default env 1), LLAMA_APR_SHADOW_* / LLAMA_APR_PF_*
   (shadow-router + conditional prefetcher; PREFETCH_K=4 retired neutral).
   Sweep CRF half-life 2048 / 128 first (essay-primed protocol).
+## LLAMA_MOE_CRF_HALF_LIFE sweep (2026-12-16) - drift engine, 2048 / 128
+
+- Knob: LLAMA_MOE_CRF_HALF_LIFE (overlay LRU CRF half-life in tokens, default
+  1024, clamp 8..2048; n_class=12 supports up to 2048, n_decay 131072):
+  governs the eviction decay class of warm decode experts.
+- Protocol: env.txt + knob; prod title PPSA99601 restarted each point
+  (warmup 493 tok, pool 1.54-1.55 GiB); essay-primed protocol (nmax warm
+  74/70 + 512 gen, then depth-proper 40,030 fill + 512 gen).
+- Results (tokens/s):
+  - shallow 74/70: cr2048 51.7/63.4; cr128 51.8/61.8; default(dp-drift)
+    51.7/63.4
+  - depth 40K: cr2048 cold 55.3 / hot 61.3 (avg 58.3); cr128 cold 55.2 /
+    hot 60.2 (avg 57.7); default 55.3/61.1 (avg 58.2); RS dp-base 55.5/61.3
+  - acceptance identical 59.66% (556/932, mean_len 2.46, cycle 1.597) at
+    both ends and default.
+- VERDICT: longer retention mildly better (2048 hot +0.2, inside noise),
+  shorter regresses clearly (128: depth hot -1.7%, shallow hot -2.5%) - the
+  LRU rewards longer retention; default 1024 sits near the clamp optimum.
+  Knob retired, default 1024 stays (env reverted).
+- Evidence: bench/nmax-apr-dp-cr2048-warm.json, bench/bench-depth-proper-
+  apr-dp-cr2048.json, bench/nmax-apr-dp-cr128-warm.json,
+  bench/bench-depth-proper-apr-dp-cr128.json.
+- Next: span-merge staging LLAMA_MOE_SPAN_GAP (env 1) -> 4; then
+  LLAMA_MTP_MOE_MIB (MTP draft cache 1024) -> 1536 (pool 1.55 -> ~1.05,
+  >=0.75 ok).
