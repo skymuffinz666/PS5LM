@@ -4273,3 +4273,30 @@ Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one 
 - Next: span-merge staging LLAMA_MOE_SPAN_GAP (env 1) -> 4; then
   LLAMA_MTP_MOE_MIB (MTP draft cache 1024) -> 1536 (pool 1.55 -> ~1.05,
   >=0.75 ok).
+## Env knob batch (2026-12-16) - SPAN_GAP=4, MTP_MOE_MIB=1536 (drift engine)
+
+- SPAN_GAP 4 (LLAMA_MOE_SPAN_GAP, span-merge staging on direct-VRAM devices,
+  absorbs inter-expert gaps <= gap in fill spans; staging 64 MiB default):
+  PPSA99601 restarted (warmup 493 tok in 8355 ms); shallow 51.7 / 63.5,
+  depth cold 55.3 / hot 61.1 (avg 58.2), identical to default 1 (51.7/63.4,
+  55.3/61.1) - flat. Read coalescing is a prefill-bandwidth device,
+  decode-neutral; restored to 1.
+- MTP_MOE_MIB 1536 (LLAMA_MTP_MOE_MIB caps the MTP draft's own MoE cache
+  slice: 1024 -> 1536 MiB; pool free still 1.54 GiB >=0.75): shallow 51.6 /
+  63.3, depth 55.3 / 61.1 - flat (-0.1 shallow); acceptance identical 59.74%
+  (mean_len 2.595, cycle 1.597) -> draft hit rate unchanged; restored 1024.
+- VERDICT: both decode-neutral -> retired; defaults stay. env.txt restored
+  identical to pre-sweep (KPOOL, PREAD_THREADS=4, SPAN_GAP=1, MTP_MOE_MIB
+  =1024, PREFETCH_K=4); PPSA99601 restarted: pool 1.55 GiB, warmup 493 tok
+  in 4883 ms, APR ACTIVE.
+- Evidence: bench/nmax-apr-dp-sg4-warm.json, bench/bench-depth-proper-
+  apr-dp-sg4.json, bench/nmax-apr-dp-mt1536-warm.json,
+  bench/bench-depth-proper-apr-dp-mt1536.json.
+- Next (remaining overlay getenv knobs, default-active): shadow-router
+  prefetch LLAMA_APR_SHADOW_K (default 2, top_m 10, K2/top_m2/margins),
+  conditional prefetcher LLAMA_APR_PF_THRESH/MODE/MAX_NTOK/MIN_VISITS
+  (pf_hit 16.6-18.6%, pf_wait 27.8 ms cumulative - small budget), LLAMA_MOE
+  _PREFILL_PROTECT (default true, protects warm decode slots during prefill
+  fills), LLAMA_APR_OVERLAP_GPU (default enabled). No structural lever left
+  inside the locked config (cache 5888, ctx 69632, n-max 2, ctk q8_0, ctv
+  q4_0, pool >=0.75); retired arms stay retired.
