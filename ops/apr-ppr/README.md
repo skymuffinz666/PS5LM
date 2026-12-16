@@ -66,6 +66,12 @@ to both commands. `$old` is the previous build directory with its original
 package, `src` and a binary backup of `/user/app/PPSA99579/app.pkg` named
 `installed-app.pkg`. The runner matches the live title, version, backup and
 installed package prefix and rejects an active diagnostic or folder mount.
+Each installed title is a full independent image (~21.8 GiB), so keep only
+production, the rollback titles and the tiny diagnostic lanes. Retire a
+candidate by deleting both `/user/app/<title>` and `/user/appmeta/<title>`;
+then reuse that title ID for the next arm with `--replace` instead of
+allocating another title (see the 2026-12-16 storage cleanup event in
+`upstream-watch.md`).
 `backup` saves and verifies this image. The resolver-only `apr-ppr-04`
 build was version `01.000.002`; `apr-ppr-05` added DMA in `01.000.003`.
 

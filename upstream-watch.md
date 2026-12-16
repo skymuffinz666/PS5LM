@@ -4300,3 +4300,31 @@ Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one 
   fills), LLAMA_APR_OVERLAP_GPU (default enabled). No structural lever left
   inside the locked config (cache 5888, ctx 69632, n-max 2, ctk q8_0, ctv
   q4_0, pool >=0.75); retired arms stay retired.
+## Storage cleanup (2026-12-16) - PC + console prune, candidate-slot reuse
+
+- PC: deleted retired/superseded build dirs `ops/mtp-abc/build-iq2-a345`
+  (old f96a76f2 superseded by RS `-rs` 7f5bea87), `build-iq2-a345-ov` (ov
+  PPSA99598), `build-iq2-a345-d2` (D2 PPSA99602). D: free 2203.42 ->
+  2269.16 GiB (+65.74 GiB). Shared `src/models` GGUF shards are HardLinks
+  to top-level `models/` and remain intact; kept `build-iq2-a345-rs` (RS
+  rollback), `build-iq2-a345-drift` (prod), `build-iq2-a345-thin` and
+  `rollback-a2-aa0e7f49da29949c`.
+- Console: deleted `/user/app` + `/user/appmeta` for retired D2 PPSA99602
+  and superseded ov PPSA99598 (43.62 GiB), staged thin pkg
+  `apr-bf32b8ddc63c8f8e.pkg` (82 MB), `loose-folder.zip` (26 MB), retired
+  launcher/log files for runs 1d24058232a8eedd (D2) and 11a4a3b53dae558f
+  (ov), and stale benchmark syscache `syscache-pf24-7f5bea8761b9c108`
+  (~255 MB). `/data` free 139.75 -> 185.04 GiB (+45.29 GiB).
+- Kept: prod drift PPSA99601, rollbacks RS PPSA99597 + A2 PPSA99596 (launcher
+  pins f429 drift / 7f5b RS / aa0e A2), tiny thin PPSA99599 + loose PPSA99600
+  diagnostic lanes (launchers bf32 / loose), and shared `/data/PS5LM/models`
+  (GGUF shards required by thin/loose; mmproj required by all titles; prod
+  embeds its own shards in /app0/models).
+- Capacity policy: future arms reuse the freed candidate slot PPSA99602 or
+  replace the current candidate in place via `console.mjs <build-dir> install
+  --replace <old-build-dir>` (bump contentVersion), keeping installed titles
+  at prod + 2 rollbacks + diagnostic lanes; each title is a full independent
+  ~21.8 GiB image and is not byte-shared between titles.
+- Live verify after prune: prod.mjs status healthy=true, title PPSA99601,
+  APR ACTIVE, freeGiB 185; PPSA99602/PPSA99598 absent from app/appmeta;
+  no staged /data pkg remains.
