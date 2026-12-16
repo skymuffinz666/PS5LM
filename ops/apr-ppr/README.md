@@ -332,8 +332,9 @@ separate: its incompatible replay files carry the old A2 fingerprint.
 See the [RS restart](../../bench/apr-a345-rs-restart.json) and
 [A2 rollback](../../bench/apr-a345-rs-rollback.json) disk-restore checks.
 
-`ps5lm-watch.bat` (repository root; a copy with an absolute path lives in
-the desktop StrataModels folder) opens a small live monitor for the console
+`ps5lm-watch.bat` (repository root; a standalone copy with an absolute path
+lives in the desktop `ModelLaunchers` folder as `PS5LM - huihui-ai - Qwen4-35B-A3B Abliterated - rev 4aded338 - Unsloth UD-IQ2_XXS - PLE IQ4_NL - self-MTP n2 A345-DRIFT + PF24 - live monitor.bat`)
+opens a small live monitor for the console
 (`mode con cols=60 lines=12`). It is read-only and safe to open while the
 model serves or while it is stopped. The default compact view centres on
 throughput: current prefill and decode tok/s (windowed /slots progress
@@ -361,8 +362,9 @@ before stopping the running server.
 ### OpenCode
 
 The global PS5 profile keeps the selector `ps5/qwen4-35b-a3b-iq2-xxs`.
-Its display name identifies huihui-ai, weight revision `4aded338` and the
-self-MTP n2 serving build. The API model ID is the `/app0/models/` path from `/v1/models`. Context is
+Its display name identifies huihui-ai, weight revision `4aded338`, the
+Unsloth UD-IQ2_XXS + PLE IQ4_NL weights, the self-MTP n2 runtime and current
+production engine **A345-DRIFT + PF24** (PPSA99601, promoted 2026-12-16). The API model ID is the `/app0/models/` path from `/v1/models`. Context is
 69,632 tokens (61,440 input + 8,192 output), with tools and image input.
 Variants are `#none`, `#low`, `#high` (server default), and `#xhigh`.
 Use the variant ID as the top-level `reasoning_effort` value. This server

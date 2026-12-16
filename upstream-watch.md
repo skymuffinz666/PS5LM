@@ -4328,3 +4328,28 @@ Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one 
 - Live verify after prune: prod.mjs status healthy=true, title PPSA99601,
   APR ACTIVE, freeGiB 185; PPSA99602/PPSA99598 absent from app/appmeta;
   no staged /data pkg remains.
+## PS5 model config + desktop monitor names aligned (2026-12-16)
+
+- OpenCode `~/.config/opencode/opencode.json` provider `ps5` model
+  `qwen4-35b-a3b-iq2-xxs` display name -> "huihui-ai - Qwen4-35B-A3B
+  Abliterated - rev 4aded338 - Unsloth UD-IQ2_XXS - PLE IQ4_NL - self-MTP
+  n2 A345-DRIFT + PF24 (PS5)"; releaseDate 2026-12-15 -> 2026-12-16.
+  Selector `ps5/qwen4-35b-a3b-iq2-xxs`, modelID `/app0/models/Qwen4-35B-A3B
+  -UD-IQ2_XXS-00001-of-00002.gguf` and limits (69632 / 61440 / 8192)
+  unchanged; JSON valid. Backup `opencode.pre-ps5-accuracy-20261216.bak`.
+- Accuracy basis: huihui-ai Qwen4-35B-A3B Abliterated (last weight revision
+  4aded338, pinned snapshot f7b1234e, shards byte-identical), Unsloth UD-
+  IQ2_XXS + PLE IQ4_NL, self-MTP n2, production engine A345-DRIFT + PF24
+  (PPSA99601, promoted 2026-12-16). The stale "A2 #33000+#33382+#33704+
+  #30738+#34371+#30190" suffix was replaced.
+- Desktop `~/Desktop/ModelLaunchers/`: old monitor bat renamed/replaced with
+  "PS5LM - huihui-ai - Qwen4-35B-A3B Abliterated - rev 4aded338 - Unsloth
+  UD-IQ2_XXS - PLE IQ4_NL - self-MTP n2 A345-DRIFT + PF24 - live monitor.bat"
+  (1407 B ASCII, internal title "PS5LM live monitor - Qwen4-35B-A3B
+  Abliterated A345-DRIFT + PF24", same watch.mjs absolute target and args
+  passthrough); old "PS5LM - Qwen4-35B-A3B Huihui Abliterated - UD-IQ2_XXS -
+  live monitor.bat" removed.
+- Docs: ops/apr-ppr/README.md now names the desktop `ModelLaunchers` folder
+  (replacing stale StrataModels) and the A345-DRIFT + PF24 serving build.
+  Home config and desktop launcher are outside the repo; this event records
+  their verified state.
