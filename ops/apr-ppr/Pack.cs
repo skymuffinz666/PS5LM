@@ -37,7 +37,8 @@ bool model = (options.TitleId == "PPSA99580" || options.TitleId == "PPSA99581" |
     options.TitleId == "PPSA99597" ||
     options.TitleId == "PPSA99598" ||
     options.TitleId == "PPSA99599" ||
-    options.TitleId == "PPSA99601") &&
+    options.TitleId == "PPSA99601" ||
+    options.TitleId == "PPSA99602") &&
     options.ContentId == $"UP9000-{options.TitleId}_00-PS5LMAPRMODEL001";
 if (!model && (options.TitleId != "PPSA99579" || options.ContentId != "UP9000-PPSA99579_00-PS5LMAPRPROBE001"))
     throw new InvalidDataException("Unexpected diagnostic title");

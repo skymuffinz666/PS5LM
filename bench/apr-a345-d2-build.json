@@ -1,0 +1,52 @@
+{
+  "title": "PPSA99602",
+  "run": "1d24058232a8eedd",
+  "overlay": {
+    "bytes": 1032459,
+    "sha256": "ee3d72011e62b9a9fbd95570fcfb47b837c3aae31de8d84326adc7358fc7d630"
+  },
+  "arm2": [
+    "f2eb66341 #33473 prefill-scratch-as-decode-moe-cache (union-resolved)",
+    "08298222f #34737 mtmd F16 K/V cast",
+    "bc2feadd3 fixup: reset_slots keeps transient/n_filled (n_layer ctor scope)"
+  ],
+  "launcher": {
+    "bytes": 110312,
+    "sha256": "4c4cf1611fa2a5cceea0a6313c4cea9d8403866dafbabbdaf3ba48ad6283f96a"
+  },
+  "eboot": {
+    "bytes": 78107584,
+    "sha256": "81aff9b35527a817260e40e20fc513a88571718836a0b0e79c5b7223d14e9367"
+  },
+  "args": {
+    "bytes": 431,
+    "sha256": "b79d8c9e33dd334a6d955901da19f523ade2fd34eaddd0bfd60f787c36a28fa1"
+  },
+  "models": [
+    {
+      "file": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+      "size": 11876524128,
+      "sha256": "471d06abd0faea21d9930204739de15d023ddda265b83940dc44ef61e2ddac38"
+    },
+    {
+      "file": "Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf",
+      "size": 11520258240,
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    }
+  ],
+  "package": {
+    "file": "UP9000-PPSA99602_00-PS5LMAPRMODEL001-A0100-V0100.pkg",
+    "bytes": 23443592858,
+    "sha256": "a01e3cb3118fee4310c4347f720cc6f8f86fff30100b8f3924a086d64545d4df",
+    "outerBlocksVerified": 357167,
+    "napsChunksDecoded": 89619,
+    "filesDecoded": 27
+  },
+  "install": {
+    "check": "metadata-only",
+    "bytes": 23419092992,
+    "source": "/user/data/PS5LM/apr-1d24058232a8eedd.pkg",
+    "expectedSha256": "8cba19494edfac635d6c0694d1fb01ee8424faddb383077563c53c3de4dc1c14",
+    "packageDigest": "C39E6AE510A54BF6100F9A10A9E14021A0095110C8BFC8A5FDA411B8A6F5B1EF"
+  }
+}
