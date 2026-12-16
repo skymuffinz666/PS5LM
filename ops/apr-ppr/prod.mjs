@@ -38,7 +38,11 @@ export const dflash2 = 'PPSA99590', mtp1 = 'PPSA99591', mtp2 = 'PPSA99592',
 // drift (PPSA99601) 2026-12-15: full-drift FAT rebuild - the Dec-14 synced
 // tree (17cc84664 + a345-ps5.patch, batch A #33704/#33784/#30190/#33170/
 // #30738 + tier-2 QSA row-lists #33007 et al). Same args/shards as RS prod.
-const production = mtp2a345;
+// Paired cert a345-drift vs a345-off-pf24: wins every metric, fresh+mid -
+// short +2.3%, fill +2.6%, cold +3.0% (48.6->50.1), hot +3.0% (56.2->57.9),
+// decode harmonic +3.0%; acceptance identical 57.93%. Promoted 2026-12-16;
+// mtp2a345 (PPSA99597) stays installed as rollback.
+const production = drift;
 export const aprRuns = { [original]: 'caa3138ab1271e18', [huihui]: '1af61b5b344742ec',
   [iq3]: '3077b023c6bcef5b', [iq4]: '7c8f27a8727f96ef', [iq4nl]: '1e6aeb1f0396f353',
   [iq1s]: '013564f4499793b6', [iq1m]: '9dfee4de60c9230b',

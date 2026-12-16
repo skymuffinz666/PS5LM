@@ -230,12 +230,18 @@ in the two evidence files. Only the original APR title is restored afterward.
 
 ## Production and rollback
 
-`prod.mjs` pins **A345-RS** (`PPSA99597`, run `7f5bea8761b9c108`) with
+`prod.mjs` pins **A345-DRIFT** (`PPSA99601`, run `f42966a5b3aabbec`) with
 24-expert prefetch. It runs huihui-ai's Qwen4-35B-A3B Abliterated
 (UD-IQ2_XXS, PLE IQ4_NL), F16 vision projector, 69,632 context, q8_0/q4_0
-KV, 5888 MiB MoE cache and the model's own MTP heads at n-max 2. See the
-[build receipt](../../bench/apr-a345-rs-build.json) and
-[source rebuild instructions](../../stage-162/A345.md).
+KV, 5888 MiB MoE cache and the model's own MTP heads at n-max 2. The engine
+is the Dec-14 synced tree (`17cc84664` + `a345-ps5.patch`: batch A
+#33704/#33784/#30190/#33170/#30738 + tier-2 QSA row-lists #33007 et al +
+MoE-cache IO); args and shards are byte-identical to A345-RS. Paired cert
+vs RS won every metric (short +2.3%, fill +2.6%, cold +3.0%, hot +3.0%,
+acceptance identical 57.93%). See the [build receipt](../../bench/apr-a345-drift-build.json)
+and [source rebuild instructions](../../stage-162/A345.md). Rollback:
+A345-RS (`PPSA99597`, run `7f5bea8761b9c108`, launcher `3fa04b8a...`) and
+A2 (`PPSA99596`).
 
 In `/data/PS5LM/env.txt`:
 
@@ -266,6 +272,7 @@ power off can still leave the app rendering; check `dashboard off` in
 | [A2](../../bench/apr-a345-off-a2.json) fresh / mid | 347.5 / 354.3 | 307.9 / 258.9 | 41.4 / 47.1 | 48.2 / 48.5 |
 | [RS default](../../bench/apr-a345-off-rs.json) fresh / mid | 352.8 / 357.1 | 303.6 / 308.0 | 47.6 / 49.7 | 56.8 / 55.6 |
 | [RS PF24](../../bench/apr-a345-off-pf24.json) fresh / mid | 366.5 / 370.8 | 317.4 / 323.0 | 47.6 / 49.7 | 56.9 / 55.6 |
+| [DRIFT](../../bench/apr-a345-drift.json) fresh / mid | 374.5 / 379.7 | 325.7 / 331.5 | 48.9 / 51.3 | 58.6 / 57.3 |
 | [Thin pread](../../bench/apr-a345-thin.json) fresh / mid | 77.1 / 77.6 | 98.9 / 114.3 | 22.4 / 26.5 | 45.5 / 45.4 |
 
 Rates are tokens/s. Each boot used the same 493-token warmup, then two

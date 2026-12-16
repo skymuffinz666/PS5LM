@@ -1,0 +1,108 @@
+{
+  "mode": "drift",
+  "label": "a345-drift",
+  "title": "PPSA99601",
+  "run": "f42966a5b3aabbec",
+  "started": "2026-12-16T03:22:59.656Z",
+  "fillerSha256": "4bd50d9c712235f789755e5ee71091525554ec93d8b2b5611cf32f0e9b63746e",
+  "warmup": {
+    "ms": 4854,
+    "prompt_tokens": 493
+  },
+  "argsSha256": "b79d8c9e33dd334a6d955901da19f523ade2fd34eaddd0bfd60f787c36a28fa1",
+  "env": [
+    "LLAMA_COMPACT_KPOOL=1",
+    "LLAMA_PREAD_THREADS=4",
+    "LLAMA_MOE_SPAN_GAP=1",
+    "LLAMA_MTP_MOE_MIB=1024",
+    "LLAMA_DFLASH_DEV=0",
+    "PS5LM_SCREEN=off",
+    "LLAMA_APR_PF_PREFILL_K=24",
+    "LLAMA_APR_PF_BANKS=2",
+    "LLAMA_APR_PF_MIB=52"
+  ],
+  "dashboard": "off",
+  "poolFreeGiB": 1.54,
+  "bootPrefixes": 0,
+  "fp": "13fbb6f378518708",
+  "samples": [
+    {
+      "label": "a345-drift",
+      "seed": 345162,
+      "short": 374.5,
+      "fill": 325.7,
+      "cold": 48.9,
+      "hot": 58.6,
+      "hotCached": 40026,
+      "drafted": 936,
+      "accepted": 554,
+      "apr": "pf_hit 109824/662785 (16.6%, 34664.0/136838.5 MiB), pf_sub 3161, pf_skip 169, pf_wait 29.6 ms, pf_drain 0.0 ms, apr_sync 41540.7 ms (2460 MiB/s), copier 5824.5 ms"
+    },
+    {
+      "label": "a345-drift-mid",
+      "seed": 345163,
+      "short": 379.7,
+      "fill": 331.5,
+      "cold": 51.3,
+      "hot": 57.3,
+      "hotCached": 40026,
+      "drafted": 956,
+      "accepted": 542,
+      "apr": "pf_hit 251463/1351839 (18.6%, 79294.6/301100.8 MiB), pf_sub 7080, pf_skip 1633, pf_wait 65.9 ms, pf_drain 6.9 ms, apr_sync 85417.3 ms (2597 MiB/s), copier 12789.0 ms"
+    }
+  ],
+  "engine": [
+    "VERDICT: ACTIVE (2/2 files, sync=24 MiB, pf=52 MiB x2 banks, copy_threads=4)",
+    "wave rc=0 wait_us=2452"
+  ],
+  "disk": [
+    "loaded 5919 tokens (123.9 MiB) in 0.24 s (539 MB/s)"
+  ],
+  "headers": [
+    {
+      "fp": "13fbb6f378518708",
+      "hash": "b61883df838db39b",
+      "tokens": 5919,
+      "sizes": {
+        "seq": 122988408,
+        "dft.seq": 6925668,
+        "spec": 32768
+      },
+      "headerSha256": "a6dd3da582d06c9a68402af5c35cd78e106306aa3cdb2a65dd6803536fe0e75c"
+    },
+    {
+      "fp": "13fbb6f378518708",
+      "hash": "bd0d0dfa03eb6187",
+      "tokens": 5420,
+      "sizes": {
+        "seq": 118640056,
+        "dft.seq": 6341532,
+        "spec": 32768
+      },
+      "headerSha256": "183f6334b50cbcf8e16e7dd56ca8e6b119ddc6238377948ea48e40b4156d8702"
+    },
+    {
+      "fp": "932f43631b67f268",
+      "hash": "b61883df838db39b",
+      "tokens": 5919,
+      "sizes": {
+        "seq": 117705380,
+        "dft.seq": 6925668,
+        "spec": 32768
+      },
+      "headerSha256": "bec1deb59c8d5d08493fc78d530f9e278717588977fd68c05f2197f3d121e29a"
+    },
+    {
+      "fp": "932f43631b67f268",
+      "hash": "bd0d0dfa03eb6187",
+      "tokens": 5420,
+      "sizes": {
+        "seq": 113357028,
+        "dft.seq": 6341532,
+        "spec": 32768
+      },
+      "headerSha256": "17e795c2559f1854e2edf87a297c1e703fcb5c81839b3b6bebc9bd51db07d6d0"
+    }
+  ],
+  "finished": "2026-12-16T03:29:22.321Z"
+}

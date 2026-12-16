@@ -4129,3 +4129,31 @@ Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one 
 - Gate: paired cert a345-drift (seeds 345162/345163, battery reg/depth/
   b159/prefill + bench-depth-proper + bench-159, bootPrefixes=0) vs
   baseline a345-off-pf24; promote on win, RS stays rollback.
+## A345-DRIFT cert + promotion (2026-12-16) - PPSA99601
+
+- Paired cert a345-drift (seeds 345162/345163; RS-fp prefix states cleared,
+  legacy 8 kept; bootPrefixes=0; drift boots at fp 13fbb6f378518708 and
+  rebuilds [5420,5919] states): reg PASS 391=391 + tools + vision green on
+  both samples; prefix-reuse B 315/311 ms; APR ACTIVE (2/2 files), wave
+  rc=0; pool 1.54 GiB; argsSha256 == RS (b79d8c9e) - pure engine A/B.
+- Compare vs a345-off-pf24 (harmonic fresh+mid): short +2.29% (368.6->
+  377.1), fill +2.62% (320.2->328.6), cold +2.97% (48.6->50.1), hot
+  +3.02% (56.2->57.9), decode harmonic +2.99% (52.2->53.7), avgDepth
+  seconds -2.6%. Acceptance identical 57.93% (greedy). Wins every metric,
+  consistent fresh+mid. The batch A + tier-2 bundle lands +3% on 40K
+  decode - inside the envelope for bandwidth-bound decode (the matmul
+  kernels help verify/prefill; the MoE weight stream dominates).
+- Promotion: prod.mjs production = drift; launch-apr-production.elf <-
+  drift status.elf (sha a2389c5a..., remote-verified); live check:
+  stop + start through the swapped launcher -> PPSA99601 ready, APR
+  ACTIVE, pool 1.55 GiB, warmup 493 tok. Staged pkg unstaged (reclaims
+  the 21.8 GiB upload).
+- Rollback: A345-RS PPSA99597 (run 7f5bea8761b9c108, launcher 3fa04b8a
+  still pinned) + A2 PPSA99596.
+- KPI: tracked hot decode 57.9 harmonic (cert protocol, unprimed);
+  essay-primed depth hot 61.3 on the RS engine. 60+ target: cert hot
+  58.6/57.3 - within 1.4-2.7 tok/s. Levers left: deeper verify-fold /
+  attention arms (already in bundle), pread-lane PREAD_THREADS sweep,
+  PREFETCH_K retired (K=4 decode-neutral).
+- Evidence: bench/apr-a345-drift.json (+ -mid battery/159/depth
+  counterparts), bench/apr-a345-drift-build.json.
