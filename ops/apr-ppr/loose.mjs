@@ -49,7 +49,7 @@ async function list(p) {
   }
 }
 const text = p => request(mgr + 'text?path=' + enc(p));
-const launch = name => post('launch-elf', { path: `${root}/${name}` });
+const launch = name => postRetry('launch-elf', { path: `${root}/${name}` });
 const healthy = async () => {
   try { return JSON.parse(await request(api + 'health')).status === 'ok'; } catch { return false; }
 };
@@ -146,6 +146,25 @@ if (action === 'deploy') {
   await post(`text/create?path=${enc(root)}&name=apr-quit`, {});
   assert.ok(await waitFor(async () => !(await healthy()), 60), 'Server still up');
   console.log('Loose stopped');
+} else if (action === 'args') {
+  // Patch --spec-draft-n-max in the built args and push to the folder
+  // (the app re-reads apr-args.txt at every boot; no pkg involved).
+  const n = Number(process.argv[5]);
+  assert.ok(Number.isInteger(n) && n >= 1 && n <= 8, 'n-max must be 1..8');
+  const args = fs.readFileSync(path.join(dir, 'src', 'apr-args.txt'), 'utf8');
+  const patched = args.replace(/(--spec-draft-n-max\r?\n)\d+/, `$1${n}`);
+  assert.match(patched, new RegExp(`--spec-draft-n-max\\r?\\n${n}\\b`), 'Patch failed');
+  const bytes = Buffer.byteLength(patched);
+  const rel = `${id}/apr-args.txt`;
+  const { task_id } = JSON.parse(await postRetry('upload/prepare', { path: '/data/homebrew', src: rel,
+    total: String(bytes), count: 1, rels: rel, sizes: String(bytes), overwrite: 1 }));
+  await request(mgr + 'upload-file', { method: 'POST', body: patched, duplex: 'half', headers: {
+    'Content-Length': String(bytes), 'Content-Type': 'application/octet-stream',
+    'X-WFM-Task-ID': String(task_id), 'X-WFM-Path': enc('/data/homebrew'),
+    'X-WFM-Rel': rel, 'X-WFM-Size': String(bytes), 'X-WFM-Overwrite': '1' } });
+  await post('upload/finish?task_id=' + enc(task_id), {});
+  assert.match(await text(`${folder}/apr-args.txt`), new RegExp(`--spec-draft-n-max\\r?\\n${n}\\b`));
+  console.log('args pushed: --spec-draft-n-max', n, `(${bytes} B)`);
 } else if (action === 'status') {
   const entries = await list(folder).catch(() => []);
   console.log('Folder:', entries.map(e => `${e.name} ${e.size ?? ''}`).join(', ') || 'ABSENT');

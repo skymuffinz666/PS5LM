@@ -1,0 +1,41 @@
+{
+ "label": "nmax1",
+ "n_max": 1,
+ "reqs": [
+  {
+   "wall_s": 24.5,
+   "prompt_n": 74,
+   "cached_n": 0,
+   "gen_n": 512,
+   "decode_tok_s": 23.7,
+   "finish": "length"
+  },
+  {
+   "wall_s": 10.6,
+   "prompt_n": 4,
+   "cached_n": 70,
+   "gen_n": 512,
+   "decode_tok_s": 48.9,
+   "finish": "length"
+  }
+ ],
+ "drafts": [
+  {
+   "acc": 1,
+   "accepted": 1,
+   "drafted": 1,
+   "mean_len": 2
+  },
+  {
+   "acc": 0.75601,
+   "accepted": 220,
+   "drafted": 291,
+   "mean_len": 1.76
+  }
+ ],
+ "accepted": 221,
+ "drafted": 292,
+ "acceptance_pct": 75.68,
+ "mean_len": 1.88,
+ "tokens_per_cycle": 1.757
+}

@@ -4051,3 +4051,30 @@ Date: 2026-12-15 6:16 AM (UTC Dec 15 13:16). User: "do them all together" - one 
   staged thin pkg unstaged; /data free 186.1 GiB after the 23.4 GB model move.
 - Next arms: PREAD_THREADS sweep on the pread lane (4 -> 6/8/12: recover the
   prefill gap cheaply), overlap-prefill-only on the fat lane, MoE cache sizing.
+## MTP n-max matrix on the loose lane (2026-12-15) - PPSA99600
+
+- Motivation: hot-decode 60+ target. n-max 1/2/3 matrix measured on the
+  loose lane: MTP acceptance is transport-independent (thin 59.2/56.7 ==
+  PF24 exactly), so PPSA99600 measures the tradeoff without pkg rebuilds.
+- Protocol: `loose.mjs args <N>` patches apr-args.txt (437 B, --spec-draft-
+  n-max) + `boot` (args re-read every boot) + `bench/nmax-measure.mjs`
+  (warmup + 2x512 greedy decode requests; parse draft acceptance / mean len
+  from the app log's last boot section). Evidence bench/nmax-*.json.
+- Results (hot req = 4 tok + 70 cached, 512 gen, temperature 0):
+  - n=1: acceptance 75.6% (edemir's 74-81% band), mean_len 1.76,
+    hot 48.9, cold 23.7 tok/s
+  - n=2: acceptance 60.0%, mean_len 2.2, hot 48.9, cold 22.5 tok/s
+  - n=3: acceptance 41.5%, mean_len 2.24, hot 41.9 (-14%), cold 19.5
+- VERDICT: per-cycle draft+verify cost scales with n and cancels the
+  tokens/cycle gain; peak at n<=2, n=3 clearly worse. The n-max lever is
+  RETIRED - prod's n=2 is optimal (n=1 ties on rate with higher acceptance).
+  Chain-acceptance model acc(n) ~ 0.78^n fits (0.78^2 = 0.61 vs 0.60
+  measured); mean_len(n) = 1 + n*acc(n) peaks at n=4 (2.48) but cycle cost
+  grows faster.
+- Reference (APR lane, same shape, n=2, PPSA99597): cold 51.9 / hot 63.6
+  tok/s at 74/70 cached - shallow-context hot is already past 60; the
+  tracked KPI is the 40K-depth hot (56.9/55.6).
+- Next arms: PREFETCH_K decode arm (env-only; the Dec-12 knob sweep was
+  TTFT-only, decode never measured) on the depth shape; batch A rebuild
+  (#33704 mul_mat_vec dequant-once-per-row b1-4 IQ2 family, #33784 large
+  tile 128x128, #30190 verify fold, #33170 router scan, #30738 Q4_0 KV FA).
